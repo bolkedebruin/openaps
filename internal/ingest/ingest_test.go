@@ -556,6 +556,39 @@ func TestHandle_Telemetry_RejectsHexUID(t *testing.T) {
 	}
 }
 
+// TestHandle_Telemetry_RejectsNewUIDOnHeldShortAddr: a frame whose uid is
+// unknown but whose short address a stored inverter holds is a damaged uid,
+// and must not add a second inverter.
+func TestHandle_Telemetry_RejectsNewUIDOnHeldShortAddr(t *testing.T) {
+	t.Parallel()
+	in := newIngestor(t)
+	ctx := context.Background()
+	tel := func(uid string, sa uint32) error {
+		return in.Handle(ctx, "be", &wire.Envelope{Body: &wire.Envelope_Telemetry{Telemetry: &wire.Telemetry{
+			TsMs: 5, PeerUid: uid, ShortAddr: sa, Model: "DS3",
+		}}})
+	}
+	if err := tel("703000056284", 0x4a11); err != nil {
+		t.Fatalf("real inverter: %v", err)
+	}
+	if err := tel("703000056284", 0x4a11); err != nil {
+		t.Fatalf("real inverter again: %v", err)
+	}
+	if err := tel("703000056294", 0x4a11); err == nil {
+		t.Fatal("new uid on a held short_addr accepted")
+	}
+	if err := tel("703000056294", 0x4a12); err != nil {
+		t.Fatalf("new uid on a free short_addr: %v", err)
+	}
+	var n int
+	if err := in.S.DB().QueryRow(`SELECT COUNT(*) FROM inverters`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 {
+		t.Fatalf("inverters rows = %d, want 2", n)
+	}
+}
+
 func u32p(v uint32) *uint32 { return &v }
 func boolp(b bool) *bool    { return &b }
 

@@ -393,6 +393,9 @@ func (in *Ingestor) handleTelemetry(ctx context.Context, t *wire.Telemetry) erro
 		return fmt.Errorf("telemetry: short_addr 0x%X exceeds uint16 max", t.GetShortAddr())
 	}
 	shortAddr := uint16(t.GetShortAddr())
+	if err := in.checkNewUIDShortAddr(ctx, uid, shortAddr); err != nil {
+		return fmt.Errorf("telemetry: %w", err)
+	}
 	tsMs := t.GetTsMs()
 	if err := in.S.UpsertInverterFromTelemetry(ctx, uid, shortAddr, fam, t.GetModel(), tsMs); err != nil {
 		return err
@@ -457,6 +460,12 @@ func (in *Ingestor) handleInverterInfo(ctx context.Context, info *wire.InverterI
 	uid := info.GetPeerUid()
 	if !isValidPeerUID(uid) {
 		return fmt.Errorf("inverter_info: invalid peer_uid (expected 12 decimal digits)")
+	}
+	if info.GetShortAddr() > 0xFFFF {
+		return fmt.Errorf("inverter_info: short_addr 0x%X exceeds uint16 max", info.GetShortAddr())
+	}
+	if err := in.checkNewUIDShortAddr(ctx, uid, uint16(info.GetShortAddr())); err != nil {
+		return fmt.Errorf("inverter_info: %w", err)
 	}
 	tsMs := info.GetTsMs()
 	upd := store.InverterInfoUpdate{
@@ -957,6 +966,28 @@ func (in *Ingestor) signalProbe() {
 	case in.Probe <- struct{}{}:
 	default:
 	}
+}
+
+// checkNewUIDShortAddr refuses a frame that would add a new inverter on a
+// short address a stored inverter already holds. The L1 uid is not covered
+// by any checksum, so a damaged uid arrives on the real unit's short
+// address; storing it would create a phantom inverter. A genuinely new unit
+// whose short address is still held by a stale row is refused too, and is
+// accepted once the stale row is removed.
+func (in *Ingestor) checkNewUIDShortAddr(ctx context.Context, uid string, shortAddr uint16) error {
+	if shortAddr == 0 {
+		return nil
+	}
+	owner, err := in.S.ShortAddrOwner(ctx, uid, shortAddr)
+	if err != nil {
+		return err
+	}
+	if owner != "" {
+		slog.Warn("frame for unknown uid on a short address held by a stored inverter ignored",
+			"uid", uid, "short_addr", shortAddr, "held_by", owner)
+		return fmt.Errorf("uid %s on short_addr 0x%04X held by %s", uid, shortAddr, owner)
+	}
+	return nil
 }
 
 // isValidPeerUID accepts the 12-digit decimal serial an APsystems
