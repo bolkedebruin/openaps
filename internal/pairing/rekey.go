@@ -37,9 +37,9 @@ func (m *Manager) startRekey(by string, req *wire.FleetRekey) *wire.PairingRespo
 	if rootCtx == nil {
 		rootCtx = context.Background()
 	}
-	qctx, qcancel := context.WithTimeout(rootCtx, defaultCmdTimeout)
-	oldPan, err := m.Transport.getModulePan(qctx)
-	qcancel()
+	// The transport bounds the query with its own timer, so a radio that
+	// does not answer reports as errBusUnavailable.
+	oldPan, err := m.Transport.getModulePan(rootCtx)
 	if err != nil {
 		return errResp("rekey: current/operating PAN unknown: " + err.Error())
 	}

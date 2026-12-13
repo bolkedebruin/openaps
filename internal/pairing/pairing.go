@@ -300,7 +300,35 @@ func (m *Manager) settleDur() time.Duration {
 	return commitSettle
 }
 
-// verifyRetryDur is the wait between rebindVerify passes, overridable for
+// fleetVerifyAttempts is the number of verification passes over the fleet
+// after a rekey or channel change: one immediate pass, then two retries for
+// the units that rejoin late (QS1A can take 5-10 s to answer a directed
+// 0x0E). migrateVerifyAttempts is the same budget for one migrated unit,
+// which gets more attempts because a single query is all it has.
+const (
+	fleetVerifyAttempts   = 3
+	migrateVerifyAttempts = 6
+)
+
+// retryVerify runs pass up to attempts times, waiting verifyRetryDur between
+// attempts. It stops early when pass reports done or returns an error, and
+// returns ctx.Err() when the wait is cancelled. Exhausting the attempts is
+// not an error: the caller judges its own partial result.
+func (m *Manager) retryVerify(ctx context.Context, attempts int, pass func(attempt int) (done bool, err error)) error {
+	for attempt := 1; ; attempt++ {
+		done, err := pass(attempt)
+		if done || err != nil || attempt >= attempts {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(m.verifyRetryDur()):
+		}
+	}
+}
+
+// verifyRetryDur is the wait between verification attempts, overridable for
 // tests via Manager.VerifyRetrySleep.
 func (m *Manager) verifyRetryDur() time.Duration {
 	if m.VerifyRetrySleep > 0 {
@@ -382,18 +410,13 @@ func (m *Manager) rebindVerify(ctx context.Context, serials []string, t rebindTe
 	// works. Without the retry the op reported "1/3 verified" when the
 	// fleet was in fact fully converged, confusing the operator.
 	verified := map[string]uint16{}
-	busErr := m.verifyPass(ctx, serials, verified)
-
-	const verifyRetries = 2
-	for retry := 0; retry < verifyRetries && len(verified) < len(serials) && busErr == nil; retry++ {
-		if ctx.Err() != nil {
-			break
-		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(m.verifyRetryDur()):
-		}
-		busErr = m.verifyPass(ctx, serials, verified)
+	busErr := m.retryVerify(ctx, fleetVerifyAttempts, func(int) (bool, error) {
+		err := m.verifyPass(ctx, serials, verified)
+		return len(verified) == len(serials) || ctx.Err() != nil, err
+	})
+	if ctx.Err() != nil && errors.Is(busErr, ctx.Err()) {
+		// A cancelled wait is not a bus failure: report what was verified.
+		busErr = nil
 	}
 
 	if busErr != nil {

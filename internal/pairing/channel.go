@@ -37,9 +37,9 @@ func (m *Manager) startChangeChannel(by string, req *wire.FleetChangeChannel) *w
 	if rootCtx == nil {
 		rootCtx = context.Background()
 	}
-	qctx, qcancel := context.WithTimeout(rootCtx, defaultCmdTimeout)
-	currentPan, currentChan, err := m.Transport.getModuleConfig(qctx)
-	qcancel()
+	// The transport bounds the query with its own timer, so a radio that
+	// does not answer reports as errBusUnavailable.
+	currentPan, currentChan, err := m.Transport.getModuleConfig(rootCtx)
 	if err != nil {
 		return errResp("change_channel: current/operating PAN unknown: " + err.Error())
 	}
