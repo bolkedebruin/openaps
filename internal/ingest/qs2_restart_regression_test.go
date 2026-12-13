@@ -4,32 +4,74 @@ import (
 	"context"
 	"testing"
 
+	"github.com/bolkedebruin/openaps/codec"
 	"github.com/bolkedebruin/openaps/internal/store"
 )
 
 func TestQS2ModelCodeAvailableAfterRestart(t *testing.T) {
 	in := newIngestor(t)
 	ctx := context.Background()
-	uid := "qs2-restart-test"
+	uid := "821000000001"
 	code := uint32(0x36)
+	stale := "DS3"
 
-	// The database already knows the inverter's real model.
 	if _, err := in.S.UpsertInverterInfo(ctx, store.InverterInfoUpdate{
 		UID:       uid,
 		ShortAddr: 2783,
 		TsMs:      1000,
+		Model:     &stale,
 		ModelCode: &code,
 	}); err != nil {
 		t.Fatal(err)
 	}
 
-	// A freshly started ingestor has an empty in-memory cache.
 	restarted := &Ingestor{S: in.S}
+	if err := restarted.LoadModelCodes(ctx); err != nil {
+		t.Fatal(err)
+	}
 
 	if got := restarted.modelFor(uid); got != 0x36 {
-		t.Errorf(
-			"model after restart = 0x%02X, want 0x36 (QS2)",
-			got,
-		)
+		t.Fatalf("model = %#x, want 0x36", got)
+	}
+
+	if got := restarted.modelFor("999999999999"); got != 0 {
+		t.Fatalf("unknown model = %#x, want 0", got)
+	}
+
+	// First telemetry frame after restart, before any info reply.
+	env := codec.L1Envelope{
+		ShortAddr: 2783,
+		PeerUID:   [6]byte{0x82, 0x10, 0, 0, 0, 1},
+		L2Frame:   codec.BuildL2Frame(codec.CmdReplyDS3, make([]byte, 0x5b)),
+	}
+
+	rep, err := codec.DecodeReplyForModel(env, restarted.modelFor(env.PeerUIDString()))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(rep.Panels) != 4 {
+		t.Fatalf("panels = %d, want 4", len(rep.Panels))
+	}
+
+	if rep.ModelLabel() != "QS2" {
+		t.Fatalf("model = %q, want QS2", rep.ModelLabel())
+	}
+
+	if err := restarted.handleTelemetry(ctx, telemetryFromReply(rep, 2000)); err != nil {
+		t.Fatal(err)
+	}
+
+	var model string
+	var storedCode int
+	err = in.S.DB().QueryRowContext(ctx,
+		"SELECT model, model_code FROM inverters WHERE uid = ?", uid,
+	).Scan(&model, &storedCode)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if model != "QS2" || storedCode != 0x36 {
+		t.Fatalf("stored model = %q, code = %#x, want QS2/0x36", model, storedCode)
 	}
 }

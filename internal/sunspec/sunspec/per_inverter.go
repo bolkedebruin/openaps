@@ -262,10 +262,8 @@ func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
 // The vendor name lives in `Mn`, so don't repeat it here — Venus and HA
 // combine Mn + Md when displaying.
 func inverterModelLabel(inv source.Inverter) string {
-	// QS2 shares the four-channel layout with QS1, but must retain
-	// its own model identity in the SunSpec Common Model.
-	if inv.Model == int(codec.ModelQS2) {
-		return "QS2"
+	if inv.Model > 0 && inv.Model <= 0xff {
+		return codec.ModelLabelForCode(uint8(inv.Model))
 	}
 	switch inv.TypeCode {
 	case "01":
