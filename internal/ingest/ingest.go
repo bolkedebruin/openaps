@@ -374,7 +374,7 @@ const (
 func (in *Ingestor) handleTelemetry(ctx context.Context, t *wire.Telemetry) error {
 	uid := t.GetPeerUid()
 	if !isValidPeerUID(uid) {
-		return fmt.Errorf("telemetry: invalid peer_uid (expected 12 hex chars)")
+		return fmt.Errorf("telemetry: invalid peer_uid (expected 12 decimal digits)")
 	}
 	in.noteProtFamily(uid, t.GetModel())
 	in.protReadOnFirstSeen(uid)
@@ -456,7 +456,7 @@ func (in *Ingestor) handleTelemetry(ctx context.Context, t *wire.Telemetry) erro
 func (in *Ingestor) handleInverterInfo(ctx context.Context, info *wire.InverterInfo) error {
 	uid := info.GetPeerUid()
 	if !isValidPeerUID(uid) {
-		return fmt.Errorf("inverter_info: invalid peer_uid (expected 12 hex chars)")
+		return fmt.Errorf("inverter_info: invalid peer_uid (expected 12 decimal digits)")
 	}
 	tsMs := info.GetTsMs()
 	upd := store.InverterInfoUpdate{
@@ -959,19 +959,17 @@ func (in *Ingestor) signalProbe() {
 	}
 }
 
-// isValidPeerUID accepts the 12-char lowercase hex form codec.ParseL1
-// emits. Rejects anything else so a misbehaving peer can't grow store
-// rows / memory with arbitrary strings.
+// isValidPeerUID accepts the 12-digit decimal serial an APsystems
+// inverter carries. codec.ParseL1 renders the UID bytes as hex, but every
+// real UID is BCD, so a hex letter means a damaged frame: storing it would
+// create a phantom inverter. Rejecting anything else also stops a
+// misbehaving peer from growing store rows / memory with arbitrary strings.
 func isValidPeerUID(s string) bool {
 	if len(s) != 12 {
 		return false
 	}
 	for i := 0; i < 12; i++ {
-		c := s[i]
-		switch {
-		case c >= '0' && c <= '9':
-		case c >= 'a' && c <= 'f':
-		default:
+		if s[i] < '0' || s[i] > '9' {
 			return false
 		}
 	}

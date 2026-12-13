@@ -296,14 +296,14 @@ func TestHandle_Telemetry_UnknownModel_FamilyNull(t *testing.T) {
 	in := newIngestor(t)
 	env := &wire.Envelope{Body: &wire.Envelope_Telemetry{Telemetry: &wire.Telemetry{
 		TsMs:    100,
-		PeerUid: "0000000000e1",
+		PeerUid: "000000000091",
 		Model:   "unknown(0xAB)",
 	}}}
 	if err := in.Handle(context.Background(), "be", env); err != nil {
 		t.Fatalf("Handle: %v", err)
 	}
 	var family sql.NullString
-	if err := in.S.DB().QueryRow(`SELECT family FROM inverters WHERE uid='0000000000e1'`).Scan(&family); err != nil {
+	if err := in.S.DB().QueryRow(`SELECT family FROM inverters WHERE uid='000000000091'`).Scan(&family); err != nil {
 		t.Fatalf("scan: %v", err)
 	}
 	if family.Valid {
@@ -518,7 +518,7 @@ func TestHandle_Telemetry_PublishesToSubscribers(t *testing.T) {
 
 	env := &wire.Envelope{Body: &wire.Envelope_Telemetry{Telemetry: &wire.Telemetry{
 		TsMs:    5,
-		PeerUid: "000000000fa1",
+		PeerUid: "000000000981",
 		Model:   "QS1A",
 	}}}
 	if err := in.Handle(context.Background(), "be", env); err != nil {
@@ -526,11 +526,33 @@ func TestHandle_Telemetry_PublishesToSubscribers(t *testing.T) {
 	}
 	select {
 	case got := <-ch:
-		if got.GetTelemetry().GetPeerUid() != "000000000fa1" {
+		if got.GetTelemetry().GetPeerUid() != "000000000981" {
 			t.Fatalf("publish: got %q", got.GetTelemetry().GetPeerUid())
 		}
 	default:
 		t.Fatal("legacy Telemetry frame did not publish")
+	}
+}
+
+// TestHandle_Telemetry_RejectsHexUID: APsystems uids are 12 decimal digits.
+// A hex digit means a damaged frame, which must not create an inverter row.
+func TestHandle_Telemetry_RejectsHexUID(t *testing.T) {
+	t.Parallel()
+	in := newIngestor(t)
+	env := &wire.Envelope{Body: &wire.Envelope_Telemetry{Telemetry: &wire.Telemetry{
+		TsMs:    5,
+		PeerUid: "7030a0056284",
+		Model:   "DS3",
+	}}}
+	if err := in.Handle(context.Background(), "be", env); err == nil {
+		t.Fatal("Handle accepted a hex peer_uid")
+	}
+	var n int
+	if err := in.S.DB().QueryRow(`SELECT COUNT(*) FROM inverters`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("inverters rows = %d, want 0", n)
 	}
 }
 
@@ -590,7 +612,7 @@ func TestHandle_InverterInfo_AllFields(t *testing.T) {
 	in := newIngestor(t)
 	env := &wire.Envelope{Body: &wire.Envelope_Info{Info: &wire.InverterInfo{
 		TsMs:            222,
-		PeerUid:         "000000000a11",
+		PeerUid:         "000000000811",
 		ShortAddr:       0xC459,
 		ModelCode:       u32p(0x29),
 		SoftwareVersion: u32p(101000),
@@ -603,7 +625,7 @@ func TestHandle_InverterInfo_AllFields(t *testing.T) {
 	}
 
 	var modelCode, sw, phase, bound, rpt sql.NullInt64
-	if err := in.S.DB().QueryRow(`SELECT model_code, software_version, phase, zigbee_bound, turned_off_rpt FROM inverters WHERE uid='000000000a11'`).
+	if err := in.S.DB().QueryRow(`SELECT model_code, software_version, phase, zigbee_bound, turned_off_rpt FROM inverters WHERE uid='000000000811'`).
 		Scan(&modelCode, &sw, &phase, &bound, &rpt); err != nil {
 		t.Fatalf("scan: %v", err)
 	}
@@ -642,21 +664,21 @@ func TestHandle_InverterInfo_Sequence_Accumulates(t *testing.T) {
 
 	// 1) seed with model only
 	if err := in.Handle(context.Background(), "be", &wire.Envelope{Body: &wire.Envelope_Info{Info: &wire.InverterInfo{
-		TsMs: 1, PeerUid: "000000000acc", ShortAddr: 0x10,
+		TsMs: 1, PeerUid: "000000000877", ShortAddr: 0x10,
 		ModelCode: u32p(0x24),
 	}}}); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	// 2) add software version
 	if err := in.Handle(context.Background(), "be", &wire.Envelope{Body: &wire.Envelope_Info{Info: &wire.InverterInfo{
-		TsMs: 2, PeerUid: "000000000acc", ShortAddr: 0x10,
+		TsMs: 2, PeerUid: "000000000877", ShortAddr: 0x10,
 		SoftwareVersion: u32p(7000),
 	}}}); err != nil {
 		t.Fatalf("sw: %v", err)
 	}
 	// 3) add phase + bound
 	if err := in.Handle(context.Background(), "be", &wire.Envelope{Body: &wire.Envelope_Info{Info: &wire.InverterInfo{
-		TsMs: 3, PeerUid: "000000000acc", ShortAddr: 0x10,
+		TsMs: 3, PeerUid: "000000000877", ShortAddr: 0x10,
 		Phase:       u32p(1),
 		ZigbeeBound: boolp(true),
 	}}}); err != nil {
@@ -664,7 +686,7 @@ func TestHandle_InverterInfo_Sequence_Accumulates(t *testing.T) {
 	}
 
 	var modelCode, sw, phase, bound sql.NullInt64
-	if err := in.S.DB().QueryRow(`SELECT model_code, software_version, phase, zigbee_bound FROM inverters WHERE uid='000000000acc'`).
+	if err := in.S.DB().QueryRow(`SELECT model_code, software_version, phase, zigbee_bound FROM inverters WHERE uid='000000000877'`).
 		Scan(&modelCode, &sw, &phase, &bound); err != nil {
 		t.Fatalf("scan: %v", err)
 	}

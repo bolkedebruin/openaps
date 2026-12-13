@@ -27,13 +27,19 @@ import (
 // poll yields to it.
 func (m *Manager) startRemove(by string, req *wire.RemoveById) *wire.PairingResponse {
 	serial := req.GetSerial()
-	if !serialRe.MatchString(serial) {
+	force := req.GetForce()
+	// A force delete only touches the DB, so it also accepts a hex uid: a
+	// damaged frame can leave a row such as "7030a0056284" that no radio op
+	// can address but the operator must still be able to delete.
+	if !serialRe.MatchString(serial) && !(force && uidRe.MatchString(serial)) {
+		if uidRe.MatchString(serial) {
+			return errResp(fmt.Sprintf("remove: serial %q is not 12 decimal digits; it cannot be evicted over the radio (use force to delete the entry)", serial))
+		}
 		return errResp(fmt.Sprintf("remove: serial %q is not 12 decimal digits", serial))
 	}
 	if m.Store == nil {
 		return errResp("remove: store not configured")
 	}
-	force := req.GetForce()
 	// A best-effort evict needs the transport and a resolvable channel; fail
 	// fast on a non-force request that can't even attempt the evict so the
 	// operator isn't told "removed" when nothing happened on the radio. The

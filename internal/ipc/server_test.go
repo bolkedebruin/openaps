@@ -144,14 +144,14 @@ func TestServer_HappyPath(t *testing.T) {
 		t.Fatalf("hello: %v", err)
 	}
 	for i, w := range []float64{100, 200, 300} {
-		if err := wire.WriteFrame(c, telemetryEnv("00000000000a", int64(1000+i), w)); err != nil {
+		if err := wire.WriteFrame(c, telemetryEnv("000000000010", int64(1000+i), w)); err != nil {
 			t.Fatalf("telemetry %d: %v", i, err)
 		}
 	}
 
 	// Telemetry is stored in telemetry_live (not as per-frame events);
 	// wait until the latest sample (300 W) has been ingested.
-	got := waitForRowCount(t, srv, `SELECT COUNT(*) FROM telemetry_live WHERE inverter_uid='00000000000a' AND ac_w=300`, 1)
+	got := waitForRowCount(t, srv, `SELECT COUNT(*) FROM telemetry_live WHERE inverter_uid='000000000010' AND ac_w=300`, 1)
 	if got != 1 {
 		t.Fatalf("telemetry_live not updated to 300 W (count %d)", got)
 	}
@@ -368,7 +368,7 @@ func TestServer_SubscriberReceivesPublishedEnvelopes(t *testing.T) {
 	if err := wire.WriteFrame(pubConn, helloEnv()); err != nil {
 		t.Fatalf("pub hello: %v", err)
 	}
-	if err := wire.WriteFrame(pubConn, telemetryEnv("0000000000a5", 42, 99.0)); err != nil {
+	if err := wire.WriteFrame(pubConn, telemetryEnv("000000000095", 42, 99.0)); err != nil {
 		t.Fatalf("pub telemetry: %v", err)
 	}
 
@@ -382,7 +382,7 @@ func TestServer_SubscriberReceivesPublishedEnvelopes(t *testing.T) {
 	if tel == nil {
 		t.Fatalf("expected Telemetry envelope, got %T", got.GetBody())
 	}
-	if tel.GetPeerUid() != "0000000000a5" || tel.GetActivePowerW() != 99.0 {
+	if tel.GetPeerUid() != "000000000095" || tel.GetActivePowerW() != 99.0 {
 		t.Fatalf("payload: %+v", tel)
 	}
 }
@@ -854,7 +854,7 @@ func TestServer_ConcurrentConnections(t *testing.T) {
 				return
 			}
 			for j := 0; j < perClient; j++ {
-				uid := fmt.Sprintf("%012x", i*100+j)
+				uid := fmt.Sprintf("%012d", i*100+j)
 				if err := wire.WriteFrame(c, telemetryEnv(uid, int64(1000*i+j), float64(j))); err != nil {
 					errCh <- fmt.Errorf("frame %d/%d: %w", i, j, err)
 					return
