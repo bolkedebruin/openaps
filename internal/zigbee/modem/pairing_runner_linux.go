@@ -92,87 +92,6 @@ func (r *PairingRunner) writeFrame(frame []byte, what string) error {
 	return nil
 }
 
-// drainChan discards any buffered chunks (pre-write stragglers) without
-// blocking.
-func drainChan(in <-chan []byte) {
-	for {
-		select {
-		case <-in:
-		default:
-			return
-		}
-	}
-}
-
-// awaitAckChan scans the sink stream for a config-op ack (first byte 0xAB)
-// within timeout. Mirrors the fd-based awaitAck but reads from the splice sink
-// so the modem fd keeps a single reader.
-func awaitAckChan(in <-chan []byte, timeout time.Duration) ([]byte, error) {
-	deadline := time.Now().Add(timeout)
-	var acc []byte
-	for {
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			return acc, errNoAck
-		}
-		timer := time.NewTimer(remaining)
-		select {
-		case chunk, ok := <-in:
-			timer.Stop()
-			if !ok {
-				return acc, errNoAck
-			}
-			acc = append(acc, chunk...)
-			if i := findAck(acc); i >= 0 {
-				return acc[i : i+ackLen], nil
-			}
-			if len(acc) > 256 {
-				acc = acc[len(acc)-ackLen:]
-			}
-		case <-timer.C:
-			return acc, errNoAck
-		}
-	}
-}
-
-// readFrameChan accumulates bytes from the sink until a short inter-chunk idle
-// delimits a frame or the deadline passes. encrypted reports the AES marker
-// (CC EE / FC FC) on the accumulated frame. Replaces the fd-based readRawFrame
-// for the pairing path.
-func readFrameChan(in <-chan []byte, timeout time.Duration) (frame []byte, encrypted bool, err error) {
-	deadline := time.Now().Add(timeout)
-	var acc []byte
-	for {
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			if len(acc) > 0 {
-				return acc, isEncryptedFrame(acc), nil
-			}
-			return nil, false, errNoAck
-		}
-		waitFor := remaining
-		if len(acc) > 0 && waitFor > 150*time.Millisecond {
-			waitFor = 150 * time.Millisecond
-		}
-		timer := time.NewTimer(waitFor)
-		select {
-		case chunk, ok := <-in:
-			timer.Stop()
-			if !ok {
-				if len(acc) > 0 {
-					return acc, isEncryptedFrame(acc), nil
-				}
-				return nil, false, errNoAck
-			}
-			acc = append(acc, chunk...)
-		case <-timer.C:
-			if len(acc) > 0 {
-				return acc, isEncryptedFrame(acc), nil
-			}
-		}
-	}
-}
-
 // Ping sends a 0x0D liveness ping and reports whether the module acked. A
 // returned ack (first byte 0xAB) means alive; a no-ack within ackTimeout
 // means the module is wedged and is reported as alive=false WITHOUT an error
@@ -288,12 +207,6 @@ func (r *PairingRunner) BindQuiet(shortAddr uint16) error {
 	return nil
 }
 
-// FoundUnit is one inverter that announced itself during a report-id scan.
-type FoundUnit struct {
-	Serial    string
-	Encrypted bool
-}
-
 // ReportScan turns report-id ON (0xD1), collects 0x1D announcements for the
 // window, then turns report-id OFF (0xD2) for the units found. Returns the
 // de-duplicated set of announcing inverters. encrypted reflects whether the
@@ -305,9 +218,7 @@ func (r *PairingRunner) ReportScan(window time.Duration, seq byte) ([]FoundUnit,
 		return nil, err
 	}
 
-	seen := make(map[string]bool)
-	var found []FoundUnit
-	var ieees [][6]byte
+	var h scanHarvest
 
 	deadline := time.Now().Add(window)
 	for {
@@ -315,32 +226,26 @@ func (r *PairingRunner) ReportScan(window time.Duration, seq byte) ([]FoundUnit,
 		if remaining <= 0 {
 			break
 		}
-		frame, encrypted, err := readFrameChan(r.In, remaining)
+		frame, _, err := readFrameChan(r.In, remaining)
 		if err != nil {
 			// Timeout/no-more-announcements ends the window cleanly.
 			break
 		}
-		ieee, ok := parseAnnounce(frame)
-		if !ok {
-			continue
+		if h.add(frame) {
+			slog.Warn("pairing report-scan harvested the maximum units, ignoring further announcements",
+				"cap", maxScanUnits)
+			break
 		}
-		serial := bcd6ToSerial(ieee)
-		if seen[serial] {
-			continue
-		}
-		seen[serial] = true
-		found = append(found, FoundUnit{Serial: serial, Encrypted: encrypted})
-		ieees = append(ieees, ieee)
 	}
 
 	// Quiet the announcers. Send the 0xD2 list-off then a 0xD3 broadcast
 	// quiet to end the discovery sweep.
-	if err := r.writeFrame(buildReportIdOff(ieees, seq+1), "report-id-off"); err != nil {
+	if err := r.writeFrame(buildReportIdOff(h.ieees, seq+1), "report-id-off"); err != nil {
 		slog.Error("pairing report-id-off write failed", "err", err)
 	}
 	time.Sleep(100 * time.Millisecond)
 	if err := r.writeFrame(buildReportIdQuiet(), "report-id-quiet"); err != nil {
 		slog.Error("pairing report-id-quiet write failed", "err", err)
 	}
-	return found, nil
+	return h.units, nil
 }

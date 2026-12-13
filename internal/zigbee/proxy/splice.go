@@ -24,10 +24,53 @@ const logEveryDrops = 256
 // data is available without adding noticeable latency to a real chunk.
 const nonblockReadIdle = 2 * time.Millisecond
 
+// modemReopenSettle is the pause after the splice reopens the modem fd and
+// before the reader tries again. A tty that was hung up and then reopened
+// needs a moment before it yields data. The pause also bounds the retry rate
+// when the fresh fd faults at once.
+const modemReopenSettle = 250 * time.Millisecond
+
+// maxModemReopens bounds how many times the splice reopens the modem fd
+// without one successful read in between. A device that hangs up again on
+// every fresh fd will not come back in-process. The splice then stops the
+// retries and faults instead of reopening forever.
+const maxModemReopens = 5
+
 // isEAGAIN reports whether err is the EAGAIN/EWOULDBLOCK condition
 // returned by an O_NONBLOCK fd that would otherwise have blocked.
 func isEAGAIN(err error) bool {
 	return errors.Is(err, syscall.EAGAIN) || errors.Is(err, syscall.EWOULDBLOCK)
+}
+
+// writeNoWait writes p to w without parking in the Go netpoller. An
+// *os.File on an O_NONBLOCK descriptor never returns EAGAIN from Write: the
+// runtime turns it into a wait for writability, which never comes on a pty
+// whose slave is not drained. Writing through the raw conn surfaces EAGAIN
+// so the caller can drop the chunk instead. Writers that are not backed by
+// a descriptor fall back to a plain Write.
+func writeNoWait(w io.Writer, p []byte) (int, error) {
+	sc, ok := w.(syscall.Conn)
+	if !ok {
+		return w.Write(p)
+	}
+	rc, err := sc.SyscallConn()
+	if err != nil {
+		return w.Write(p)
+	}
+	var (
+		n    int
+		werr error
+	)
+	if err := rc.Write(func(fd uintptr) bool {
+		n, werr = syscall.Write(int(fd), p)
+		return true
+	}); err != nil {
+		return 0, err
+	}
+	if n < 0 {
+		n = 0
+	}
+	return n, werr
 }
 
 // ErrHostFault is returned (typically wrapped) when the pty master
@@ -35,6 +78,15 @@ func isEAGAIN(err error) bool {
 // reopener itself failed. EIO on the master happens when the last
 // slave fd closes — for ecu-zb that means the host reader was killed.
 var ErrHostFault = errors.New("host pty fault")
+
+// ErrModemFault is the error Run returns when the modem fd hangs up (read
+// reports EOF) outside of a shutdown and the splice cannot recover
+// in-process. That happens when ModemReopener is nil, when the reopener
+// fails, or when the fresh fd hung up again maxModemReopens times without
+// one byte read. A hung-up tty returns EOF forever, so the splice must
+// replace the fd. The modem→host copy goroutine is the single reader of that
+// fd. If it ends, the proxy runs write-only.
+var ErrModemFault = errors.New("modem fd fault")
 
 // Splice copies bytes bidirectionally between the real modem UART and
 // the pty master the host process is talking to, mirroring every chunk
@@ -69,19 +121,45 @@ type Splice struct {
 	// returns ErrHostFault.
 	HostReopener func(prev io.ReadWriter) (io.ReadWriter, error)
 
-	// modemMu serialises writes to Modem so a hook's InjectToModem
-	// can't interleave bytes with the host→modem copy goroutine. The
-	// pairing runner takes this same mutex around its flush+sleep+write
-	// sequences (see ModemWriteMu) so there is one, and only one,
-	// modem-fd write serialiser across every writer (splice DirToModem,
-	// hook InjectToModem, busmgr inject, pairing runner). Any new modem
-	// writer MUST take this mutex.
+	// modemMu serialises writes to Modem, so a hook's InjectToModem cannot
+	// interleave bytes with the host→modem copy goroutine. The pairing
+	// runner takes this same mutex around its flush+sleep+write sequences
+	// (see ModemWriteMu). There is one, and only one, modem-fd write
+	// serialiser across every writer: splice DirToModem, hook
+	// InjectToModem, busmgr inject, and the pairing runner. Any new modem
+	// writer MUST take this mutex. The mutex also keeps a reopen from
+	// closing the descriptor under an in-flight write (see ModemReopener).
+	//
+	// LOCK ORDER: take modemPort's lock BEFORE modemMu, never while you hold
+	// modemMu. Writers therefore resolve the port first and lock second. A
+	// reopen holds the port lock and then takes modemMu to close the port
+	// it replaced.
 	modemMu sync.Mutex
 
-	// hostMu guards host. Held in write mode during a reopen; in
-	// read mode whenever a goroutine fetches the current master.
-	hostMu sync.RWMutex
-	host   io.ReadWriter
+	// ModemReopener, if non-nil, runs when the modem fd hangs up (read
+	// returns EOF while the proxy is still running). The implementation
+	// must close prev, open a fresh port on the same device, and return
+	// it. A hung-up tty yields EOF on every later read, so a new fd is the
+	// only in-process recovery. Without it, the proxy keeps writing polls
+	// that the radio answers into a descriptor that nobody can read.
+	//
+	// The implementation MUST close prev while it holds ModemWriteMu. That
+	// keeps the descriptor number allocated until an in-flight write
+	// completes. Otherwise an unrelated open could reuse the number. The
+	// pairing runner writes via the raw fd, so it would then land ZigBee
+	// frames in whatever file inherited the number.
+	//
+	// If ModemReopener is nil, an EOF on Modem is fatal and Run returns
+	// ErrModemFault.
+	ModemReopener func(prev io.ReadWriter) (io.ReadWriter, error)
+
+	// hostPort and modemPort hold the descriptor each side uses now, and
+	// they swap in a replacement when it faults. They are distinct from
+	// modemMu, which serialises writers. A reopen must exclude readers too,
+	// and a writer blocked on a wedged port must not block the reopen that
+	// frees it.
+	hostPort  swappablePort
+	modemPort swappablePort
 
 	// gate pauses the host→modem copy goroutine during a pairing primitive
 	// so host traffic can't interleave with the runner's writes.
@@ -205,9 +283,8 @@ func (s *Splice) Run(ctx context.Context) error {
 	if s.BufSize <= 0 {
 		s.BufSize = 64
 	}
-	s.hostMu.Lock()
-	s.host = s.Host
-	s.hostMu.Unlock()
+	s.hostPort.configure(s.Host, s.HostReopener, ErrHostFault)
+	s.modemPort.configure(s.Modem, s.ModemReopener, ErrModemFault)
 
 	cctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -245,45 +322,114 @@ func (s *Splice) Run(ctx context.Context) error {
 	return firstErr
 }
 
-// currentHost returns the master fd currently in use. Acquired under
-// hostMu so a reopen happening concurrently is observed atomically.
+// currentHost returns the pty master in use. Before Run it returns the
+// configured Host.
 func (s *Splice) currentHost() io.ReadWriter {
-	s.hostMu.RLock()
-	defer s.hostMu.RUnlock()
-	return s.host
+	if rw := s.hostPort.current(); rw != nil {
+		return rw
+	}
+	return s.Host
 }
 
-// faultHost swaps in a fresh Host master after an EIO. If prev is no
-// longer the current host (because the other goroutine already
-// reopened) it's a no-op and returns nil — the caller should retry
-// with currentHost().
-func (s *Splice) faultHost(prev io.ReadWriter) error {
-	s.hostMu.Lock()
-	defer s.hostMu.Unlock()
-	if s.host != prev {
+// swappablePort holds the descriptor one side of the splice uses, and it
+// replaces that descriptor when it faults. Both sides need this, for the
+// same reason. A pty master returns EIO once its last slave closes. A tty
+// returns EOF forever once it hangs up. Neither recovers on a retry. The
+// descriptor itself has to go. The recovery is therefore identical on both
+// sides, and it lives here once.
+//
+// reopen is the replacement the caller supplies. When it is nil, the fault
+// is unrecoverable, and fault returns noReopener unwrapped so that callers
+// can test for their own sentinel.
+type swappablePort struct {
+	mu         sync.RWMutex
+	cur        io.ReadWriter
+	reopen     func(prev io.ReadWriter) (io.ReadWriter, error)
+	noReopener error
+}
+
+// configure installs the starting descriptor and the reopener. Run calls it
+// before either copy goroutine starts.
+func (p *swappablePort) configure(cur io.ReadWriter, reopen func(io.ReadWriter) (io.ReadWriter, error), noReopener error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.cur = cur
+	p.reopen = reopen
+	p.noReopener = noReopener
+}
+
+// current returns the descriptor in use. Before configure runs, it returns
+// nil.
+func (p *swappablePort) current() io.ReadWriter {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.cur
+}
+
+// fault swaps in a replacement for prev. If prev is no longer current,
+// because the other goroutine already reopened, fault does nothing and
+// returns nil. The caller should then retry with current().
+func (p *swappablePort) fault(prev io.ReadWriter) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.cur != prev {
 		return nil
 	}
-	if s.HostReopener == nil {
-		return ErrHostFault
+	if p.reopen == nil {
+		return p.noReopener
 	}
-	next, err := s.HostReopener(prev)
+	next, err := p.reopen(prev)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrHostFault, err)
+		return fmt.Errorf("%w: %v", p.noReopener, err)
 	}
-	s.host = next
+	p.cur = next
 	return nil
 }
 
+// currentModem returns the modem port in use. Before Run it returns the
+// configured Modem, so ModemFd and tests that never start the splice still
+// see a port.
+func (s *Splice) currentModem() io.ReadWriter {
+	if rw := s.modemPort.current(); rw != nil {
+		return rw
+	}
+	return s.Modem
+}
+
+// ModemFd reports the file descriptor of the modem port in use. The pairing
+// runner writes via the raw fd, so it must read this again after a reopen.
+// It must not cache the number: a stale fd may be closed, or worse, an
+// unrelated open may have reused it. ok is false when the port exposes no
+// fd (a test double).
+func (s *Splice) ModemFd() (int, bool) {
+	f, ok := s.currentModem().(interface{ Fd() uintptr })
+	if !ok {
+		return 0, false
+	}
+	return int(f.Fd()), true
+}
+
+// faultModem swaps in a fresh modem port after a hangup.
+func (s *Splice) faultModem(prev io.ReadWriter) error { return s.modemPort.fault(prev) }
+
+// faultHost swaps in a fresh Host master after an EIO.
+func (s *Splice) faultHost(prev io.ReadWriter) error { return s.hostPort.fault(prev) }
+
 func (s *Splice) copyOne(ctx context.Context, name string, dir FrameDirection) error {
 	buf := make([]byte, s.BufSize)
+	// reopens counts modem hangups that the loop recovered without one byte
+	// read in between. A port that hangs up again on every fresh fd then
+	// faults instead of looping. Any successful read clears the count.
+	reopens := 0
 	for {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 
 		var (
-			r       io.Reader
-			curHost io.ReadWriter
+			r        io.Reader
+			curHost  io.ReadWriter
+			curModem io.ReadWriter
 		)
 		switch dir {
 		case DirToModem:
@@ -297,12 +443,17 @@ func (s *Splice) copyOne(ctx context.Context, name string, dir FrameDirection) e
 		case DirToHost:
 			// The modem reader is NEVER paused — it is the single owner of the
 			// modem fd. During pairing it redirects to the sink (below).
-			r = s.Modem
+			curModem = s.currentModem()
+			r = curModem
 		default:
 			return fmt.Errorf("%s: unknown direction %d", name, dir)
 		}
 
 		n, rerr := r.Read(buf)
+		if n > 0 {
+			// The port yields data, so any earlier hangup is over.
+			reopens = 0
+		}
 
 		// During pairing the single modem reader hands bytes to the pairing
 		// runner via sink instead of forwarding to the host; host→modem bytes
@@ -345,8 +496,39 @@ func (s *Splice) copyOne(ctx context.Context, name string, dir FrameDirection) e
 		}
 		if rerr != nil {
 			if errors.Is(rerr, io.EOF) {
-				slog.Debug("splice copy EOF", "dir", name)
-				return nil
+				// Shutdown closes both fds. An EOF that races cancellation
+				// is therefore clean, whichever direction sees it first.
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				// host→modem: the host process closed the pty slave. The
+				// modem link is intact, so this is a clean end.
+				if dir == DirToModem {
+					slog.Info("splice copy EOF, host detached", "dir", name)
+					return nil
+				}
+				// modem→host: this goroutine is the SINGLE owner of the
+				// modem fd, and a hung-up tty returns EOF forever. If the
+				// goroutine ended here, the proxy would run write-only:
+				// injected polls would still reach the radio, but nothing
+				// would read the replies. The watchdog would read that
+				// silence as a wedged module and reset-storm it. Run would
+				// stay parked in wg.Wait() on the other goroutine, so the
+				// process would never exit. Replace the fd and continue.
+				reopens++
+				if reopens > maxModemReopens {
+					return fmt.Errorf("%s read: %w: hung up %d times without a read", name, ErrModemFault, reopens-1)
+				}
+				if err := s.faultModem(curModem); err != nil {
+					return fmt.Errorf("%s read: %w", name, err)
+				}
+				slog.Warn("modem fd hung up, reopened", "dir", name, "attempt", reopens)
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-time.After(modemReopenSettle):
+				}
+				continue
 			}
 			// O_NONBLOCK pty master returns EAGAIN when there is no
 			// data to read. Sleep briefly to avoid busy-spinning and
@@ -388,8 +570,16 @@ func (s *Splice) copyOne(ctx context.Context, name string, dir FrameDirection) e
 func (s *Splice) write(dir FrameDirection, p []byte) error {
 	switch dir {
 	case DirToModem:
+		// Resolve the port BEFORE you take modemMu, never while you hold
+		// it. A reopen runs with the port lock held and then closes the
+		// old descriptor under modemMu. The other order here would
+		// deadlock. modemMu held across the write is what stops that close
+		// from freeing the fd number mid-write. A port that goes stale
+		// between the two lines is only a hung-up tty, and the write fails
+		// harmlessly.
+		port := s.currentModem()
 		s.modemMu.Lock()
-		_, err := s.Modem.Write(p)
+		_, err := port.Write(p)
 		s.modemMu.Unlock()
 		return err
 	case DirToHost:
@@ -401,7 +591,7 @@ func (s *Splice) write(dir FrameDirection, p []byte) error {
 		// caller fires BEFORE this drop, so the pcap stream still shows
 		// the chunk for analyser visibility.
 		host := s.currentHost()
-		_, err := host.Write(p)
+		_, err := writeNoWait(host, p)
 		if err != nil && isEAGAIN(err) {
 			n := atomic.AddUint64(&s.hostDropCount, 1)
 			if n == 1 || n%logEveryDrops == 0 {
@@ -415,7 +605,7 @@ func (s *Splice) write(dir FrameDirection, p []byte) error {
 			}
 			slog.Warn("modem→host host pty reopened after EIO write")
 			host = s.currentHost()
-			_, err = host.Write(p)
+			_, err = writeNoWait(host, p)
 			if err != nil && isEAGAIN(err) {
 				n := atomic.AddUint64(&s.hostDropCount, 1)
 				if n == 1 || n%logEveryDrops == 0 {

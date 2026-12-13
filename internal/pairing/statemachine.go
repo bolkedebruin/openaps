@@ -177,8 +177,10 @@ func (m *Manager) recordFoundChannel(ctx context.Context, found []*wire.FoundInv
 }
 
 // recordFound persists each discovered inverter (pairing_state=found,
-// encrypted, last_announce_ms) and surfaces it in the status, emitting one
-// inverter_found milestone per new serial.
+// last_announce_ms) and surfaces it in the status. It emits one
+// inverter_found milestone per new serial. A scan carries no encryption
+// state. Telemetry ingest owns that column, because it attributes each L1
+// frame to its own peer UID.
 func (m *Manager) recordFound(ctx context.Context, found []*wire.FoundInverter) {
 	now := time.Now().UnixMilli()
 	for _, fi := range found {
@@ -190,13 +192,11 @@ func (m *Manager) recordFound(ctx context.Context, found []*wire.FoundInverter) 
 			Serial:    serial,
 			ShortAddr: fi.GetShortAddr(),
 			State:     "found",
-			Encrypted: fi.GetEncrypted(),
 		})
 		if m.Store != nil {
 			_ = m.Store.SetInverterPairingState(ctx, serial, "found", now)
-			_ = m.Store.SetInverterEncrypted(ctx, serial, fi.GetEncrypted())
 		}
-		m.milestone(ctx, serial, "inverter_found", "info", fmt.Sprintf("encrypted=%v", fi.GetEncrypted()))
+		m.milestone(ctx, serial, "inverter_found", "info", fmt.Sprintf("short_addr=0x%04X", fi.GetShortAddr()))
 	}
 }
 
@@ -286,7 +286,7 @@ func (m *Manager) startReplace(by string, req *wire.ReplaceInverter) *wire.Pairi
 		}
 		// Retire the dead unit from the inventory.
 		if m.Store != nil {
-			if err := m.Store.DeleteInverter(ctx, oldUID); err != nil {
+			if err := m.deleteInverter(ctx, oldUID); err != nil {
 				m.fail(fmt.Errorf("replace: retire old unit %s: %w", oldUID, err))
 				return
 			}
