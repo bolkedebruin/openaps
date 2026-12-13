@@ -2,6 +2,7 @@ package source
 
 import (
 	"context"
+	"math"
 	"testing"
 
 	"github.com/bolkedebruin/openaps/wire"
@@ -61,5 +62,59 @@ func TestQS2SnapshotPreservesDCMeasurements(t *testing.T) {
 	if inv.PanelDCVolts[0] != 41.4 || inv.PanelDCAmps[0] != 1.02 {
 		t.Errorf("panel 1: voltage=%v current=%v, want 41.4 V / 1.02 A",
 			inv.PanelDCVolts[0], inv.PanelDCAmps[0])
+	}
+}
+
+func TestQS2ProtectionFamily(t *testing.T) {
+	inv := Inverter{
+		Model:    0x36,
+		TypeCode: typeCodeFromModelCode(0x36),
+	}
+	if inv.PanelCount() != 4 {
+		t.Fatal("QS2 must retain four inputs")
+	}
+	if isQS1Family(inv) {
+		t.Fatal("QS2 must not use QS1 protection handling")
+	}
+	if !isQS1Family(Inverter{Model: 0x08, TypeCode: "03"}) {
+		t.Fatal("QS1 protection handling changed")
+	}
+	if !isQS1Family(Inverter{TypeCode: "03"}) {
+		t.Fatal("legacy TypeCode fallback changed")
+	}
+}
+
+func TestInvalidPanelPowerSnapshot(t *testing.T) {
+	tel := &wire.Telemetry{
+		PeerUid: "821000000003",
+		Model:   "QS2",
+		Panels: []*wire.Panel{
+			{Index: 0, W: 0},
+			{Index: 1, W: math.NaN()},
+			{Index: 2, W: math.Inf(1)},
+			{Index: 3, W: -0.1},
+		},
+	}
+
+	client := startSeededClient(t, tel)
+	builder := &Builder{InvDriverClient: client}
+	snapshot, err := builder.Build(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snapshot.Inverters) != 1 {
+		t.Fatal("expected one inverter")
+	}
+
+	inv := snapshot.Inverters[0]
+	want := []bool{false, true, true, true}
+	if len(inv.PanelPowerInvalid) != len(want) {
+		t.Fatalf("invalid flags = %v", inv.PanelPowerInvalid)
+	}
+	for i, expected := range want {
+		if inv.PanelPowerInvalid[i] != expected {
+			t.Errorf("panel %d invalid = %v, want %v",
+				i, inv.PanelPowerInvalid[i], expected)
+		}
 	}
 }

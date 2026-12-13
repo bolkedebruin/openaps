@@ -3,6 +3,7 @@ package sunspec
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/bolkedebruin/openaps/codec"
 	"github.com/bolkedebruin/openaps/internal/sunspec/source"
@@ -169,6 +170,15 @@ func EncodePerInverterWithProtection(inv source.Inverter, ecuid string, unitID u
 	return bank
 }
 
+// panelPowerRegister encodes Model 160 DCW as uint16.
+// SunSpec reserves 0xFFFF for unavailable measurements.
+func panelPowerRegister(watts int) uint16 {
+	if watts < 0 || watts >= 65535 {
+		return notImplU16
+	}
+	return uint16(watts)
+}
+
 // panelDCRegisters converts measured panel values into SunSpec registers.
 // DCA_SF=-2 (0.01 A), DCV_SF=-1 (0.1 V).
 // Missing or invalid measurements are not substituted with AC values.
@@ -192,60 +202,7 @@ func panelDCRegisters(inv source.Inverter, i int) (uint16, uint16) {
 }
 
 func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
-	n := uint16(inv.PanelCount())
-	if n == 0 {
-		return
-	}
-	powers := inv.PanelPowers()
-	bodyLen := MultiMPPTFixedBlockLen + MultiMPPTPerModuleLen*n
-
-	bank.put16(MultiMPPTModelID, bodyLen)
-
-	// Fixed block (8 regs body)
-	bank.put16(scaleFactor(-2))       // DCA_SF
-	bank.put16(scaleFactor(-1))       // DCV_SF
-	bank.put16(scaleFactor(0))        // DCW_SF
-	bank.put16(scaleFactor(0))        // DCWH_SF
-	bank.putAcc32(uint64(notImplU32)) // Evt — global module events
-	bank.put16(n)
-	bank.put16(notImplU16)
-
-	// One module per panel
-	for i := 0; i < int(n); i++ {
-		// PanelPowers is nil when the inverter is offline.
-		// Keep the module, but mark its measurement unavailable.
-		p := -1
-		if i < len(powers) {
-			p = powers[i]
-		}
-		bank.put16(uint16(i + 1))
-		bank.putString(panelLabel(inv, i), 8)
-
-		dca, dcv := uint16(notImplU16), uint16(notImplU16)
-		if inv.Online {
-			dca, dcv = panelDCRegisters(inv, i)
-		}
-		bank.put16(dca)
-		bank.put16(dcv)
-
-		dcw := uint16(notImplS16)
-		if p >= 0 && p <= 32767 {
-			dcw = uint16(p)
-		}
-		bank.put16(dcw)
-
-		bank.putAcc32(0)                  // DCWH — per-panel lifetime not tracked
-		bank.putAcc32(uint64(notImplU32)) // Tms — emit "not implemented" sentinel
-
-		bank.put16(notImplS16) // No measured panel temperature
-
-		st := StOff
-		if p > 0 {
-			st = StMPPT
-		}
-		bank.put16(st)
-		bank.putAcc32(uint64(notImplU32)) // DCEvt — bitfield32 not-impl
-	}
+	emitMPPTForInverters(bank, []source.Inverter{inv})
 }
 
 // inverterModelLabel returns the Common Model `Md` for a per-inverter bank.
@@ -263,7 +220,17 @@ func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
 // combine Mn + Md when displaying.
 func inverterModelLabel(inv source.Inverter) string {
 	if inv.Model > 0 && inv.Model <= 0xff {
-		return codec.ModelLabelForCode(uint8(inv.Model))
+		label := codec.ModelLabelForCode(uint8(inv.Model))
+		if !strings.HasPrefix(label, "unknown(") {
+			return label
+		}
+		// Unknown model codes may still have a useful TypeCode.
+		switch inv.TypeCode {
+		case "01", "02", "03", "04", "05":
+			// Fall through to the existing TypeCode mapping.
+		default:
+			return label
+		}
 	}
 	switch inv.TypeCode {
 	case "01":

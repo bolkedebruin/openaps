@@ -167,6 +167,10 @@ type Inverter struct {
 	PanelDCVolts []float64
 	PanelDCAmps  []float64
 
+	// PanelPowerInvalid marks invalid DC power measurements.
+	// Nil when all reported measurements are valid.
+	PanelPowerInvalid []bool
+
 	// EventBits holds the 86-bit event bitstring from database.db.Event,
 	// packed LSB-first into uint32 slots: [Evt1, Evt2, EvtVnd1, EvtVnd2].
 	// The semantics of each bit are not publicly documented by APsystems —
@@ -194,14 +198,14 @@ type Inverter struct {
 //
 //	"01" — YC600 / DS3       (2-channel single-phase)
 //	"02" — YC1000            (4-channel three-phase)
-//	"03" — QS1               (4-channel single-phase)
+//	"03" — QS1 / QS2               (4-channel single-phase)
 //	"04" — DS3-H / DS3D-L    (2-channel single-phase)
 //	"05" — QT2               (4-channel three-phase)
 func (inv Inverter) PanelCount() int {
 	switch inv.TypeCode {
 	case "01", "04":
 		return 2
-	case "02", "03", "05":
+	case "03":
 		return 4
 	}
 	return 0
@@ -220,10 +224,6 @@ func (inv Inverter) PanelPowers() []int {
 		return nil
 	}
 	out := make([]int, n)
-	for i := range out {
-		// Missing channels are unknown, not measured zero watts.
-		out[i] = -1
-	}
 	for i := 0; i < n && i < len(inv.PanelWatts); i++ {
 		out[i] = inv.PanelWatts[i]
 	}

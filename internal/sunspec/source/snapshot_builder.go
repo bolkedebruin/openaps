@@ -240,6 +240,12 @@ func (b *Builder) invertersFromInvDriver() []Inverter {
 			pa := make([]float64, len(snap.Panels))
 			for i, p := range snap.Panels {
 				pw[i] = intRound(p.W)
+				if math.IsNaN(p.W) || math.IsInf(p.W, 0) || p.W < 0 {
+					if inv.PanelPowerInvalid == nil {
+						inv.PanelPowerInvalid = make([]bool, len(snap.Panels))
+					}
+					inv.PanelPowerInvalid[i] = true
+				}
 				pv[i] = p.DCV
 				pa[i] = p.DCI
 			}

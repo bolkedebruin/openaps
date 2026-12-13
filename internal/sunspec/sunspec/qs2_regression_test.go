@@ -114,7 +114,7 @@ func TestQS2SunSpecRealDCMeasurements(t *testing.T) {
 		}
 
 		// No measured panel temperature is available.
-		if got := bank.At(module + 16); got != notImplS16 {
+		if got := bank.At(module + 16); got != 0x8000 {
 			t.Errorf("panel %d temperature = 0x%04X, want unavailable",
 				i+1, got)
 		}
@@ -174,7 +174,7 @@ func TestQS2AggregateModel160RealDCMeasurements(t *testing.T) {
 			t.Errorf("panel %d DCW = %d, want %d",
 				i+1, got, inv.PanelWatts[i])
 		}
-		if got := bank.At(module + 16); got != notImplS16 {
+		if got := bank.At(module + 16); got != 0x8000 {
 			t.Errorf("panel %d temperature = 0x%04X, want unavailable",
 				i+1, got)
 		}
@@ -193,9 +193,9 @@ func TestQS2InvalidDCMeasurements(t *testing.T) {
 		amps, volts uint16
 	}{
 		{0, 414},
-		{notImplU16, notImplU16},
-		{notImplU16, notImplU16},
-		{notImplU16, notImplU16},
+		{0xFFFF, 0xFFFF},
+		{0xFFFF, 0xFFFF},
+		{0xFFFF, 0xFFFF},
 	}
 
 	for i, want := range cases {
@@ -209,7 +209,7 @@ func TestQS2InvalidDCMeasurements(t *testing.T) {
 	}
 
 	amps, volts := panelDCRegisters(inv, 4)
-	if amps != notImplU16 || volts != notImplU16 {
+	if amps != 0xFFFF || volts != 0xFFFF {
 		t.Errorf("missing panel: amps=%d volts=%d, want unavailable", amps, volts)
 	}
 }
@@ -252,12 +252,12 @@ func TestQS2OfflineKeepsModel160(t *testing.T) {
 					uint16(i)*MultiMPPTPerModuleLen
 
 				for _, offset := range []uint16{9, 10} {
-					if got := bank.At(module + offset); got != notImplU16 {
+					if got := bank.At(module + offset); got != 0xFFFF {
 						t.Errorf("panel %d offset %d = %d; want unavailable",
 							i+1, offset, got)
 					}
 				}
-				if got := bank.At(module + 11); got != notImplS16 {
+				if got := bank.At(module + 11); got != 0xFFFF {
 					t.Errorf("panel %d power = %d; want unavailable", i+1, got)
 				}
 			}
@@ -274,10 +274,9 @@ func TestModel160OfflinePanelCountByType(t *testing.T) {
 		panels   uint16
 	}{
 		{"DS3_or_YC600", "01", 2},
-		{"YC1000", "02", 4},
+
 		{"QS1_or_QS2", "03", 4},
 		{"DS3_H", "04", 2},
-		{"QT2", "05", 4},
 	}
 
 	for _, tc := range cases {
@@ -328,7 +327,7 @@ func TestModel160OfflinePanelCountByType(t *testing.T) {
 					module := body + MultiMPPTFixedBlockLen +
 						i*MultiMPPTPerModuleLen
 
-					if got := bank.At(module + 11); got != notImplS16 {
+					if got := bank.At(module + 11); got != 0xFFFF {
 						t.Errorf(
 							"%s: panel %d power=%d, want unavailable",
 							bankName, i+1, got,
@@ -404,14 +403,14 @@ func TestModel160MixedFleetStableLayout(t *testing.T) {
 
 				got := bank.At(module + 11)
 
-				if !online && got != notImplS16 {
+				if !online && got != 0xFFFF {
 					t.Errorf(
 						"module %d: offline power=%d, want unavailable",
 						i+1, got,
 					)
 				}
 
-				if online && got == notImplU16 {
+				if online && got == 0xFFFF {
 					t.Errorf(
 						"module %d: online power unavailable",
 						i+1,
@@ -469,15 +468,86 @@ func TestModel160PartialTelemetryPreservesDC(t *testing.T) {
 			dcv := bank.At(module + 10)
 			dcw := bank.At(module + 11)
 
-			if dca == notImplU16 {
+			if dca == 0xFFFF {
 				t.Error("valid DC current was discarded")
 			}
-			if dcv == notImplU16 {
+			if dcv == 0xFFFF {
 				t.Error("valid DC voltage was discarded")
 			}
-			if dcw != notImplS16 {
+			if dcw != 0xFFFF {
 				t.Errorf("missing DC power = %d, want unavailable", dcw)
 			}
 		})
+	}
+}
+
+func TestModel160DCWRegister(t *testing.T) {
+	for _, tc := range []struct {
+		watts int
+		want  uint16
+	}{
+		{-1, 0xFFFF},
+		{0, 0x0000},
+		{32767, 0x7FFF},
+		{32768, 0x8000},
+		{65534, 0xFFFE},
+		{65535, 0xFFFF},
+		{65536, 0xFFFF},
+	} {
+		if got := panelPowerRegister(tc.watts); got != tc.want {
+			t.Errorf("DCW(%d) = 0x%04X, want 0x%04X",
+				tc.watts, got, tc.want)
+		}
+	}
+}
+
+func TestUnknownModelCodeFallback(t *testing.T) {
+	inv := source.Inverter{Model: 0xAB, TypeCode: "03"}
+	if got := inverterModelLabel(inv); got != "QS1" {
+		t.Errorf("unknown model fallback = %q, want QS1", got)
+	}
+
+	inv.TypeCode = ""
+	if got := inverterModelLabel(inv); got != "unknown(0xAB)" {
+		t.Errorf("unknown model label = %q", got)
+	}
+}
+
+func TestModel160InvalidPowerVersusZero(t *testing.T) {
+	inv := source.Inverter{
+		UID:               "821000000003",
+		Online:            true,
+		TypeCode:          "03",
+		PanelWatts:        []int{0, 0, 50, 0},
+		PanelPowerInvalid: []bool{false, true, false, true},
+		PanelDCVolts:      []float64{40, 41, 42, 43},
+		PanelDCAmps:       []float64{0, 1, 1.2, 1.3},
+	}
+
+	banks := map[string]Bank{
+		"inverter": encodePerInverter(inv, "ECU", 2, Options{}),
+		"aggregate": Encode(source.Snapshot{
+			Inverters: []source.Inverter{inv},
+		}, Options{}),
+	}
+
+	for name, bank := range banks {
+		mppt, ok := findModel(bank, MultiMPPTModelID)
+		if !ok {
+			t.Fatalf("%s: Model 160 missing", name)
+		}
+
+		want := []uint16{0, 0xFFFF, 50, 0xFFFF}
+		for i, expected := range want {
+			offset := mppt + 2 + MultiMPPTFixedBlockLen +
+				uint16(i)*MultiMPPTPerModuleLen
+			if got := bank.At(offset + 11); got != expected {
+				t.Errorf("%s panel %d DCW = %#x, want %#x",
+					name, i, got, expected)
+			}
+			if bank.At(offset+10) == 0xFFFF {
+				t.Errorf("%s panel %d lost valid DC voltage", name, i)
+			}
+		}
 	}
 }

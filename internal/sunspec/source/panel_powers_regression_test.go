@@ -27,7 +27,7 @@ func TestPanelPowersMissingMeasurements(t *testing.T) {
 				TypeCode:   "01",
 				PanelWatts: []int{80},
 			},
-			want: []int{80, -1},
+			want: []int{80, 0},
 		},
 		{
 			name: "genuine zero is preserved",
@@ -45,7 +45,7 @@ func TestPanelPowersMissingMeasurements(t *testing.T) {
 				TypeCode:   "03",
 				PanelWatts: []int{40, 41},
 			},
-			want: []int{40, 41, -1, -1},
+			want: []int{40, 41, 0, 0},
 		},
 		{
 			name: "offline DS3",

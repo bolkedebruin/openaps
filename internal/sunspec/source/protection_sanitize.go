@@ -1,5 +1,7 @@
 package source
 
+import "github.com/bolkedebruin/openaps/codec"
+
 // protCodeField maps a 2-letter protection code to the matching
 // ProtectionParams field pointer — the single source of the code→field
 // mapping, shared by the inv-driver overlay and the sanitizer. Returns
@@ -102,7 +104,13 @@ func protCodeRange(code string) (lo, hi float64, ok bool) {
 // isQS1Family reports whether the inverter belongs to the family that does
 // not support page-A protection read-back; other families keep all codes.
 func isQS1Family(inv Inverter) bool {
-	return inv.Model == 0x08 || inv.Model == 0x18 || inv.TypeCode == "03"
+	// QS2 shares the four-input layout but uses the DS3 protocol.
+	if inv.Model == int(codec.ModelQS2) {
+		return false
+	}
+	return inv.Model == int(codec.ModelQS1) ||
+		inv.Model == int(codec.ModelQS1A) ||
+		inv.TypeCode == "03"
 }
 
 // SanitizeProtection drops protection codes that must not be reported as
