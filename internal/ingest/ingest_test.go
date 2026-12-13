@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -294,14 +296,14 @@ func TestHandle_Telemetry_UnknownModel_FamilyNull(t *testing.T) {
 	in := newIngestor(t)
 	env := &wire.Envelope{Body: &wire.Envelope_Telemetry{Telemetry: &wire.Telemetry{
 		TsMs:    100,
-		PeerUid: "0000000000e1",
+		PeerUid: "000000000091",
 		Model:   "unknown(0xAB)",
 	}}}
 	if err := in.Handle(context.Background(), "be", env); err != nil {
 		t.Fatalf("Handle: %v", err)
 	}
 	var family sql.NullString
-	if err := in.S.DB().QueryRow(`SELECT family FROM inverters WHERE uid='0000000000e1'`).Scan(&family); err != nil {
+	if err := in.S.DB().QueryRow(`SELECT family FROM inverters WHERE uid='000000000091'`).Scan(&family); err != nil {
 		t.Fatalf("scan: %v", err)
 	}
 	if family.Valid {
@@ -516,7 +518,7 @@ func TestHandle_Telemetry_PublishesToSubscribers(t *testing.T) {
 
 	env := &wire.Envelope{Body: &wire.Envelope_Telemetry{Telemetry: &wire.Telemetry{
 		TsMs:    5,
-		PeerUid: "000000000fa1",
+		PeerUid: "000000000981",
 		Model:   "QS1A",
 	}}}
 	if err := in.Handle(context.Background(), "be", env); err != nil {
@@ -524,11 +526,66 @@ func TestHandle_Telemetry_PublishesToSubscribers(t *testing.T) {
 	}
 	select {
 	case got := <-ch:
-		if got.GetTelemetry().GetPeerUid() != "000000000fa1" {
+		if got.GetTelemetry().GetPeerUid() != "000000000981" {
 			t.Fatalf("publish: got %q", got.GetTelemetry().GetPeerUid())
 		}
 	default:
 		t.Fatal("legacy Telemetry frame did not publish")
+	}
+}
+
+// TestHandle_Telemetry_RejectsHexUID: APsystems uids are 12 decimal digits.
+// A hex digit means a damaged frame, which must not create an inverter row.
+func TestHandle_Telemetry_RejectsHexUID(t *testing.T) {
+	t.Parallel()
+	in := newIngestor(t)
+	env := &wire.Envelope{Body: &wire.Envelope_Telemetry{Telemetry: &wire.Telemetry{
+		TsMs:    5,
+		PeerUid: "7030a0056284",
+		Model:   "DS3",
+	}}}
+	if err := in.Handle(context.Background(), "be", env); err == nil {
+		t.Fatal("Handle accepted a hex peer_uid")
+	}
+	var n int
+	if err := in.S.DB().QueryRow(`SELECT COUNT(*) FROM inverters`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("inverters rows = %d, want 0", n)
+	}
+}
+
+// TestHandle_Telemetry_RejectsNewUIDOnHeldShortAddr: a frame whose uid is
+// unknown but whose short address a stored inverter holds is a damaged uid,
+// and must not add a second inverter.
+func TestHandle_Telemetry_RejectsNewUIDOnHeldShortAddr(t *testing.T) {
+	t.Parallel()
+	in := newIngestor(t)
+	ctx := context.Background()
+	tel := func(uid string, sa uint32) error {
+		return in.Handle(ctx, "be", &wire.Envelope{Body: &wire.Envelope_Telemetry{Telemetry: &wire.Telemetry{
+			TsMs: 5, PeerUid: uid, ShortAddr: sa, Model: "DS3",
+		}}})
+	}
+	if err := tel("703000056284", 0x4a11); err != nil {
+		t.Fatalf("real inverter: %v", err)
+	}
+	if err := tel("703000056284", 0x4a11); err != nil {
+		t.Fatalf("real inverter again: %v", err)
+	}
+	if err := tel("703000056294", 0x4a11); err == nil {
+		t.Fatal("new uid on a held short_addr accepted")
+	}
+	if err := tel("703000056294", 0x4a12); err != nil {
+		t.Fatalf("new uid on a free short_addr: %v", err)
+	}
+	var n int
+	if err := in.S.DB().QueryRow(`SELECT COUNT(*) FROM inverters`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 {
+		t.Fatalf("inverters rows = %d, want 2", n)
 	}
 }
 
@@ -588,7 +645,7 @@ func TestHandle_InverterInfo_AllFields(t *testing.T) {
 	in := newIngestor(t)
 	env := &wire.Envelope{Body: &wire.Envelope_Info{Info: &wire.InverterInfo{
 		TsMs:            222,
-		PeerUid:         "000000000a11",
+		PeerUid:         "000000000811",
 		ShortAddr:       0xC459,
 		ModelCode:       u32p(0x29),
 		SoftwareVersion: u32p(101000),
@@ -601,7 +658,7 @@ func TestHandle_InverterInfo_AllFields(t *testing.T) {
 	}
 
 	var modelCode, sw, phase, bound, rpt sql.NullInt64
-	if err := in.S.DB().QueryRow(`SELECT model_code, software_version, phase, zigbee_bound, turned_off_rpt FROM inverters WHERE uid='000000000a11'`).
+	if err := in.S.DB().QueryRow(`SELECT model_code, software_version, phase, zigbee_bound, turned_off_rpt FROM inverters WHERE uid='000000000811'`).
 		Scan(&modelCode, &sw, &phase, &bound, &rpt); err != nil {
 		t.Fatalf("scan: %v", err)
 	}
@@ -640,21 +697,21 @@ func TestHandle_InverterInfo_Sequence_Accumulates(t *testing.T) {
 
 	// 1) seed with model only
 	if err := in.Handle(context.Background(), "be", &wire.Envelope{Body: &wire.Envelope_Info{Info: &wire.InverterInfo{
-		TsMs: 1, PeerUid: "000000000acc", ShortAddr: 0x10,
+		TsMs: 1, PeerUid: "000000000877", ShortAddr: 0x10,
 		ModelCode: u32p(0x24),
 	}}}); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	// 2) add software version
 	if err := in.Handle(context.Background(), "be", &wire.Envelope{Body: &wire.Envelope_Info{Info: &wire.InverterInfo{
-		TsMs: 2, PeerUid: "000000000acc", ShortAddr: 0x10,
+		TsMs: 2, PeerUid: "000000000877", ShortAddr: 0x10,
 		SoftwareVersion: u32p(7000),
 	}}}); err != nil {
 		t.Fatalf("sw: %v", err)
 	}
 	// 3) add phase + bound
 	if err := in.Handle(context.Background(), "be", &wire.Envelope{Body: &wire.Envelope_Info{Info: &wire.InverterInfo{
-		TsMs: 3, PeerUid: "000000000acc", ShortAddr: 0x10,
+		TsMs: 3, PeerUid: "000000000877", ShortAddr: 0x10,
 		Phase:       u32p(1),
 		ZigbeeBound: boolp(true),
 	}}}); err != nil {
@@ -662,7 +719,7 @@ func TestHandle_InverterInfo_Sequence_Accumulates(t *testing.T) {
 	}
 
 	var modelCode, sw, phase, bound sql.NullInt64
-	if err := in.S.DB().QueryRow(`SELECT model_code, software_version, phase, zigbee_bound FROM inverters WHERE uid='000000000acc'`).
+	if err := in.S.DB().QueryRow(`SELECT model_code, software_version, phase, zigbee_bound FROM inverters WHERE uid='000000000877'`).
 		Scan(&modelCode, &sw, &phase, &bound); err != nil {
 		t.Fatalf("scan: %v", err)
 	}
@@ -829,5 +886,106 @@ func makeTelemetry(uid, model string) *wire.Telemetry {
 		TsMs:    1000,
 		Model:   model,
 		Cmd:     0x20,
+	}
+}
+
+// pairL1 wraps an inbound pair-reply body in an L1 envelope from uid.
+func pairL1(t *testing.T, uid string, sa uint16, body string) []byte {
+	t.Helper()
+	raw, err := hex.DecodeString(fmt.Sprintf("FCFC%04X0000%s%s", sa, uid, body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func handlePairL1(t *testing.T, in *Ingestor, raw []byte) {
+	t.Helper()
+	env := &wire.Envelope{Body: &wire.Envelope_RawFrame{RawFrame: &wire.RawFrame{TsMs: 1000, L1Frame: raw}}}
+	if err := in.Handle(context.Background(), "be", env); err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+}
+
+func inverterShortAddr(t *testing.T, in *Ingestor, uid string) (uint32, bool) {
+	t.Helper()
+	row, err := in.S.GetInverterPairing(context.Background(), uid)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, false
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return row.ShortAddr, true
+}
+
+// A damaged frame from an unknown sender that happens to parse as a
+// short-address reply must not create an inverter row.
+func TestHandle_PairFrame_UnknownInverter_NoRow(t *testing.T) {
+	t.Parallel()
+	in := newIngestor(t)
+	handlePairL1(t, in, pairL1(t, "704000006805", 0xFCFB, "FCFB0000704000006805"))
+	if _, ok := inverterShortAddr(t, in, "704000006805"); ok {
+		t.Fatal("pair frame from an unknown inverter created a row")
+	}
+}
+
+func TestHandle_PairFrame_KnownInverter_UpdatesShortAddr(t *testing.T) {
+	t.Parallel()
+	in := newIngestor(t)
+	ctx := context.Background()
+	if err := in.S.SetInverterShortAddr(ctx, "704000006835", 0x61F0); err != nil {
+		t.Fatal(err)
+	}
+	handlePairL1(t, in, pairL1(t, "704000006835", 0x61F0, "F2340000704000006835"))
+	if sa, _ := inverterShortAddr(t, in, "704000006835"); sa != 0xF234 {
+		t.Fatalf("short_addr = %#x, want 0xf234", sa)
+	}
+}
+
+// A reply whose body names a different inverter than the sender is a
+// damaged frame; the known inverter's short address must not change.
+func TestHandle_PairFrame_BodyUIDMismatch_Ignored(t *testing.T) {
+	t.Parallel()
+	in := newIngestor(t)
+	ctx := context.Background()
+	if err := in.S.SetInverterShortAddr(ctx, "704000006835", 0x61F0); err != nil {
+		t.Fatal(err)
+	}
+	handlePairL1(t, in, pairL1(t, "704000006835", 0x61F0, "FCFB0000704000006805"))
+	if sa, _ := inverterShortAddr(t, in, "704000006835"); sa != 0x61F0 {
+		t.Fatalf("short_addr = %#x, want unchanged 0x61f0", sa)
+	}
+}
+
+// Removing an inverter broadcasts InverterRemoved and drops its cached
+// protection, which is otherwise replayed to every attaching subscriber
+// and would bring the inverter back into their fleet.
+func TestInverterRemoved_PublishesAndForgetsReplay(t *testing.T) {
+	t.Parallel()
+	in := newIngestor(t)
+	in.Pub = events.New()
+	ch, unsub := in.Pub.Subscribe()
+	defer unsub()
+	in.cacheProtection(&wire.Protection{PeerUid: "704000006805"})
+
+	in.InverterRemoved(context.Background(), "704000006805")
+
+	if got := in.SnapshotProtection(); len(got) != 0 {
+		t.Fatalf("protection replay still holds %d entries after removal", len(got))
+	}
+	deadline := time.After(time.Second)
+	for {
+		select {
+		case env := <-ch:
+			if r := env.GetInverterRemoved(); r != nil {
+				if r.GetPeerUid() != "704000006805" {
+					t.Fatalf("removed uid = %q", r.GetPeerUid())
+				}
+				return
+			}
+		case <-deadline:
+			t.Fatal("no InverterRemoved envelope published")
+		}
 	}
 }

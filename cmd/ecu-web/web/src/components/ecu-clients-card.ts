@@ -93,7 +93,7 @@ export class EcuClientsCard extends LitElement {
         ${clients.map(
           (c) => html`<div class="peer">
             <span class="dot on"></span>
-            <span class="name">${c.backend || "(unnamed)"}</span>
+            <span class="name" title=${c.backend}>${peerLabel(c.backend)}</span>
             ${c.controller ? html`<span class="role ctl">ctrl</span>` : nothing}
             ${c.conns > 1 ? html`<span class="role">${c.conns} conns</span>` : nothing}
             <span class="ver">${c.version || ""}</span>
@@ -109,3 +109,15 @@ export class EcuClientsCard extends LitElement {
 }
 
 customElements.define("ecu-clients-card", EcuClientsCard);
+
+// PEER_LABELS maps a UDS backend id to the program name shown in the card.
+// "apsystems-stock-zb" is ecu-zb's backend id: it names the radio module
+// ecu-zb drives (the stock APsystems ZigBee module), not stock firmware.
+const PEER_LABELS: Record<string, string> = {
+  "apsystems-stock-zb": "ecu-zb",
+};
+
+export function peerLabel(backend: string): string {
+  if (!backend) return "(unnamed)";
+  return PEER_LABELS[backend] ?? backend;
+}

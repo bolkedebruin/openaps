@@ -278,6 +278,9 @@ type offPANResponder struct {
 	// onQuery runs on every short-address query. A test uses it to
 	// interleave an action with the retries.
 	onQuery func(n int)
+	// neighbour, when set, is another serial that answers on every channel:
+	// a unit of some other site that every listen hears.
+	neighbour string
 }
 
 // scanCount returns the number of listens so far.
@@ -317,8 +320,15 @@ func (r *offPANResponder) respond(c *wire.PairingCmd) *wire.PairingCmdResult {
 			time.Sleep(r.scanDelay)
 		}
 		r.scanChans = append(r.scanChans, r.parkedOn)
+		var found []*wire.FoundInverter
+		if r.neighbour != "" {
+			found = append(found, &wire.FoundInverter{Serial: r.neighbour})
+		}
 		if r.answersOn != 0 && r.parkedOn == r.answersOn {
-			return &wire.PairingCmdResult{Ok: true, Found: []*wire.FoundInverter{{Serial: r.serial}}}
+			found = append(found, &wire.FoundInverter{Serial: r.serial})
+		}
+		if len(found) > 0 {
+			return &wire.PairingCmdResult{Ok: true, Found: found}
 		}
 	case c.GetPrimeInv() != nil:
 		r.primeChan = c.GetPrimeInv().GetChannel()
@@ -437,9 +447,8 @@ func TestAdd_MigratesFromTheRecordedChannel(t *testing.T) {
 	}
 }
 
-// With no recorded channel, the add sweeps to find the unit. It does not
-// prime blindly on the ECU's own channel. That is the one channel on which a
-// unit bound to another ECU is least likely to listen.
+// With no recorded channel, the add first listens on the ECU's own channel
+// and then sweeps to find the unit. It primes only where the unit answered.
 func TestAdd_LocatesTheChannelWhenNoneRecorded(t *testing.T) {
 	const serial = "999900000002"
 	tr, mock := newMockTransport()
@@ -454,8 +463,8 @@ func TestAdd_LocatesTheChannelWhenNoneRecorded(t *testing.T) {
 		t.Fatalf("stage=%q err=%q", final.Stage, final.Error)
 	}
 
-	if len(r.scanChans) == 0 || r.scanChans[0] != defaultChanLo {
-		t.Errorf("sweep started at %v, want channel %d", r.scanChans, defaultChanLo)
+	if len(r.scanChans) < 2 || r.scanChans[0] != 16 || r.scanChans[1] != defaultChanLo {
+		t.Errorf("listened on %v, want own channel 16 then a sweep from channel %d", r.scanChans, defaultChanLo)
 	}
 	if last := r.scanChans[len(r.scanChans)-1]; last != 21 {
 		t.Errorf("sweep ended on channel %d, want it to stop at 21 where the unit answered", last)
@@ -503,8 +512,9 @@ func TestAdd_FailsWhenTheUnitAnswersNowhere(t *testing.T) {
 			t.Fatalf("sent %q for a unit that answered nowhere: %v", op, mock.opNames())
 		}
 	}
-	if got := len(r.scanChans); got != int(defaultChanHi-defaultChanLo+1) {
-		t.Errorf("swept %d channels, want the full %d-%d range", got, defaultChanLo, defaultChanHi)
+	// One listen on the own channel, then the full sweep.
+	if got := len(r.scanChans); got != 1+int(defaultChanHi-defaultChanLo+1) {
+		t.Errorf("listened %d times, want 1 + the full %d-%d range", got, defaultChanLo, defaultChanHi)
 	}
 	assertRadioRestored(t, mock)
 }
@@ -527,9 +537,8 @@ func assertRadioRestored(t *testing.T, mock *mockTransport) {
 	t.Fatal("no set_module_pan issued at all; radio state unknown")
 }
 
-// A recorded channel that is our own is no hint at all. The direct query on
-// it already failed. A rendezvous on it would use the very channel that this
-// whole path exists to move away from.
+// A recorded channel that is our own is tried once, as the own channel, and
+// a unit that has moved on is then located by the sweep.
 func TestAdd_SweepsWhenTheRecordedChannelIsOurOwn(t *testing.T) {
 	const serial = "999900000004"
 	tr, mock := newMockTransport()
@@ -545,8 +554,8 @@ func TestAdd_SweepsWhenTheRecordedChannelIsOurOwn(t *testing.T) {
 	if final := runAdd(t, m, serial); final.Stage != StageDone {
 		t.Fatalf("stage=%q err=%q", final.Stage, final.Error)
 	}
-	if len(r.scanChans) == 0 || r.scanChans[0] != defaultChanLo {
-		t.Fatalf("listened on %v, want a sweep from channel %d", r.scanChans, defaultChanLo)
+	if len(r.scanChans) < 2 || r.scanChans[0] != 16 || r.scanChans[1] != defaultChanLo {
+		t.Fatalf("listened on %v, want channel 16 once, then a sweep from channel %d", r.scanChans, defaultChanLo)
 	}
 	// The sweep passes over 16 like any other channel. What matters is that
 	// the prime went out only after the sweep reached the channel on which
@@ -602,6 +611,49 @@ func TestAdd_FallsBackToSweepWhenTheRecordIsStale(t *testing.T) {
 	}
 	if row.FoundChannel != 24 {
 		t.Errorf("found_channel = %d, want the stale 13 replaced by 24", row.FoundChannel)
+	}
+}
+
+// A unit on the ECU's own channel but bound to another PAN is migrated from
+// that channel with one listen and no sweep.
+func TestAdd_MigratesFromTheOwnChannelWithoutSweep(t *testing.T) {
+	const serial = "999900000006"
+	tr, mock := newMockTransport()
+	r := &offPANResponder{serial: serial, answersOn: 16}
+	mock.responder = r.respond
+	m := newAddManager(t, tr, newTestStore(t), &recordingEvents{})
+
+	if final := runAdd(t, m, serial); final.Stage != StageDone {
+		t.Fatalf("stage=%q err=%q", final.Stage, final.Error)
+	}
+	if len(r.scanChans) != 1 || r.scanChans[0] != 16 {
+		t.Errorf("listened on %v, want exactly the own channel 16", r.scanChans)
+	}
+	if r.primeChan != 16 || r.commitChan != 16 {
+		t.Errorf("prime ch=%d commit ch=%d, want 16", r.primeChan, r.commitChan)
+	}
+	assertRadioRestored(t, mock)
+}
+
+// The listens of an add hear every unit in range. Only the target is
+// recorded: a neighbour's inverter must not become a row in this fleet.
+func TestAdd_DoesNotRecordOtherUnitsHeard(t *testing.T) {
+	const serial, neighbour = "999900000007", "999900000777"
+	tr, mock := newMockTransport()
+	r := &offPANResponder{serial: serial, answersOn: 21, neighbour: neighbour}
+	mock.responder = r.respond
+	st := newTestStore(t)
+	m := newAddManager(t, tr, st, &recordingEvents{})
+
+	if final := runAdd(t, m, serial); final.Stage != StageDone {
+		t.Fatalf("stage=%q err=%q", final.Stage, final.Error)
+	}
+	if _, err := st.GetInverterPairing(context.Background(), neighbour); err == nil {
+		t.Fatal("a neighbour heard during the add was stored as an inverter")
+	}
+	row, err := st.GetInverterPairing(context.Background(), serial)
+	if err != nil || row.FoundChannel != 21 {
+		t.Fatalf("target row = %+v err=%v, want found_channel 21", row, err)
 	}
 }
 
@@ -774,7 +826,8 @@ func TestConcurrentStatusAndAbort(t *testing.T) {
 func TestStatus_JSONShape(t *testing.T) {
 	m := &Manager{}
 	m.status.begin(OpScan, StageScan, 3, "ecu-web")
-	m.status.upsertInverter(PerInverter{Serial: "999900000003", State: "found", Encrypted: true})
+	enc := true
+	m.status.upsertInverter(PerInverter{Serial: "999900000003", State: "found", Encrypted: &enc})
 	resp := m.getStatus()
 	if !resp.GetOk() {
 		t.Fatalf("get_status: %s", resp.GetError())
@@ -786,7 +839,7 @@ func TestStatus_JSONShape(t *testing.T) {
 	if s.Op != OpScan || s.Stage != StageScan || s.Total != 3 {
 		t.Fatalf("status fields wrong: %+v", s)
 	}
-	if len(s.PerInverter) != 1 || !s.PerInverter[0].Encrypted {
+	if len(s.PerInverter) != 1 || s.PerInverter[0].Encrypted == nil || !*s.PerInverter[0].Encrypted {
 		t.Fatalf("per_inverter wrong: %+v", s.PerInverter)
 	}
 }
@@ -1007,8 +1060,8 @@ func TestAdd_UnreadableStoreWarnsBeforeSweeping(t *testing.T) {
 	if !strings.Contains(final.Message, "could not read the recorded channel") {
 		t.Errorf("message = %q, want it to name the unreadable record", final.Message)
 	}
-	if len(r.scanChans) == 0 || r.scanChans[0] != defaultChanLo {
-		t.Errorf("listened on %v, want a sweep from channel %d", r.scanChans, defaultChanLo)
+	if len(r.scanChans) < 2 || r.scanChans[0] != 16 || r.scanChans[1] != defaultChanLo {
+		t.Errorf("listened on %v, want own channel 16 then a sweep from channel %d", r.scanChans, defaultChanLo)
 	}
 }
 
