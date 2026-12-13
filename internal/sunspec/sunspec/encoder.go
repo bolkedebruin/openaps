@@ -528,14 +528,17 @@ func emitMultiMPPT(bank *Bank, s source.Snapshot) {
 	}
 	var panels []panelEntry
 	for _, inv := range s.Inverters {
-		if !inv.Online {
+		n := inv.PanelCount()
+		if n == 0 {
 			continue
 		}
 		ch := inv.PanelPowers()
-		if len(ch) == 0 {
-			continue
-		}
-		for i, p := range ch {
+		for i := 0; i < n; i++ {
+			// Keep the registered module layout stable when inverters go offline at night.
+			p := -1
+			if i < len(ch) {
+				p = ch[i]
+			}
 			panels = append(panels, panelEntry{inv: inv, channel: i, powerW: p})
 		}
 	}
@@ -569,7 +572,7 @@ func emitMultiMPPT(bank *Bank, s source.Snapshot) {
 
 		// DCA derived
 		dca := notImplU16
-		if e.inv.ACVoltageV > 0 && e.powerW >= 0 {
+		if e.inv.Online && e.inv.ACVoltageV > 0 && e.powerW >= 0 {
 			amps10 := float64(e.powerW) / float64(e.inv.ACVoltageV) * 10
 			if amps10 < 65535 {
 				dca = uint16(amps10 + 0.5)
@@ -579,7 +582,7 @@ func emitMultiMPPT(bank *Bank, s source.Snapshot) {
 
 		// DCV — share inverter's AC voltage stand-in
 		dcv := uint16(notImplU16)
-		if e.inv.ACVoltageV > 0 && e.inv.ACVoltageV < 65535 {
+		if e.inv.Online && e.inv.ACVoltageV > 0 && e.inv.ACVoltageV < 65535 {
 			dcv = uint16(e.inv.ACVoltageV)
 		}
 		bank.put16(dcv)

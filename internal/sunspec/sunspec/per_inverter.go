@@ -168,11 +168,11 @@ func EncodePerInverterWithProtection(inv source.Inverter, ecuid string, unitID u
 }
 
 func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
-	powers := inv.PanelPowers()
-	if len(powers) == 0 {
+	n := uint16(inv.PanelCount())
+	if n == 0 {
 		return
 	}
-	n := uint16(len(powers))
+	powers := inv.PanelPowers()
 	bodyLen := MultiMPPTFixedBlockLen + MultiMPPTPerModuleLen*n
 
 	bank.put16(MultiMPPTModelID, bodyLen)
@@ -187,12 +187,18 @@ func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
 	bank.put16(notImplU16)
 
 	// One module per panel
-	for i, p := range powers {
+	for i := 0; i < int(n); i++ {
+		// PanelPowers is nil when the inverter is offline.
+		// Keep the module layout stable, marking measurements unavailable.
+		p := -1
+		if i < len(powers) {
+			p = powers[i]
+		}
 		bank.put16(uint16(i + 1))
 		bank.putString(panelLabel(inv, i), 8)
 
 		dca := notImplU16
-		if inv.ACVoltageV > 0 && p >= 0 {
+		if inv.Online && inv.ACVoltageV > 0 && p >= 0 {
 			amps10 := float64(p) / float64(inv.ACVoltageV) * 10
 			if amps10 < 65535 {
 				dca = uint16(amps10 + 0.5)
@@ -201,7 +207,7 @@ func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
 		bank.put16(dca)
 
 		dcv := uint16(notImplU16)
-		if inv.ACVoltageV > 0 && inv.ACVoltageV < 65535 {
+		if inv.Online && inv.ACVoltageV > 0 && inv.ACVoltageV < 65535 {
 			dcv = uint16(inv.ACVoltageV)
 		}
 		bank.put16(dcv)
