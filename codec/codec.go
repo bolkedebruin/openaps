@@ -57,6 +57,7 @@ var (
 	ErrBadL2EOF   = errors.New("L2: missing FE FE EOF")
 	ErrEncrypted  = errors.New("L1 ciphertext (AES decryption not implemented in v1)")
 	ErrUnknownCmd = errors.New("unknown reply cmd")
+	ErrBadL2Sum   = errors.New("L2: checksum mismatch")
 )
 
 // ParseL1 extracts the L1 envelope. raw is the reassembled inbound
@@ -322,12 +323,27 @@ func DecodeReplyForModel(env L1Envelope, modelCode uint8) (Reply, error) {
 		decodeQS1A(l2.Body, &r)
 	case CmdReplyDS3:
 		r.Family = FamilyDS3
+		if ds3ReplySummed(modelCode) && !l2.SumValid() {
+			return r, ErrBadL2Sum
+		}
 		decodeDS3Class(modelCode, l2.Body, &r)
 	default:
 		r.Family = FamilyUnknown
 		return r, fmt.Errorf("%w: 0x%02X", ErrUnknownCmd, l2.Cmd)
 	}
 	return r, nil
+}
+
+// ds3ReplySummed reports whether the 0xBB telemetry reply of modelCode is
+// known to carry a valid L2 checksum. Live DS3 captures do; DS3H and DS3L
+// share the DS3 firmware frame builders. QS2 and an unknown model are not
+// checked until a capture pins their trailer.
+func ds3ReplySummed(modelCode uint8) bool {
+	switch modelCode {
+	case ModelDS3, ModelDS3H, ModelDS3L:
+		return true
+	}
+	return false
 }
 
 // ds3ClassDecoders maps an inverter model code to its telemetry decoder
