@@ -28,7 +28,8 @@ import (
 	"github.com/bolkedebruin/openaps/internal/zigbee/uart"
 )
 
-const version = "0.1.0"
+// version is stamped at build time via -ldflags '-X main.version=...'.
+var version = "dev"
 
 func main() {
 	cfg := parseFlags()
@@ -91,7 +92,19 @@ func run(cfg config) error {
 	if err != nil {
 		return fmt.Errorf("open real uart: %w", err)
 	}
-	defer modemPort.Close()
+	// curModem is the port in use. The splice replaces it when the tty hangs
+	// up. A hung-up tty returns EOF on every later read, so the descriptor
+	// itself has to go. Shutdown closes whichever port is current.
+	var (
+		modemMu  sync.Mutex
+		curModem = modemPort
+	)
+	closeModem := func() {
+		modemMu.Lock()
+		defer modemMu.Unlock()
+		_ = curModem.Close()
+	}
+	defer closeModem()
 	slog.Info("opened modem UART @ 57600 8N1 raw", "path", realPath)
 
 	// 2. Allocate the pty pair and publish its slave at the original
@@ -164,7 +177,7 @@ func run(cfg config) error {
 	br := tap.NewBroadcaster(tap.SectionInfo{
 		Hardware: "APsystems ECU-R-Pro",
 		OS:       unameString(),
-		UserAppl: "ecu-zb v" + version,
+		UserAppl: "ecu-zb " + version,
 	})
 	srv := tap.NewServer(br, cfg.tapSock, cfg.tapTCP)
 	if err := srv.Start(ctx); err != nil {
@@ -216,12 +229,47 @@ func run(cfg config) error {
 		defer busClient.Stop()
 	}
 
-	sp := &proxy.Splice{
+	// The declaration of sp comes before the literal, so the reopener
+	// closures below can refer to the splice itself for its modem write
+	// lock. They only run after the assignment.
+	var sp *proxy.Splice
+	sp = &proxy.Splice{
 		Modem:   modemPort,
 		Host:    pty.Master,
 		Hook:    hook,
 		Tap:     br,
 		BufSize: cfg.bufSize,
+		// Replace the modem port after a hangup. Only the host-side
+		// descriptor changes. The radio keeps its PAN and channel, so it
+		// needs no re-bring-up. OpenSerial applies the raw 57600 termios
+		// again.
+		ModemReopener: func(prev io.ReadWriter) (io.ReadWriter, error) {
+			modemMu.Lock()
+			defer modemMu.Unlock()
+			// Another caller already swapped it. Return the current port.
+			if curModem != prev {
+				return curModem, nil
+			}
+			next, err := uart.OpenSerial(realPath)
+			if err != nil {
+				return nil, fmt.Errorf("reopen real uart: %w", err)
+			}
+			old := curModem
+			curModem = next
+			// Close the old descriptor under the modem write lock. The
+			// pairing runner writes via the raw fd number. If the close
+			// freed that number mid-write, an unrelated open could inherit
+			// it and receive ZigBee frames. Taking the lock here cannot
+			// deadlock. Writers resolve the port before they lock, never
+			// the other way round (see the LOCK ORDER note on
+			// Splice.modemMu).
+			mu := sp.ModemWriteMu()
+			mu.Lock()
+			_ = old.Close()
+			mu.Unlock()
+			slog.Warn("modem UART reopened", "path", realPath)
+			return next, nil
+		},
 		HostReopener: func(prev io.ReadWriter) (io.ReadWriter, error) {
 			ptyMu.Lock()
 			defer ptyMu.Unlock()
@@ -320,7 +368,7 @@ func run(cfg config) error {
 			tracker.Stop()
 		}
 		releaseSymlinks()
-		_ = modemPort.Close()
+		closeModem()
 		ptyMu.Lock()
 		if curPty != nil {
 			_ = curPty.Close()

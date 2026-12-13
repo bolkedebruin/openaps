@@ -326,6 +326,33 @@ type InverterPairingRow struct {
 	LastAnnounceMs int64
 }
 
+// ShortAddrOwner reports, for an inverter uid that is not in the store,
+// the uid of a stored inverter that already holds shortAddr. It returns ""
+// when uid is already stored or when no stored inverter holds shortAddr.
+func (s *Store) ShortAddrOwner(ctx context.Context, uid string, shortAddr uint16) (string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT uid FROM inverters WHERE uid=? OR short_addr=?`, uid, int(shortAddr))
+	if err != nil {
+		return "", fmt.Errorf("ShortAddrOwner: %w", err)
+	}
+	defer rows.Close()
+	owner := ""
+	for rows.Next() {
+		var u string
+		if err := rows.Scan(&u); err != nil {
+			return "", fmt.Errorf("ShortAddrOwner: %w", err)
+		}
+		if u == uid {
+			return "", nil
+		}
+		owner = u
+	}
+	if err := rows.Err(); err != nil {
+		return "", fmt.Errorf("ShortAddrOwner: %w", err)
+	}
+	return owner, nil
+}
+
 // GetInverterPairing returns the pairing columns for one inverter, or
 // sql.ErrNoRows if the uid is unknown.
 func (s *Store) GetInverterPairing(ctx context.Context, uid string) (InverterPairingRow, error) {
@@ -368,6 +395,7 @@ func (s *Store) DeleteInverter(ctx context.Context, uid string) error {
 		`DELETE FROM inverter_panels  WHERE inverter_uid=?`,
 		`DELETE FROM energy_lifetime  WHERE inverter_uid=?`,
 		`DELETE FROM inverter_metrics WHERE inverter_uid=?`,
+		`DELETE FROM power_cap_intent WHERE inverter_uid=?`,
 		`DELETE FROM inverters        WHERE uid=?`,
 	} {
 		if _, err := tx.ExecContext(ctx, q, uid); err != nil {

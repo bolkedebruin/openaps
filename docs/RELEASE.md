@@ -1,3 +1,106 @@
+# OpenAPS v1.1.31
+
+Restores an inverter's output cap automatically if the inverter loses it.
+
+## Fixed
+
+- **An inverter that drops its output cap now gets it back.** An inverter
+  normally keeps the cap you set, even overnight. One QS1A was seen
+  resetting its stored settings at sunrise, which left its cap at about
+  0 W, so it produced almost nothing until the cap was set again by hand.
+  inv-driver now remembers the cap each inverter should hold, whether set
+  per inverter or for the whole array. When the inverter reports a cap that
+  differs by more than 2 W, inv-driver sends the cap again (at most once
+  every 10 minutes per inverter) and logs a `power_cap_reasserted` event.
+  On first start after the upgrade, each inverter's current cap is kept as
+  the one to hold.
+
+## Upgrading
+
+`opkg update && opkg install openaps-inv-driver`. No configuration changes.
+
+# OpenAPS v1.1.30
+
+Stops damaged radio frames from adding phantom inverters, and makes removing an inverter take effect everywhere at once.
+
+## Fixed
+
+- **A damaged radio frame can no longer add a phantom inverter.** A
+  corrupted frame could be mistaken for a pairing reply and added as a new
+  inverter. It had a garbage address and a serial number one digit off a
+  real unit. inv-driver then queried it several times a second, and ecu-zb
+  logged an error for each query. Pairing replies now only update an
+  inverter that is already known, and only when the serial inside the
+  reply matches the sender. New inverters are still added by pairing as
+  before.
+- **Removing an inverter now takes effect in the web console and over
+  SunSpec straight away.** The removal deleted the inverter from the
+  inventory, but the web console and the SunSpec server kept showing it
+  until they restarted, so it looked as if the removal did nothing.
+  inv-driver now announces each removal, and both services drop the
+  inverter immediately. This also covers replacing a dead unit.
+
+## Upgrading
+
+`opkg update && opkg install openaps-inv-driver openaps-ecu-web openaps-ecu-sunspec`.
+Upgrade all three together: inv-driver announces removals with a new
+message that the older web console and SunSpec server ignore. No
+configuration changes.
+
+# OpenAPS v1.1.29
+
+Fixes a second fault in ecu-zb that stopped all telemetry, this time after several weeks of uptime.
+
+## Fixed
+
+- **ecu-zb no longer stalls when nothing reads its virtual serial port.**
+  ecu-zb copies every modem byte to a pseudo-terminal for local readers. On
+  an ECU where nothing reads that terminal, its buffer slowly fills. ecu-zb
+  was meant to drop bytes once the buffer was full, but the write waited for
+  free space instead, and the space never came. The modem reader stopped,
+  so no telemetry reached the ECU and power read as 0 W, while the
+  inverters kept producing. The radio watchdog then saw no replies and
+  reset a healthy radio. ecu-zb now drops the bytes for the terminal and
+  keeps reading the modem. A warning appears in `ecu-zb.log` when bytes
+  are dropped.
+
+## Upgrading
+
+`opkg update && opkg install openaps-ecu-zb`. The package restarts ecu-zb.
+No configuration changes.
+
+# OpenAPS v1.1.28
+
+Fixes a fault in ecu-zb that stopped all telemetry after a modem tty hangup, and stops the radio watchdog from resetting a healthy radio.
+
+## Fixed
+
+- **ecu-zb recovers from a modem tty hangup instead of running deaf.** A
+  hung-up tty returns EOF on every later read. ecu-zb treated that EOF as a
+  clean end of its modem reader and kept running write-only. It still sent
+  polls, but it never read a reply again, and it logged nothing. The
+  inverters kept producing and the radio kept answering, but no telemetry
+  reached the ECU until a restart. ecu-zb now reopens the modem port on a
+  hangup and continues. If the fresh port hangs up five times without one
+  successful read, ecu-zb exits with an error instead.
+- **The radio watchdog no longer resets a healthy radio every four minutes.**
+  The watchdog reads its probe replies through the same modem reader. The
+  hangup above therefore made every probe look like a wedged radio, and the
+  watchdog hardware-reset the radio every four minutes. Each reset removed
+  the network that the inverters joined. The watchdog now doubles its
+  cooldown after each failed recovery, up to one hour. It clears the streak
+  as soon as the radio answers.
+- **ecu-zb restarts after a fatal error.** The init script started ecu-zb
+  once, and nothing restarted it. Any exit left the radio unattended until
+  the next reboot. `S53-ecu-zb` now runs ecu-zb under a supervisor loop that
+  restarts it after 10 s. `status` reports the supervisor and the binary
+  separately.
+
+## Upgrading
+
+`opkg update && opkg install openaps-ecu-zb`. The package restarts ecu-zb
+under the new supervisor. No configuration changes.
+
 # OpenAPS v1.1.27
 
 Fixes the clock still getting stuck at the year 2000 after a reboot.

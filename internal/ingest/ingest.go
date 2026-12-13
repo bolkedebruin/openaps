@@ -6,7 +6,9 @@ package ingest
 
 import (
 	"context"
+	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -115,6 +117,10 @@ type Ingestor struct {
 	// the model code; until an info reply arrives the model is unknown
 	// and the reply decodes as DS3. Guarded by protMu.
 	modelByUID map[string]uint8
+	// capReassertAt is the wall-clock of the last output-cap re-assert per
+	// UID, rate-limiting re-sends to an inverter that won't hold its cap.
+	// Guarded by protMu.
+	capReassertAt map[string]time.Time
 	// protReadQueue serialises on-demand reads through a single worker so
 	// queries are spaced on the wire (concurrent unspaced reads make
 	// ecu-zb's single-frame reassembly cross-talk between inverters).
@@ -294,6 +300,7 @@ func (in *Ingestor) routeDownstream(peerUID int, sender string, env *wire.Envelo
 	}
 	in.maybeReadAfterWrite(env)
 	in.auditWrite(env, sender)
+	in.recordCapIntent(env, sender)
 	return nil
 }
 
@@ -367,7 +374,7 @@ const (
 func (in *Ingestor) handleTelemetry(ctx context.Context, t *wire.Telemetry) error {
 	uid := t.GetPeerUid()
 	if !isValidPeerUID(uid) {
-		return fmt.Errorf("telemetry: invalid peer_uid (expected 12 hex chars)")
+		return fmt.Errorf("telemetry: invalid peer_uid (expected 12 decimal digits)")
 	}
 	in.noteProtFamily(uid, t.GetModel())
 	in.protReadOnFirstSeen(uid)
@@ -386,6 +393,9 @@ func (in *Ingestor) handleTelemetry(ctx context.Context, t *wire.Telemetry) erro
 		return fmt.Errorf("telemetry: short_addr 0x%X exceeds uint16 max", t.GetShortAddr())
 	}
 	shortAddr := uint16(t.GetShortAddr())
+	if err := in.checkNewUIDShortAddr(ctx, uid, shortAddr); err != nil {
+		return fmt.Errorf("telemetry: %w", err)
+	}
 	tsMs := t.GetTsMs()
 	if err := in.S.UpsertInverterFromTelemetry(ctx, uid, shortAddr, fam, t.GetModel(), tsMs); err != nil {
 		return err
@@ -449,7 +459,13 @@ func (in *Ingestor) handleTelemetry(ctx context.Context, t *wire.Telemetry) erro
 func (in *Ingestor) handleInverterInfo(ctx context.Context, info *wire.InverterInfo) error {
 	uid := info.GetPeerUid()
 	if !isValidPeerUID(uid) {
-		return fmt.Errorf("inverter_info: invalid peer_uid (expected 12 hex chars)")
+		return fmt.Errorf("inverter_info: invalid peer_uid (expected 12 decimal digits)")
+	}
+	if info.GetShortAddr() > 0xFFFF {
+		return fmt.Errorf("inverter_info: short_addr 0x%X exceeds uint16 max", info.GetShortAddr())
+	}
+	if err := in.checkNewUIDShortAddr(ctx, uid, uint16(info.GetShortAddr())); err != nil {
+		return fmt.Errorf("inverter_info: %w", err)
 	}
 	tsMs := info.GetTsMs()
 	upd := store.InverterInfoUpdate{
@@ -668,10 +684,24 @@ func (in *Ingestor) applyInfoReply(ctx context.Context, tsMs int64, env codec.L1
 // columns set by a matched inbound pair frame. A PairShortAddrReply
 // with short_addr == 0 is ignored (sentinel for "no assignment"); a
 // PairBindAck always emits because the ack itself is the state change.
+//
+// Pair frames only update inverters already in the store. Neither the L1
+// envelope nor a pair body carries a checksum, so a damaged frame of any
+// other kind can parse as a pair reply; letting it insert would create a
+// phantom inverter that the probe then queries forever. The pairing
+// runner registers new serials itself via SetInverterShortAddr.
 func (in *Ingestor) applyPairFrame(ctx context.Context, tsMs int64, env codec.L1Envelope, pf codec.PairFrame) error {
+	uid := env.PeerUIDString()
+	if _, err := in.S.GetInverterPairing(ctx, uid); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			slog.Warn("pair frame for unknown inverter ignored", "uid", uid, "short_addr", env.ShortAddr)
+			return nil
+		}
+		return err
+	}
 	wireInfo := &wire.InverterInfo{
 		TsMs:      tsMs,
-		PeerUid:   env.PeerUIDString(),
+		PeerUid:   uid,
 		ShortAddr: uint32(env.ShortAddr),
 	}
 	switch pf.Kind {
@@ -683,7 +713,10 @@ func (in *Ingestor) applyPairFrame(ctx context.Context, tsMs int64, env codec.L1
 			wireInfo.TurnedOffRpt = &r
 		}
 	case codec.PairShortAddrReply:
-		if pf.ShortAddr == 0 {
+		// The reply body names the inverter it answers for; a body UID
+		// that disagrees with the sender is a damaged frame, and taking
+		// its short address would misroute every later send.
+		if pf.ShortAddr == 0 || pf.PeerUID != uid {
 			return nil
 		}
 		wireInfo.ShortAddr = uint32(pf.ShortAddr)
@@ -704,6 +737,43 @@ func (in *Ingestor) storeAndPublishInfo(ctx context.Context, wireInfo *wire.Inve
 	in.publish(&wire.Envelope{Body: &wire.Envelope_Info{Info: wireInfo}})
 	in.publishFleetSummary(ctx)
 	return nil
+}
+
+// InverterRemoved forgets uid after its inventory rows were deleted and
+// tells subscribers to drop it. The per-uid caches go too: latestProt is
+// replayed to every attaching subscriber, so a stale entry would bring the
+// inverter back into their fleet, and the online/fault trackers would
+// otherwise keep emitting events for it.
+func (in *Ingestor) InverterRemoved(ctx context.Context, uid string) {
+	in.protMu.Lock()
+	delete(in.latestProt, uid)
+	delete(in.protPages, uid)
+	delete(in.protSig, uid)
+	delete(in.protValues, uid)
+	delete(in.protSeen, uid)
+	delete(in.protLastSeen, uid)
+	delete(in.protValueSeq, uid)
+	delete(in.protFamily, uid)
+	delete(in.modelByUID, uid)
+	delete(in.capReassertAt, uid)
+	in.protMu.Unlock()
+
+	in.ensureOnline()
+	in.online.mu.Lock()
+	delete(in.online.lastSeen, uid)
+	delete(in.online.state, uid)
+	in.online.mu.Unlock()
+
+	in.initFaults()
+	in.faults.mu.Lock()
+	delete(in.faults.state, uid)
+	in.faults.mu.Unlock()
+
+	in.publish(&wire.Envelope{Body: &wire.Envelope_InverterRemoved{InverterRemoved: &wire.InverterRemoved{
+		TsMs:    time.Now().UnixMilli(),
+		PeerUid: uid,
+	}}})
+	in.publishFleetSummary(ctx)
 }
 
 // publishFleetSummary computes and broadcasts the current fleet
@@ -898,19 +968,39 @@ func (in *Ingestor) signalProbe() {
 	}
 }
 
-// isValidPeerUID accepts the 12-char lowercase hex form codec.ParseL1
-// emits. Rejects anything else so a misbehaving peer can't grow store
-// rows / memory with arbitrary strings.
+// checkNewUIDShortAddr refuses a frame that would add a new inverter on a
+// short address a stored inverter already holds. The L1 uid is not covered
+// by any checksum, so a damaged uid arrives on the real unit's short
+// address; storing it would create a phantom inverter. A genuinely new unit
+// whose short address is still held by a stale row is refused too, and is
+// accepted once the stale row is removed.
+func (in *Ingestor) checkNewUIDShortAddr(ctx context.Context, uid string, shortAddr uint16) error {
+	if shortAddr == 0 {
+		return nil
+	}
+	owner, err := in.S.ShortAddrOwner(ctx, uid, shortAddr)
+	if err != nil {
+		return err
+	}
+	if owner != "" {
+		slog.Warn("frame for unknown uid on a short address held by a stored inverter ignored",
+			"uid", uid, "short_addr", shortAddr, "held_by", owner)
+		return fmt.Errorf("uid %s on short_addr 0x%04X held by %s", uid, shortAddr, owner)
+	}
+	return nil
+}
+
+// isValidPeerUID accepts the 12-digit decimal serial an APsystems
+// inverter carries. codec.ParseL1 renders the UID bytes as hex, but every
+// real UID is BCD, so a hex letter means a damaged frame: storing it would
+// create a phantom inverter. Rejecting anything else also stops a
+// misbehaving peer from growing store rows / memory with arbitrary strings.
 func isValidPeerUID(s string) bool {
 	if len(s) != 12 {
 		return false
 	}
 	for i := 0; i < 12; i++ {
-		c := s[i]
-		switch {
-		case c >= '0' && c <= '9':
-		case c >= 'a' && c <= 'f':
-		default:
+		if s[i] < '0' || s[i] > '9' {
 			return false
 		}
 	}
