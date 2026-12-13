@@ -46,6 +46,7 @@ const (
 // reportIdOnReply / discovery reply markers.
 const (
 	announceTag    byte = 0x1D // 0x1D 0x1D ... = an inverter announcing itself
+	announceLen    int  = 10   // 1D 1D + 6-byte IEEE + 2-byte CRC
 	bindAckByte    byte = 0xA5 // bytes [2][3] == A5 A5 in the 0x08 success reply
 	broadcastIeeeB byte = 0xFF // broadcast IEEE filler in 0xD1/0xD3
 )
@@ -307,6 +308,13 @@ func parseShortAddrReply(reply []byte, wantIEEE [6]byte) (uint16, bool) {
 	if sa >= 0xFFF8 {
 		return 0, false
 	}
+	// FB FB and FC FC are the L2 and L1 start-of-frame markers. They are
+	// what lands in the short-address slot when a scan resyncs onto a frame
+	// boundary. They are not a real assignment. The QS1A pair misparse is
+	// the same artefact. Neither value is a plausible address.
+	if sa == 0xFBFB || sa == 0xFCFC {
+		return 0, false
+	}
 	if len(reply) < ieeeOff+6 {
 		return 0, false
 	}
@@ -318,22 +326,151 @@ func parseShortAddrReply(reply []byte, wantIEEE [6]byte) (uint16, bool) {
 	return sa, true
 }
 
+// minL1ShortAddrReply is the shortest inbound L1 frame that can carry a
+// short address for a given unit. It holds the FC FC marker, the short
+// address, two header bytes and the 6-byte UID.
+const minL1ShortAddrReply = 12
+
+// findShortAddrReply reads wantIEEE's short address out of buf. One read can
+// carry several frames. The pairing sink is the whole modem byte stream, so
+// a reply routinely arrives behind unrelated traffic. A head-only parse then
+// reports the inverter as silent, and the caller goes on to migrate a unit
+// that had in fact just answered.
+//
+// The scan accepts any inbound L1 frame that carries wantIEEE, not only a
+// 0x0E reply. The L1 header puts the short address at [2..3] and the UID at
+// [6..11] for every inbound frame. Ordinary telemetry from the wanted unit
+// therefore states the same short address that the query asked for. That is
+// a correct answer that arrives by another route.
+//
+// At offset 0 the scan accepts either documented reply layout, as before.
+// Beyond offset 0 it accepts only the L1 layout, anchored on its FC FC
+// marker. The bare layout has nothing to anchor on. A match of the bare
+// layout at an arbitrary offset would read a short address out of whatever
+// bytes happened to precede the UID.
+//
+// Matches must agree. A reply carries no authentication. No checksum reaches
+// this far, and the UID is public. With first-match-wins, a forged frame
+// could decide the result if it sat earlier in the buffer. A wrong short
+// address does not heal itself: the runner persists it, and a non-zero
+// short address overrides UID resolution for every later directed send. A
+// refusal of a contradiction costs a retry. Acceptance of one would silently
+// aim this ECU's writes at whatever unit holds the forged address.
+func findShortAddrReply(buf []byte, wantIEEE [6]byte) (uint16, bool) {
+	var found uint16
+	var seen bool
+	if sa, ok := parseShortAddrReply(buf, wantIEEE); ok {
+		found, seen = sa, true
+	}
+	for i := 1; i+minL1ShortAddrReply <= len(buf); i++ {
+		if buf[i] != codec.L1ReplySOF || buf[i+1] != codec.L1ReplySOF {
+			continue
+		}
+		sa, ok := parseShortAddrReply(buf[i:], wantIEEE)
+		if !ok {
+			continue
+		}
+		if seen && sa != found {
+			return 0, false
+		}
+		found, seen = sa, true
+	}
+	return found, seen
+}
+
 // parseAnnounce parses one 0x1D 0x1D announcement reply, returning the
 // announcing inverter's 6-byte IEEE. The reply layout (autoSearchInverterID)
 // is `1D 1D <IEEE 6> crcHi crcLo`; the CRC-16/CCITT-FALSE residue over the
 // 8 bytes IEEE+crc must be zero. Returns ok=false if the marker, length, or
 // CRC check fails.
 func parseAnnounce(reply []byte) (ieee [6]byte, ok bool) {
-	if len(reply) < 10 {
+	if len(reply) < announceLen {
 		return ieee, false
 	}
 	if reply[0] != announceTag || reply[1] != announceTag {
 		return ieee, false
 	}
 	// crc16 over IEEE(6)+crc(2) must be the CCITT residue (0).
-	if crc16(reply[2:10]) != 0 {
+	if crc16(reply[2:announceLen]) != 0 {
 		return ieee, false
 	}
 	copy(ieee[:], reply[2:8])
 	return ieee, true
+}
+
+// parseAnnounces returns every announcement in buf, in arrival order.
+// Inverters answer the same 0xD1 solicitation independently, so several
+// announcements routinely land inside one read. A parse of only the head of
+// the buffer silently drops every unit but the first. On a large array, that
+// looks as if the missing inverters were never there.
+//
+// A scan of the whole buffer is safe because a record validates itself. It
+// has the 1D 1D marker, and the CRC-16 over IEEE+CRC has a residue of zero.
+// If a marker appears by chance inside surrounding traffic, the CRC rejects
+// it. A non-record byte advances the scan by one. A valid record advances it
+// past the whole record.
+func parseAnnounces(buf []byte) [][6]byte {
+	var out [][6]byte
+	for i := 0; i+announceLen <= len(buf); {
+		if ieee, ok := parseAnnounce(buf[i:]); ok {
+			out = append(out, ieee)
+			i += announceLen
+			continue
+		}
+		i++
+	}
+	return out
+}
+
+// FoundUnit is one inverter that announced itself during a report-id scan.
+// It carries no encryption state. The parser matches an announcement as
+// plaintext bytes, so the AES marker at the head of the read describes a
+// different frame. The per-inverter badge comes from telemetry ingest.
+type FoundUnit struct {
+	Serial string
+}
+
+// maxScanUnits caps how many distinct units one discovery scan harvests. It
+// mirrors the 0x3C count that the scan itself sends in report-id-on. The cap
+// is therefore the protocol's own window size, not an invented number.
+//
+// The cap matters because only a CRC-16 authenticates an announcement, and
+// anyone in RF range can compute one. Without the cap, a transmitter that
+// emits back-to-back records fills the harvest at line rate. The
+// report-id-off frame built from the result uses 6 bytes per unit. It then
+// grows into a multi-kilobyte write to a radio that expects a few hundred
+// bytes.
+const maxScanUnits = 60
+
+// scanHarvest accumulates the distinct units seen across the reads of one
+// discovery window, in arrival order. It keeps their IEEEs in step for the
+// report-id-off frame that quiets them afterwards.
+type scanHarvest struct {
+	seen  map[string]bool
+	units []FoundUnit
+	ieees [][6]byte
+}
+
+// add folds one read into the harvest and reports whether the harvest is now
+// full. A read can carry several announcements: the units answer the
+// solicitation independently, and any that reply within the frame idle gap
+// arrive concatenated. The same unit can also answer more than once, within
+// a read or across reads. add deduplicates both cases by serial.
+func (h *scanHarvest) add(frame []byte) (full bool) {
+	for _, ieee := range parseAnnounces(frame) {
+		if len(h.units) >= maxScanUnits {
+			return true
+		}
+		serial := bcd6ToSerial(ieee)
+		if h.seen[serial] {
+			continue
+		}
+		if h.seen == nil {
+			h.seen = make(map[string]bool)
+		}
+		h.seen[serial] = true
+		h.units = append(h.units, FoundUnit{Serial: serial})
+		h.ieees = append(h.ieees, ieee)
+	}
+	return len(h.units) >= maxScanUnits
 }

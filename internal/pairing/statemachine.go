@@ -2,6 +2,8 @@ package pairing
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -44,11 +46,12 @@ func (m *Manager) startScan(by string, req *wire.ScanStart) *wire.PairingRespons
 	return m.startOp(by, OpScan, StageScan, 0, func(ctx context.Context) {
 		m.milestone(ctx, "", "scan_started", "info", scanDetail(slow, chLo, chHi))
 		var found []*wire.FoundInverter
+		var heardOn map[string]uint32
 		var err error
 		if slow {
-			found, err = m.sweepScan(ctx, ch, chLo, chHi, dwell)
+			found, heardOn, err = m.sweepScan(ctx, ch, chLo, chHi, dwell)
 		} else {
-			found, err = m.fastScan(ctx, ch)
+			found, heardOn, err = m.fastScan(ctx, ch)
 		}
 		if m.abortedOr(ctx) {
 			return
@@ -58,6 +61,7 @@ func (m *Manager) startScan(by string, req *wire.ScanStart) *wire.PairingRespons
 			return
 		}
 		m.recordFound(ctx, found)
+		m.recordFoundChannels(ctx, heardOn)
 		m.status.finishDone(fmt.Sprintf("scan complete: %d inverter(s) found", len(found)))
 	})
 }
@@ -65,56 +69,128 @@ func (m *Manager) startScan(by string, req *wire.ScanStart) *wire.PairingRespons
 // fastScan parks the module on PAN 0xFFFF (current channel) and runs one
 // report-id window. Even "fast" leaves the operating PAN — telemetry pauses
 // while parked on 0xFFFF.
-func (m *Manager) fastScan(ctx context.Context, ch uint32) ([]*wire.FoundInverter, error) {
+func (m *Manager) fastScan(ctx context.Context, ch uint32) ([]*wire.FoundInverter, map[string]uint32, error) {
 	m.status.setStage(StageScan, "park on rendezvous PAN")
-	if err := m.Transport.setModulePan(ctx, 0xFFFF, ch); err != nil {
-		return nil, err
-	}
 	m.status.update(func(s *PairingStatus) {
 		s.Sweep = Sweep{Chan: ch, ChanLo: ch, ChanHi: ch}
 		s.Substep = "report-id scan"
 	})
-	found, err := m.Transport.reportScan(ctx, fastScanWindowMs)
+	found, err := m.scanChannel(ctx, ch, fastScanWindowMs)
 	// Restore the module to the operating PAN regardless of scan outcome.
 	m.restoreModule(ch)
-	return found, err
+	heardOn := map[string]uint32{}
+	for _, fi := range found {
+		heardOn[fi.GetSerial()] = ch
+	}
+	return found, heardOn, err
 }
 
 // sweepScan walks channels chLo..chHi on PAN 0xFFFF, dwelling dwell per
-// channel and accumulating distinct serials.
-func (m *Manager) sweepScan(ctx context.Context, restoreCh, chLo, chHi, dwell uint32) ([]*wire.FoundInverter, error) {
+// channel and accumulating distinct serials. heardOn maps each serial to the
+// last channel on which it answered.
+func (m *Manager) sweepScan(ctx context.Context, restoreCh, chLo, chHi, dwell uint32) ([]*wire.FoundInverter, map[string]uint32, error) {
 	// Restore the radio to the operating PAN on EVERY exit path — a failed
 	// channel step or a mid-sweep abort must not leave it parked on 0xFFFF.
 	defer m.restoreModule(restoreCh)
 	byID := map[string]*wire.FoundInverter{}
+	heardOn := map[string]uint32{}
 	order := []string{}
 	for ch := chLo; ch <= chHi; ch++ {
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return nil, nil, ctx.Err()
 		}
 		m.status.update(func(s *PairingStatus) {
 			s.Sweep = Sweep{Chan: ch, ChanLo: chLo, ChanHi: chHi}
 			s.Substep = fmt.Sprintf("sweep channel %d", ch)
 		})
-		if err := m.Transport.setModulePan(ctx, 0xFFFF, ch); err != nil {
-			return nil, fmt.Errorf("set module pan ch=%d: %w", ch, err)
-		}
-		found, err := m.Transport.reportScan(ctx, dwell)
+		found, err := m.scanChannel(ctx, ch, dwell)
 		if err != nil {
-			return nil, fmt.Errorf("report scan ch=%d: %w", ch, err)
+			return nil, nil, err
 		}
 		for _, fi := range found {
 			if _, ok := byID[fi.GetSerial()]; !ok {
 				order = append(order, fi.GetSerial())
 			}
 			byID[fi.GetSerial()] = fi
+			heardOn[fi.GetSerial()] = ch
 		}
 	}
 	out := make([]*wire.FoundInverter, 0, len(order))
 	for _, id := range order {
 		out = append(out, byID[id])
 	}
-	return out, nil
+	return out, heardOn, nil
+}
+
+// awaitShortAddr asks for a migrated unit's short address. It retries until
+// the unit answers or the attempts run out. A bus failure stops it at once.
+// No number of retries repairs a radio path that is not there.
+func (m *Manager) awaitShortAddr(ctx context.Context, serial string) (uint16, error) {
+	var sa uint16
+	var last error
+	err := m.retryVerify(ctx, migrateVerifyAttempts, func(attempt int) (bool, error) {
+		m.status.setStage(StageBind, fmt.Sprintf("re-query short address (%d/%d)", attempt, migrateVerifyAttempts))
+		got, err := m.Transport.getShortAddr(ctx, serial)
+		switch {
+		case ctx.Err() != nil:
+			// Cancellation wins over whatever the radio was about to say.
+			// An aborted op therefore reports as aborted, not as an inverter
+			// that failed to answer.
+			return false, ctx.Err()
+		case err == nil && got != 0:
+			sa = got
+			return true, nil
+		case err == nil:
+			// A short address of zero is the unit saying "not joined yet".
+			// That is the same transient that the retries exist for. That
+			// answer is not more final than silence.
+			last = fmt.Errorf("inverter %s reports short_addr 0 (not joined)", serial)
+		case errors.Is(err, errBusUnavailable):
+			return false, err
+		default:
+			last = err
+		}
+		return false, nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	if sa == 0 {
+		return 0, fmt.Errorf("inverter %s did not answer in %d attempts: %w", serial, migrateVerifyAttempts, last)
+	}
+	return sa, nil
+}
+
+// scanChannel parks the module on the rendezvous PAN at ch and runs one
+// report-id window. It records nothing: a listen hears every unit in range,
+// a neighbour's fleet included, so each caller records only what it owns.
+func (m *Manager) scanChannel(ctx context.Context, ch, dwell uint32) ([]*wire.FoundInverter, error) {
+	if err := m.parkRendezvous(ctx, ch); err != nil {
+		return nil, err
+	}
+	found, err := m.Transport.reportScan(ctx, dwell)
+	if err != nil {
+		return nil, fmt.Errorf("report scan ch=%d: %w", ch, err)
+	}
+	return found, nil
+}
+
+// parkRendezvous parks the module on the rendezvous PAN 0xFFFF at ch.
+func (m *Manager) parkRendezvous(ctx context.Context, ch uint32) error {
+	if err := m.Transport.setModulePan(ctx, 0xFFFF, ch); err != nil {
+		return fmt.Errorf("park module on 0xFFFF ch=%d: %w", ch, err)
+	}
+	return nil
+}
+
+// answered reports whether serial is among the units that announced.
+func answered(found []*wire.FoundInverter, serial string) bool {
+	for _, fi := range found {
+		if fi.GetSerial() == serial {
+			return true
+		}
+	}
+	return false
 }
 
 // restoreModule returns the radio to ecu-zb's operating PAN by sending the
@@ -133,9 +209,30 @@ func (m *Manager) restoreModule(_ uint32) {
 	}
 }
 
+// recordFoundChannels persists the RF channel on which each unit answered.
+// Only this code knows the channel: the scan commanded the park, and the
+// announcement itself carries no channel. Without the record, a later add
+// must sweep for a unit bound to some other ECU on some other channel.
+//
+// Best effort: a persist failure costs the add a hint. It does not fail the
+// scan.
+func (m *Manager) recordFoundChannels(ctx context.Context, heardOn map[string]uint32) {
+	if m.Store == nil {
+		return
+	}
+	for serial, ch := range heardOn {
+		if !serialRe.MatchString(serial) {
+			continue
+		}
+		_ = m.Store.SetInverterFoundChannel(ctx, serial, ch)
+	}
+}
+
 // recordFound persists each discovered inverter (pairing_state=found,
-// encrypted, last_announce_ms) and surfaces it in the status, emitting one
-// inverter_found milestone per new serial.
+// last_announce_ms) and surfaces it in the status. It emits one
+// inverter_found milestone per new serial. A scan carries no encryption
+// state. Telemetry ingest owns that column, because it attributes each L1
+// frame to its own peer UID.
 func (m *Manager) recordFound(ctx context.Context, found []*wire.FoundInverter) {
 	now := time.Now().UnixMilli()
 	for _, fi := range found {
@@ -147,13 +244,11 @@ func (m *Manager) recordFound(ctx context.Context, found []*wire.FoundInverter) 
 			Serial:    serial,
 			ShortAddr: fi.GetShortAddr(),
 			State:     "found",
-			Encrypted: fi.GetEncrypted(),
 		})
 		if m.Store != nil {
 			_ = m.Store.SetInverterPairingState(ctx, serial, "found", now)
-			_ = m.Store.SetInverterEncrypted(ctx, serial, fi.GetEncrypted())
 		}
-		m.milestone(ctx, serial, "inverter_found", "info", fmt.Sprintf("encrypted=%v", fi.GetEncrypted()))
+		m.milestone(ctx, serial, "inverter_found", "info", fmt.Sprintf("short_addr=0x%04X", fi.GetShortAddr()))
 	}
 }
 
@@ -276,15 +371,31 @@ func (m *Manager) bindAndMigrate(ctx context.Context, serial string) error {
 	m.status.setStage(StageBind, "query short address")
 	sa, err := m.Transport.getShortAddr(ctx, serial)
 	if err != nil {
-		// Not reachable on our PAN → single rendezvous migration.
-		if migErr := m.migrateOne(ctx, serial, pan, ch); migErr != nil {
-			return fmt.Errorf("migrate: %w", migErr)
+		if errors.Is(err, errBusUnavailable) {
+			// The path to the radio failed, not the inverter. A rendezvous
+			// would put a PAN-change broadcast on the air to answer a
+			// question that we never managed to ask.
+			return fmt.Errorf("query short address: %w", err)
+		}
+		// The unit is not reachable on our PAN. Try the channels it is
+		// most likely on, then sweep for it, and migrate from where it
+		// answers.
+		srcCh, migErr := m.migrateFromLikelyChannels(ctx, serial, pan, ch)
+		if errors.Is(migErr, errUnitNotOnChannel) {
+			located, locErr := m.locateChannel(ctx, serial, ch)
+			if locErr != nil {
+				return locErr
+			}
+			srcCh = located
+			migErr = m.migrateOne(ctx, serial, pan, ch, srcCh, true)
+		}
+		if migErr != nil {
+			return fmt.Errorf("migrate from channel %d: %w", srcCh, migErr)
 		}
 		// Re-query after migration.
-		m.status.setStage(StageBind, "re-query short address")
-		sa, err = m.Transport.getShortAddr(ctx, serial)
+		sa, err = m.awaitShortAddr(ctx, serial)
 		if err != nil {
-			return fmt.Errorf("get short addr after migrate: %w", err)
+			return fmt.Errorf("after migrate from channel %d: %w", srcCh, err)
 		}
 	}
 	if sa == 0 {
@@ -308,17 +419,130 @@ func (m *Manager) bindAndMigrate(ctx context.Context, serial string) error {
 	return nil
 }
 
-// migrateOne performs a single-inverter rendezvous migration onto pan/ch:
-// park module on 0xFFFF, prime the inverter with the target PAN, broadcast
-// commit, then restore the module to the operating PAN. The module is always
-// restored even on the abort/error path.
-func (m *Manager) migrateOne(ctx context.Context, serial string, pan, ch uint32) (err error) {
-	m.status.setStage(StageMigrate, "rendezvous on PAN 0xFFFF")
+// errUnitNotOnChannel reports that the inverter did not announce itself on
+// the channel where the rendezvous parked. The runner sent nothing at it.
+var errUnitNotOnChannel = errors.New("inverter did not answer on that channel")
+
+// migrateFromLikelyChannels tries, in order, the channel on which the last
+// scan heard this unit and then the ECU's own channel. It returns the channel
+// it migrated from, or errUnitNotOnChannel when the unit answered on neither.
+//
+// The direct query failed on our PAN, not necessarily on our channel: a unit
+// still bound to another ECU on the same channel is the common case, and it
+// migrates from our channel without a sweep.
+//
+// The record is a hint, not a licence to send. It can be months old, and the
+// unit may have moved to another ECU since. migrateOne confirms that the
+// unit is really there before anything goes out, so a stale record costs one
+// scan window.
+func (m *Manager) migrateFromLikelyChannels(ctx context.Context, serial string, pan, opChannel uint32) (uint32, error) {
+	candidates := []uint32{}
+	if rec := m.recordedChannel(ctx, serial); rec != 0 && rec != opChannel {
+		m.milestone(ctx, serial, "channel_recalled", "info", fmt.Sprintf("last heard on channel %d", rec))
+		candidates = append(candidates, rec)
+	}
+	candidates = append(candidates, opChannel)
+	for _, src := range candidates {
+		err := m.migrateOne(ctx, serial, pan, opChannel, src, false)
+		if !errors.Is(err, errUnitNotOnChannel) {
+			return src, err
+		}
+	}
+	return 0, errUnitNotOnChannel
+}
+
+// recordedChannel returns the channel on which the last scan heard serial,
+// or 0 when there is no record.
+func (m *Manager) recordedChannel(ctx context.Context, serial string) uint32 {
+	if m.Store == nil {
+		return 0
+	}
+	row, err := m.Store.GetInverterPairing(ctx, serial)
+	if err != nil {
+		// No row is the normal case for a unit that no scan ever heard. Any
+		// other error means the hint is unavailable, not absent, and it
+		// can cost a full sweep. Say so. Do not sweep silently.
+		if !errors.Is(err, sql.ErrNoRows) {
+			m.status.update(func(s *PairingStatus) {
+				s.Message = "warning: could not read the recorded channel for " + serial + ": " + err.Error()
+			})
+		}
+		return 0
+	}
+	return row.FoundChannel
+}
+
+// locateChannel sweeps the rendezvous PAN across the usable channels for one
+// serial. It stops at the channel on which the serial answers, and it
+// records that channel, so a later add skips the sweep. It restores the
+// module to the operating PAN on every exit path.
+//
+// A sweep parks the radio off the operating PAN, and telemetry stops for the
+// whole fleet while it runs. It therefore happens only after a direct query
+// failed and after the add tried any recorded channel.
+func (m *Manager) locateChannel(ctx context.Context, serial string, restoreCh uint32) (uint32, error) {
+	m.status.setStage(StageMigrate, fmt.Sprintf("locating %s across channels %d-%d", serial, defaultChanLo, defaultChanHi))
+	m.milestone(ctx, serial, "channel_sweep_started", "info",
+		fmt.Sprintf("channels %d-%d, telemetry paused", defaultChanLo, defaultChanHi))
+	defer m.restoreModule(restoreCh)
+
+	for ch := defaultChanLo; ch <= defaultChanHi; ch++ {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
+		m.status.update(func(s *PairingStatus) {
+			s.Sweep = Sweep{Chan: ch, ChanLo: defaultChanLo, ChanHi: defaultChanHi}
+			s.Substep = fmt.Sprintf("listening for %s on channel %d", serial, ch)
+		})
+		found, err := m.scanChannel(ctx, ch, defaultDwellMs)
+		if err != nil {
+			return 0, fmt.Errorf("locate %s: %w", serial, err)
+		}
+		if answered(found, serial) {
+			m.recordFoundChannels(ctx, map[string]uint32{serial: ch})
+			m.milestone(ctx, serial, "channel_located", "info", fmt.Sprintf("answered on channel %d", ch))
+			return ch, nil
+		}
+	}
+	return 0, fmt.Errorf("inverter %s did not answer on any channel %d-%d: it is powered down, out of range, or not an inverter on this site",
+		serial, defaultChanLo, defaultChanHi)
+}
+
+// migrateOne runs a single-inverter rendezvous migration onto pan/ch. The
+// rendezvous runs on srcChannel, the channel on which the inverter listens
+// now. The prime and the commit carry the target pan/ch. One prime+commit
+// therefore moves the unit across channels and across PANs. migrateOne
+// always restores the module to the operating PAN, also on the abort and
+// error paths. It never leaves the rest of the fleet behind.
+//
+// migrateOne sends nothing at the inverter until the inverter announces
+// itself on srcChannel. The prime is a directed frame with no
+// acknowledgement. The commit is a bare broadcast with no destination at
+// all. Neither can report a wrong channel. Without the confirmation, a stale
+// record would put a PAN-change broadcast on a channel that this site does
+// not own. The mistake would only appear later, as a failed re-query.
+// confirmed skips that listen when the caller has just heard the unit on
+// srcChannel (a locate sweep); the module is still parked there afresh.
+func (m *Manager) migrateOne(ctx context.Context, serial string, pan, ch, srcChannel uint32, confirmed bool) (err error) {
+	m.status.setStage(StageMigrate, fmt.Sprintf("rendezvous on PAN 0xFFFF channel %d", srcChannel))
 	m.status.setInverterState(serial, "migrating")
 	defer m.restoreModule(ch)
 
-	if err := m.Transport.setModulePan(ctx, 0xFFFF, ch); err != nil {
-		return fmt.Errorf("module to 0xFFFF: %w", err)
+	if confirmed {
+		if err := m.parkRendezvous(ctx, srcChannel); err != nil {
+			return err
+		}
+	} else {
+		m.status.update(func(s *PairingStatus) {
+			s.Substep = fmt.Sprintf("confirming %s is on channel %d", serial, srcChannel)
+		})
+		found, err := m.scanChannel(ctx, srcChannel, defaultDwellMs)
+		if err != nil {
+			return err
+		}
+		if !answered(found, serial) {
+			return fmt.Errorf("%w: %s silent on channel %d", errUnitNotOnChannel, serial, srcChannel)
+		}
 	}
 	m.status.setStage(StageMigrate, "prime inverter")
 	if err := m.Transport.primeInv(ctx, serial, pan, ch); err != nil {
@@ -334,7 +558,7 @@ func (m *Manager) migrateOne(ctx context.Context, serial string, pan, ch uint32)
 		return ctx.Err()
 	case <-time.After(m.settleDur()):
 	}
-	m.milestone(ctx, serial, "migrate_ok", "info", fmt.Sprintf("pan=0x%04X ch=%d", pan, ch))
+	m.milestone(ctx, serial, "migrate_ok", "info", fmt.Sprintf("pan=0x%04X ch=%d (from channel %d)", pan, ch, srcChannel))
 	return nil
 }
 

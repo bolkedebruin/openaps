@@ -1,3 +1,50 @@
+# OpenAPS v1.1.32
+
+Closes the remaining ways a damaged radio frame could add a phantom inverter, and makes adding an inverter bound to another ECU work across channels.
+
+## Fixed
+
+- **Phantom inverters with a letter in the serial number can be removed,
+  and no new ones appear** (#23). A damaged frame could carry a serial
+  such as `7030a0056284`, and inv-driver stored it as a new, offline
+  inverter. Removing it then failed with `is not 12 decimal digits`, even
+  with "just delete it". Inverter serials are always 12 decimal digits, so
+  inv-driver now drops frames with any other serial. The "mistyped /
+  never-live entry" delete now removes an existing phantom.
+- **Corrupted DS3 telemetry is rejected.** DS3, DS3-H and DS3-L telemetry
+  carries a checksum that the stock firmware checks and OpenAPS did not.
+  inv-driver now checks it, so a damaged frame is logged as a decode
+  failure instead of being stored as a power or energy spike. QS1A
+  telemetry carries no checksum. QS2 telemetry stays unchecked until its
+  checksum is confirmed.
+- **A frame cannot add a second inverter on a short address already in
+  use.** No checksum protects the serial number in a frame. A frame that
+  would add a new inverter on the short address of a known inverter is
+  ignored and logged. A genuinely new unit whose address is still held by
+  an old entry is accepted once that entry is removed.
+- **Adding an inverter that is still bound to another ECU now works when
+  it is on another channel** (#5). The add first tries the channel where
+  the last scan heard the unit, then the ECU's own channel, and only then
+  sweeps all channels. It moves the unit from wherever it answers, and the
+  rest of the fleet stays on its channel. After the move, the add asks for
+  the unit's address up to six times, because a moved unit does not
+  always answer at once.
+- **A discovery scan lists every inverter that answers.** Replies that
+  arrived together could hide all but the first unit.
+- **Pairing errors name the right culprit.** An inverter that does not
+  answer is now reported as inverter silence, not as a modem fault. An
+  unreachable radio is reported as such, not as inverters that failed to
+  verify.
+- **The web console shows ecu-zb under its own name and version** (#16).
+  The ECU & Clients card listed it as `apsystems-stock-zb` with version
+  `0.1.0`, which looked as if the stock ZigBee software was still running.
+
+## Upgrading
+
+`opkg update && opkg install openaps-inv-driver openaps-ecu-zb openaps-ecu-web`.
+No configuration changes. ecu-zb restarts during the upgrade, so telemetry
+pauses for a few seconds.
+
 # OpenAPS v1.1.31
 
 Restores an inverter's output cap automatically if the inverter loses it.

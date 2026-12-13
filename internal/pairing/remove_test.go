@@ -4,9 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"testing"
-	"time"
 
-	"github.com/bolkedebruin/openaps/internal/buslock"
 	"github.com/bolkedebruin/openaps/wire"
 )
 
@@ -30,14 +28,7 @@ func assertDeleted(t *testing.T, m *Manager, uid string) {
 
 func newRemoveManager(t *testing.T, tr *Transport) *Manager {
 	t.Helper()
-	return &Manager{
-		Store: newTestStore(t), Transport: tr, Lock: buslock.New(),
-		Events:           &recordingEvents{},
-		Settings:         &stubSettings{pan: "0DCE"},
-		CurrentChannel:   func() uint32 { return 16 },
-		CommitSettle:     10 * time.Millisecond,
-		VerifyRetrySleep: 5 * time.Millisecond,
-	}
+	return newTestManager(t, tr, newTestStore(t), &stubSettings{pan: "0DCE"}, 16)
 }
 
 // TestRemove_EvictSuccess: force=false, the directed set_inv_pan succeeds, so
@@ -160,6 +151,34 @@ func TestRemove_RejectsBadSerial(t *testing.T) {
 	if resp.GetOk() {
 		t.Fatalf("expected rejection of bad serial")
 	}
+}
+
+// TestRemove_ForceDeletesHexUID: a row whose uid carries a hex digit (left by
+// a damaged frame) cannot be evicted, but a force delete removes it.
+func TestRemove_ForceDeletesHexUID(t *testing.T) {
+	tr, mock := newMockTransport()
+	m := newRemoveManager(t, tr)
+	const uid = "7030a0056284"
+	seedInverter(t, m, uid, 0x0001)
+
+	resp := m.Handle(context.Background(), "ecu-web", &wire.PairingRequest{
+		Op: &wire.PairingRequest_RemoveById{RemoveById: &wire.RemoveById{Serial: uid}}})
+	if resp.GetOk() {
+		t.Fatalf("non-force remove of hex uid must be rejected")
+	}
+
+	resp = m.Handle(context.Background(), "ecu-web", &wire.PairingRequest{
+		Op: &wire.PairingRequest_RemoveById{RemoveById: &wire.RemoveById{Serial: uid, Force: true}}})
+	if !resp.GetOk() {
+		t.Fatalf("start force remove: %s", resp.GetError())
+	}
+	if final := waitDone(t, m); final.Stage != StageDone {
+		t.Fatalf("stage=%q err=%q", final.Stage, final.Error)
+	}
+	if names := mock.opNames(); len(names) != 0 {
+		t.Fatalf("force delete issued radio ops %v; want none", names)
+	}
+	assertDeleted(t, m, uid)
 }
 
 // TestRemove_ReportsRemoval: the Removed hook fires with the deleted uid so
