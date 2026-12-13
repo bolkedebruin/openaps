@@ -54,6 +54,7 @@ type invState struct {
 	lastSeenMs    int64
 	gridV         float64
 	busV          float64
+	temperatureC  *float64
 	freqHz        float64
 	activePowerW  float64
 	reactiveVar   float64
@@ -268,15 +269,16 @@ type InverterDTO struct {
 	LastSeenMs  int64   `json:"last_seen_ms"`
 	AgeS        float64 `json:"age_s"`
 
-	ActivePowerW float64 `json:"active_power_w"`
-	NameplateW   uint32  `json:"nameplate_w"`
-	LoadPct      float64 `json:"load_pct"`
-	GridV        float64 `json:"grid_v"`
-	BusV         float64 `json:"bus_v"`
-	FreqHz       float64 `json:"freq_hz"`
-	ReactiveVar  float64 `json:"reactive_var"`
-	RSSI         uint32  `json:"rssi"`
-	LQI          uint32  `json:"lqi"`
+	ActivePowerW float64  `json:"active_power_w"`
+	NameplateW   uint32   `json:"nameplate_w"`
+	LoadPct      float64  `json:"load_pct"`
+	GridV        float64  `json:"grid_v"`
+	BusV         float64  `json:"bus_v"`
+	TemperatureC *float64 `json:"temperature_c,omitempty"`
+	FreqHz       float64  `json:"freq_hz"`
+	ReactiveVar  float64  `json:"reactive_var"`
+	RSSI         uint32   `json:"rssi"`
+	LQI          uint32   `json:"lqi"`
 
 	Panels     []PanelDTO      `json:"panels"`
 	Faults     json.RawMessage `json:"faults,omitempty"`     // only-active bits
@@ -370,6 +372,7 @@ func (st *invState) toDTO(nowMs int64) InverterDTO {
 		NameplateW:   npW,
 		GridV:        st.gridV,
 		BusV:         st.busV,
+		TemperatureC: st.temperatureC,
 		FreqHz:       st.freqHz,
 		ReactiveVar:  st.reactiveVar,
 		RSSI:         st.rssi,

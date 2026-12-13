@@ -85,7 +85,8 @@ type Config struct {
 type Server struct {
 	cfg  Config
 	hub  *Hub
-	hist *powerhistory.Ring
+	hist    *powerhistory.Ring
+	invHist *inverterHistoryStore
 
 	// sysCache coalesces /api/system fetches so many browser polls don't
 	// each open a controller connection to inv-driver.
@@ -116,6 +117,7 @@ func New(cfg Config) *Server {
 		path = filepath.Join(cfg.StateDir, "power-history.json")
 	}
 	s.hist = powerhistory.New(capacity, path)
+	s.invHist = newInverterHistoryStore(s)
 	return s
 }
 
@@ -163,6 +165,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/profiles/overlay", s.cfg.Auth.Require(http.HandlerFunc(s.handlePutOverlay)))
 	mux.Handle("DELETE /api/profiles/overlay", s.cfg.Auth.Require(http.HandlerFunc(s.handleDeleteOverlay)))
 	mux.Handle("GET /api/history", s.cfg.Auth.Require(http.HandlerFunc(s.handleHistory)))
+	mux.Handle("GET /api/energy-history", s.cfg.Auth.Require(http.HandlerFunc(s.handleEnergyHistory)))
+	mux.Handle("GET /api/inverter-history", s.cfg.Auth.Require(http.HandlerFunc(s.handleInverterHistory)))
 	mux.Handle("POST /api/power", s.cfg.Auth.Require(http.HandlerFunc(s.handleSetPower)))
 	mux.Handle("POST /api/pairing/scan", s.cfg.Auth.Require(http.HandlerFunc(s.handlePairingScan)))
 	mux.Handle("POST /api/pairing/add", s.cfg.Auth.Require(http.HandlerFunc(s.handlePairingAdd)))
@@ -193,6 +197,7 @@ func (s *Server) Run(ctx context.Context) error {
 	}
 	go s.hub.run(ctx)
 	go s.sampleHistory(ctx)
+	go s.invHist.run(ctx)
 
 	srv := &http.Server{
 		Addr:    s.cfg.Listen,

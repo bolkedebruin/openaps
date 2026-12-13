@@ -27,6 +27,7 @@ export interface Inverter {
   load_pct: number;
   grid_v: number;
   bus_v: number;
+  temperature_c?: number;
   freq_hz: number;
   reactive_var: number;
   rssi: number;
