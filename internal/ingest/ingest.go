@@ -479,6 +479,12 @@ func (in *Ingestor) handleInverterInfo(ctx context.Context, info *wire.InverterI
 		RptOff:      info.TurnedOffRpt,
 	}
 	_, err := in.S.UpsertInverterInfo(ctx, upd)
+	// Update the decoder cache only after a successful database write.
+	if err == nil && info.ModelCode != nil {
+		if code := *info.ModelCode; code > 0 && code <= 0xff {
+			in.noteModel(uid, uint8(code))
+		}
+	}
 	return err
 }
 
@@ -679,7 +685,7 @@ func (in *Ingestor) tryPairFrame(ctx context.Context, tsMs int64, env codec.L1En
 // SunSpec encoder; connection type (single vs three-phase) is derived from
 // the model, not this column.
 func (in *Ingestor) applyInfoReply(ctx context.Context, tsMs int64, env codec.L1Envelope, info codec.InfoReply) error {
-	in.noteModel(env.PeerUIDString(), info.Model)
+
 	modelWire := uint32(info.Model)
 	sw := info.SoftwareVersion
 	wireInfo := &wire.InverterInfo{

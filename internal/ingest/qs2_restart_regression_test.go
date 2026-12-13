@@ -6,6 +6,7 @@ import (
 
 	"github.com/bolkedebruin/openaps/codec"
 	"github.com/bolkedebruin/openaps/internal/store"
+	"github.com/bolkedebruin/openaps/wire"
 )
 
 func TestQS2ModelCodeAvailableAfterRestart(t *testing.T) {
@@ -73,5 +74,47 @@ func TestQS2ModelCodeAvailableAfterRestart(t *testing.T) {
 
 	if model != "QS2" || storedCode != 0x36 {
 		t.Fatalf("stored model = %q, code = %#x, want QS2/0x36", model, storedCode)
+	}
+}
+
+func TestModelCacheUpdatedByInverterInfo(t *testing.T) {
+	in := newIngestor(t)
+	ctx := context.Background()
+	uid := "821000000002"
+	code := uint32(0x36)
+
+	info := &wire.InverterInfo{
+		PeerUid:   uid,
+		ShortAddr: 2784,
+		TsMs:      1000,
+		ModelCode: &code,
+	}
+
+	if err := in.handleInverterInfo(ctx, info); err != nil {
+		t.Fatal(err)
+	}
+	if got := in.modelFor(uid); got != 0x36 {
+		t.Fatalf("cached model = %#x, want 0x36", got)
+	}
+
+	// A partial update must preserve the known model.
+	info.ModelCode = nil
+	if err := in.handleInverterInfo(ctx, info); err != nil {
+		t.Fatal(err)
+	}
+	if got := in.modelFor(uid); got != 0x36 {
+		t.Fatalf("partial update lost cached model: %#x", got)
+	}
+
+	// Rejected updates must not change the cache.
+	other := uint32(0x20)
+	info.ModelCode = &other
+	info.ShortAddr = 0x10000
+
+	if err := in.handleInverterInfo(ctx, info); err == nil {
+		t.Fatal("invalid short address accepted")
+	}
+	if got := in.modelFor(uid); got != 0x36 {
+		t.Fatalf("rejected update changed cached model: %#x", got)
 	}
 }
