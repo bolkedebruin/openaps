@@ -1,8 +1,8 @@
-var R4=globalThis,r4=R4.ShadowRoot&&(R4.ShadyCSS===void 0||R4.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,p4=Symbol(),N3=new WeakMap;class l4{constructor(Q,Y,G){if(this._$cssResult$=!0,G!==p4)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=Q,this._strings=Y}get styleSheet(){let Q=this._styleSheet,Y=this._strings;if(r4&&Q===void 0){let G=Y!==void 0&&Y.length===1;if(G)Q=N3.get(Y);if(Q===void 0){if((this._styleSheet=Q=new CSSStyleSheet).replaceSync(this.cssText),G)N3.set(Y,Q)}}return Q}toString(){return this.cssText}}var NQ=(Q)=>{if(Q._$cssResult$===!0)return Q.cssText;else if(typeof Q==="number")return Q;else throw Error(`Value passed to 'css' function must be a 'css' function result: ${Q}. Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.`)},OQ=(Q)=>new l4(typeof Q==="string"?Q:String(Q),void 0,p4),L=(Q,...Y)=>{let G=Q.length===1?Q[0]:Y.reduce((X,K,B)=>X+NQ(K)+Q[B+1],Q[0]);return new l4(G,Q,p4)},O3=(Q,Y)=>{if(r4)Q.adoptedStyleSheets=Y.map((G)=>G instanceof CSSStyleSheet?G:G.styleSheet);else for(let G of Y){let X=document.createElement("style"),K=R4.litNonce;if(K!==void 0)X.setAttribute("nonce",K);X.textContent=G.cssText,Q.appendChild(X)}},PQ=(Q)=>{let Y="";for(let G of Q.cssRules)Y+=G.cssText;return OQ(Y)},d4=r4?(Q)=>Q:(Q)=>Q instanceof CSSStyleSheet?PQ(Q):Q;var{is:EQ,defineProperty:MQ,getOwnPropertyDescriptor:P3,getOwnPropertyNames:ZQ,getOwnPropertySymbols:RQ,getPrototypeOf:E3}=Object,_Q=!1,R=globalThis;if(_Q)R.customElements??=customElements;var _=!0,b,M3=R.trustedTypes,wQ=M3?M3.emptyScript:"",R3=_?R.reactiveElementPolyfillSupportDevMode:R.reactiveElementPolyfillSupport;if(_)R.litIssuedWarnings??=new Set,b=(Q,Y)=>{if(Y+=` See https://lit.dev/msg/${Q} for more information.`,!R.litIssuedWarnings.has(Y)&&!R.litIssuedWarnings.has(Q))console.warn(Y),R.litIssuedWarnings.add(Y)},queueMicrotask(()=>{if(b("dev-mode","Lit is in dev mode. Not recommended for production!"),R.ShadyDOM?.inUse&&R3===void 0)b("polyfill-support-missing","Shadow DOM is being polyfilled via `ShadyDOM` but the `polyfill-support` module has not been loaded.")});var TQ=_?(Q)=>{if(!R.emitLitDebugLogEvents)return;R.dispatchEvent(new CustomEvent("lit-debug",{detail:Q}))}:void 0,a=(Q,Y)=>Q,n4={toAttribute(Q,Y){switch(Y){case Boolean:Q=Q?wQ:null;break;case Object:case Array:Q=Q==null?Q:JSON.stringify(Q);break}return Q},fromAttribute(Q,Y){let G=Q;switch(Y){case Boolean:G=Q!==null;break;case Number:G=Q===null?null:Number(Q);break;case Object:case Array:try{G=JSON.parse(Q)}catch(X){G=null}break}return G}},_3=(Q,Y)=>!EQ(Q,Y),Z3={attribute:!0,type:String,converter:n4,reflect:!1,useDefault:!1,hasChanged:_3};Symbol.metadata??=Symbol("metadata");R.litPropertyMetadata??=new WeakMap;class w extends HTMLElement{static addInitializer(Q){this.__prepare(),(this._initializers??=[]).push(Q)}static get observedAttributes(){return this.finalize(),this.__attributeToPropertyMap&&[...this.__attributeToPropertyMap.keys()]}static createProperty(Q,Y=Z3){if(Y.state)Y.attribute=!1;if(this.__prepare(),this.prototype.hasOwnProperty(Q))Y=Object.create(Y),Y.wrapped=!0;if(this.elementProperties.set(Q,Y),!Y.noAccessor){let G=_?Symbol.for(`${String(Q)} (@property() cache)`):Symbol(),X=this.getPropertyDescriptor(Q,G,Y);if(X!==void 0)MQ(this.prototype,Q,X)}}static getPropertyDescriptor(Q,Y,G){let{get:X,set:K}=P3(this.prototype,Q)??{get(){return this[Y]},set(B){this[Y]=B}};if(_&&X==null){if("value"in(P3(this.prototype,Q)??{}))throw Error(`Field ${JSON.stringify(String(Q))} on ${this.name} was declared as a reactive property but it's actually declared as a value on the prototype. Usually this is due to using @property or @state on a method.`);b("reactive-property-without-getter",`Field ${JSON.stringify(String(Q))} on ${this.name} was declared as a reactive property but it does not have a getter. This will be an error in a future version of Lit.`)}return{get:X,set(B){let J=X?.call(this);K?.call(this,B),this.requestUpdate(Q,J,G)},configurable:!0,enumerable:!0}}static getPropertyOptions(Q){return this.elementProperties.get(Q)??Z3}static __prepare(){if(this.hasOwnProperty(a("elementProperties",this)))return;let Q=E3(this);if(Q.finalize(),Q._initializers!==void 0)this._initializers=[...Q._initializers];this.elementProperties=new Map(Q.elementProperties)}static finalize(){if(this.hasOwnProperty(a("finalized",this)))return;if(this.finalized=!0,this.__prepare(),this.hasOwnProperty(a("properties",this))){let Y=this.properties,G=[...ZQ(Y),...RQ(Y)];for(let X of G)this.createProperty(X,Y[X])}let Q=this[Symbol.metadata];if(Q!==null){let Y=litPropertyMetadata.get(Q);if(Y!==void 0)for(let[G,X]of Y)this.elementProperties.set(G,X)}this.__attributeToPropertyMap=new Map;for(let[Y,G]of this.elementProperties){let X=this.__attributeNameForProperty(Y,G);if(X!==void 0)this.__attributeToPropertyMap.set(X,Y)}if(this.elementStyles=this.finalizeStyles(this.styles),_){if(this.hasOwnProperty("createProperty"))b("no-override-create-property","Overriding ReactiveElement.createProperty() is deprecated. The override will not be called with standard decorators");if(this.hasOwnProperty("getPropertyDescriptor"))b("no-override-get-property-descriptor","Overriding ReactiveElement.getPropertyDescriptor() is deprecated. The override will not be called with standard decorators")}}static finalizeStyles(Q){let Y=[];if(Array.isArray(Q)){let G=new Set(Q.flat(1/0).reverse());for(let X of G)Y.unshift(d4(X))}else if(Q!==void 0)Y.push(d4(Q));return Y}static __attributeNameForProperty(Q,Y){let G=Y.attribute;return G===!1?void 0:typeof G==="string"?G:typeof Q==="string"?Q.toLowerCase():void 0}constructor(){super();this.__instanceProperties=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this.__reflectingProperty=null,this.__initialize()}__initialize(){this.__updatePromise=new Promise((Q)=>this.enableUpdating=Q),this._$changedProperties=new Map,this.__saveInstanceProperties(),this.requestUpdate(),this.constructor._initializers?.forEach((Q)=>Q(this))}addController(Q){if((this.__controllers??=new Set).add(Q),this.renderRoot!==void 0&&this.isConnected)Q.hostConnected?.()}removeController(Q){this.__controllers?.delete(Q)}__saveInstanceProperties(){let Q=new Map,Y=this.constructor.elementProperties;for(let G of Y.keys())if(this.hasOwnProperty(G))Q.set(G,this[G]),delete this[G];if(Q.size>0)this.__instanceProperties=Q}createRenderRoot(){let Q=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return O3(Q,this.constructor.elementStyles),Q}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this.__controllers?.forEach((Q)=>Q.hostConnected?.())}enableUpdating(Q){}disconnectedCallback(){this.__controllers?.forEach((Q)=>Q.hostDisconnected?.())}attributeChangedCallback(Q,Y,G){this._$attributeToProperty(Q,G)}__propertyToAttribute(Q,Y){let X=this.constructor.elementProperties.get(Q),K=this.constructor.__attributeNameForProperty(Q,X);if(K!==void 0&&X.reflect===!0){let J=(X.converter?.toAttribute!==void 0?X.converter:n4).toAttribute(Y,X.type);if(_&&this.constructor.enabledWarnings.includes("migration")&&J===void 0)b("undefined-attribute-value",`The attribute value for the ${Q} property is undefined on element ${this.localName}. The attribute will be removed, but in the previous version of \`ReactiveElement\`, the attribute would not have changed.`);if(this.__reflectingProperty=Q,J==null)this.removeAttribute(K);else this.setAttribute(K,J);this.__reflectingProperty=null}}_$attributeToProperty(Q,Y){let G=this.constructor,X=G.__attributeToPropertyMap.get(Q);if(X!==void 0&&this.__reflectingProperty!==X){let K=G.getPropertyOptions(X),B=typeof K.converter==="function"?{fromAttribute:K.converter}:K.converter?.fromAttribute!==void 0?K.converter:n4;this.__reflectingProperty=X;let J=B.fromAttribute(Y,K.type);this[X]=J??this.__defaultValues?.get(X)??J,this.__reflectingProperty=null}}requestUpdate(Q,Y,G,X=!1,K){if(Q!==void 0){if(_&&Q instanceof Event)b("","The requestUpdate() method was called with an Event as the property name. This is probably a mistake caused by binding this.requestUpdate as an event listener. Instead bind a function that will call it with no arguments: () => this.requestUpdate()");let B=this.constructor;if(X===!1)K=this[Q];if(G??=B.getPropertyOptions(Q),(G.hasChanged??_3)(K,Y)||G.useDefault&&G.reflect&&K===this.__defaultValues?.get(Q)&&!this.hasAttribute(B.__attributeNameForProperty(Q,G)))this._$changeProperty(Q,Y,G);else return}if(this.isUpdatePending===!1)this.__updatePromise=this.__enqueueUpdate()}_$changeProperty(Q,Y,{useDefault:G,reflect:X,wrapped:K},B){if(G&&!(this.__defaultValues??=new Map).has(Q)){if(this.__defaultValues.set(Q,B??Y??this[Q]),K!==!0||B!==void 0)return}if(!this._$changedProperties.has(Q)){if(!this.hasUpdated&&!G)Y=void 0;this._$changedProperties.set(Q,Y)}if(X===!0&&this.__reflectingProperty!==Q)(this.__reflectingProperties??=new Set).add(Q)}async __enqueueUpdate(){this.isUpdatePending=!0;try{await this.__updatePromise}catch(Y){Promise.reject(Y)}let Q=this.scheduleUpdate();if(Q!=null)await Q;return!this.isUpdatePending}scheduleUpdate(){let Q=this.performUpdate();if(_&&this.constructor.enabledWarnings.includes("async-perform-update")&&typeof Q?.then==="function")b("async-perform-update",`Element ${this.localName} returned a Promise from performUpdate(). This behavior is deprecated and will be removed in a future version of ReactiveElement.`);return Q}performUpdate(){if(!this.isUpdatePending)return;if(TQ?.({kind:"update"}),!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),_){let K=[...this.constructor.elementProperties.keys()].filter((B)=>this.hasOwnProperty(B)&&(B in E3(this)));if(K.length)throw Error(`The following properties on element ${this.localName} will not trigger updates as expected because they are set using class fields: ${K.join(", ")}. Native class fields and some compiled output will overwrite accessors used for detecting changes. See https://lit.dev/msg/class-field-shadowing for more information.`)}if(this.__instanceProperties){for(let[X,K]of this.__instanceProperties)this[X]=K;this.__instanceProperties=void 0}let G=this.constructor.elementProperties;if(G.size>0)for(let[X,K]of G){let{wrapped:B}=K,J=this[X];if(B===!0&&!this._$changedProperties.has(X)&&J!==void 0)this._$changeProperty(X,void 0,K,J)}}let Q=!1,Y=this._$changedProperties;try{if(Q=this.shouldUpdate(Y),Q)this.willUpdate(Y),this.__controllers?.forEach((G)=>G.hostUpdate?.()),this.update(Y);else this.__markUpdated()}catch(G){throw Q=!1,this.__markUpdated(),G}if(Q)this._$didUpdate(Y)}willUpdate(Q){}_$didUpdate(Q){if(this.__controllers?.forEach((Y)=>Y.hostUpdated?.()),!this.hasUpdated)this.hasUpdated=!0,this.firstUpdated(Q);if(this.updated(Q),_&&this.isUpdatePending&&this.constructor.enabledWarnings.includes("change-in-update"))b("change-in-update",`Element ${this.localName} scheduled an update (generally because a property was set) after an update completed, causing a new update to be scheduled. This is inefficient and should be avoided unless the next update can only be scheduled as a side effect of the previous update.`)}__markUpdated(){this._$changedProperties=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this.__updatePromise}shouldUpdate(Q){return!0}update(Q){this.__reflectingProperties&&=this.__reflectingProperties.forEach((Y)=>this.__propertyToAttribute(Y,this[Y])),this.__markUpdated()}updated(Q){}firstUpdated(Q){}}w.elementStyles=[];w.shadowRootOptions={mode:"open"};w[a("elementProperties",w)]=new Map;w[a("finalized",w)]=new Map;R3?.({ReactiveElement:w});if(_){w.enabledWarnings=["change-in-update","async-perform-update"];let Q=function(Y){if(!Y.hasOwnProperty(a("enabledWarnings",Y)))Y.enabledWarnings=Y.enabledWarnings.slice()};w.enableWarning=function(Y){if(Q(this),!this.enabledWarnings.includes(Y))this.enabledWarnings.push(Y)},w.disableWarning=function(Y){Q(this);let G=this.enabledWarnings.indexOf(Y);if(G>=0)this.enabledWarnings.splice(G,1)}}(R.reactiveElementVersions??=[]).push("2.1.2");if(_&&R.reactiveElementVersions.length>1)queueMicrotask(()=>{b("multiple-versions","Multiple versions of Lit loaded. Loading multiple versions is not recommended.")});var T=globalThis,V=(Q)=>{if(!T.emitLitDebugLogEvents)return;T.dispatchEvent(new CustomEvent("lit-debug",{detail:Q}))},SQ=0,j4;T.litIssuedWarnings??=new Set,j4=(Q,Y)=>{if(Y+=Q?` See https://lit.dev/msg/${Q} for more information.`:"",!T.litIssuedWarnings.has(Y)&&!T.litIssuedWarnings.has(Q))console.warn(Y),T.litIssuedWarnings.add(Y)},queueMicrotask(()=>{j4("dev-mode","Lit is in dev mode. Not recommended for production!")});var k=T.ShadyDOM?.inUse&&T.ShadyDOM?.noPatch===!0?T.ShadyDOM.wrap:(Q)=>Q,_4=T.trustedTypes,w3=_4?_4.createPolicy("lit-html",{createHTML:(Q)=>Q}):void 0,CQ=(Q)=>Q,C4=(Q,Y,G)=>CQ,bQ=(Q)=>{if(i!==C4)throw Error("Attempted to overwrite existing lit-html security policy. setSanitizeDOMValueFactory should be called at most once.");i=Q},kQ=()=>{i=C4},e4=(Q,Y,G)=>{return i(Q,Y,G)},g3="$lit$",c=`lit$${Math.random().toFixed(9).slice(2)}$`,v3="?"+c,xQ=`<${v3}>`,d=document,$4=()=>d.createComment(""),A4=(Q)=>Q===null||typeof Q!="object"&&typeof Q!="function",Q3=Array.isArray,gQ=(Q)=>Q3(Q)||typeof Q?.[Symbol.iterator]==="function",i4=`[ 	
-\f\r]`,vQ=`[^ 	
-\f\r"'\`<>=]`,hQ=`[^\\s"'>=/]`,W4=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,T3=1,s4=2,cQ=3,S3=/-->/g,C3=/>/g,r=new RegExp(`>|${i4}(?:(${hQ}+)(${i4}*=${i4}*(?:${vQ}|("|')|))|$)`,"g"),yQ=0,b3=1,mQ=2,k3=3,t4=/'/g,a4=/"/g,h3=/^(?:script|style|textarea|title)$/i,uQ=1,w4=2,T4=3,Y3=1,S4=2,fQ=3,oQ=4,rQ=5,G3=6,pQ=7,X3=(Q)=>(Y,...G)=>{if(Y.some((X)=>X===void 0))console.warn(`Some template strings are undefined.
-This is probably caused by illegal octal escape sequences.`);if(G.some((X)=>X?._$litStatic$))j4("",`Static values 'literal' or 'unsafeStatic' cannot be used as values to non-static templates.
-Please use the static 'html' tag function. See https://lit.dev/docs/templates/expressions/#static-expressions`);return{["_$litType$"]:Q,strings:Y,values:G}},q=X3(uQ),S=X3(w4),f8=X3(T4),n=Symbol.for("lit-noChange"),z=Symbol.for("lit-nothing"),x3=new WeakMap,l=d.createTreeWalker(d,129),i=C4;function c3(Q,Y){if(!Q3(Q)||!Q.hasOwnProperty("raw")){let G="invalid template strings array";throw G=`
+var Pe=globalThis,He=Pe.ShadowRoot&&(Pe.ShadyCSS===void 0||Pe.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,qe=Symbol(),_t=new WeakMap;class We{constructor(e,t,r){if(this._$cssResult$=!0,r!==qe)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this._strings=t}get styleSheet(){let e=this._styleSheet,t=this._strings;if(He&&e===void 0){let r=t!==void 0&&t.length===1;if(r)e=_t.get(t);if(e===void 0){if((this._styleSheet=e=new CSSStyleSheet).replaceSync(this.cssText),r)_t.set(t,e)}}return e}toString(){return this.cssText}}var kn=(e)=>{if(e._$cssResult$===!0)return e.cssText;else if(typeof e==="number")return e;else throw Error(`Value passed to 'css' function must be a 'css' function result: ${e}. Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.`)},zn=(e)=>new We(typeof e==="string"?e:String(e),void 0,qe),m=(e,...t)=>{let r=e.length===1?e[0]:t.reduce((n,i,s)=>n+kn(i)+e[s+1],e[0]);return new We(r,e,qe)},$t=(e,t)=>{if(He)e.adoptedStyleSheets=t.map((r)=>r instanceof CSSStyleSheet?r:r.styleSheet);else for(let r of t){let n=document.createElement("style"),i=Pe.litNonce;if(i!==void 0)n.setAttribute("nonce",i);n.textContent=r.cssText,e.appendChild(n)}},En=(e)=>{let t="";for(let r of e.cssRules)t+=r.cssText;return zn(t)},Ke=He?(e)=>e:(e)=>e instanceof CSSStyleSheet?En(e):e;var{is:Pn,defineProperty:Sn,getOwnPropertyDescriptor:wt,getOwnPropertyNames:Cn,getOwnPropertySymbols:Zn,getPrototypeOf:kt}=Object,An=!1,P=globalThis;if(An)P.customElements??=customElements;var S=!0,T,zt=P.trustedTypes,Mn=zt?zt.emptyScript:"",Pt=S?P.reactiveElementPolyfillSupportDevMode:P.reactiveElementPolyfillSupport;if(S)P.litIssuedWarnings??=new Set,T=(e,t)=>{if(t+=` See https://lit.dev/msg/${e} for more information.`,!P.litIssuedWarnings.has(t)&&!P.litIssuedWarnings.has(e))console.warn(t),P.litIssuedWarnings.add(t)},queueMicrotask(()=>{if(T("dev-mode","Lit is in dev mode. Not recommended for production!"),P.ShadyDOM?.inUse&&Pt===void 0)T("polyfill-support-missing","Shadow DOM is being polyfilled via `ShadyDOM` but the `polyfill-support` module has not been loaded.")});var Tn=S?(e)=>{if(!P.emitLitDebugLogEvents)return;P.dispatchEvent(new CustomEvent("lit-debug",{detail:e}))}:void 0,Q=(e,t)=>e,Ge={toAttribute(e,t){switch(t){case Boolean:e=e?Mn:null;break;case Object:case Array:e=e==null?e:JSON.stringify(e);break}return e},fromAttribute(e,t){let r=e;switch(t){case Boolean:r=e!==null;break;case Number:r=e===null?null:Number(e);break;case Object:case Array:try{r=JSON.parse(e)}catch(n){r=null}break}return r}},St=(e,t)=>!Pn(e,t),Et={attribute:!0,type:String,converter:Ge,reflect:!1,useDefault:!1,hasChanged:St};Symbol.metadata??=Symbol("metadata");P.litPropertyMetadata??=new WeakMap;class C extends HTMLElement{static addInitializer(e){this.__prepare(),(this._initializers??=[]).push(e)}static get observedAttributes(){return this.finalize(),this.__attributeToPropertyMap&&[...this.__attributeToPropertyMap.keys()]}static createProperty(e,t=Et){if(t.state)t.attribute=!1;if(this.__prepare(),this.prototype.hasOwnProperty(e))t=Object.create(t),t.wrapped=!0;if(this.elementProperties.set(e,t),!t.noAccessor){let r=S?Symbol.for(`${String(e)} (@property() cache)`):Symbol(),n=this.getPropertyDescriptor(e,r,t);if(n!==void 0)Sn(this.prototype,e,n)}}static getPropertyDescriptor(e,t,r){let{get:n,set:i}=wt(this.prototype,e)??{get(){return this[t]},set(s){this[t]=s}};if(S&&n==null){if("value"in(wt(this.prototype,e)??{}))throw Error(`Field ${JSON.stringify(String(e))} on ${this.name} was declared as a reactive property but it's actually declared as a value on the prototype. Usually this is due to using @property or @state on a method.`);T("reactive-property-without-getter",`Field ${JSON.stringify(String(e))} on ${this.name} was declared as a reactive property but it does not have a getter. This will be an error in a future version of Lit.`)}return{get:n,set(s){let a=n?.call(this);i?.call(this,s),this.requestUpdate(e,a,r)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??Et}static __prepare(){if(this.hasOwnProperty(Q("elementProperties",this)))return;let e=kt(this);if(e.finalize(),e._initializers!==void 0)this._initializers=[...e._initializers];this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(Q("finalized",this)))return;if(this.finalized=!0,this.__prepare(),this.hasOwnProperty(Q("properties",this))){let t=this.properties,r=[...Cn(t),...Zn(t)];for(let n of r)this.createProperty(n,t[n])}let e=this[Symbol.metadata];if(e!==null){let t=litPropertyMetadata.get(e);if(t!==void 0)for(let[r,n]of t)this.elementProperties.set(r,n)}this.__attributeToPropertyMap=new Map;for(let[t,r]of this.elementProperties){let n=this.__attributeNameForProperty(t,r);if(n!==void 0)this.__attributeToPropertyMap.set(n,t)}if(this.elementStyles=this.finalizeStyles(this.styles),S){if(this.hasOwnProperty("createProperty"))T("no-override-create-property","Overriding ReactiveElement.createProperty() is deprecated. The override will not be called with standard decorators");if(this.hasOwnProperty("getPropertyDescriptor"))T("no-override-get-property-descriptor","Overriding ReactiveElement.getPropertyDescriptor() is deprecated. The override will not be called with standard decorators")}}static finalizeStyles(e){let t=[];if(Array.isArray(e)){let r=new Set(e.flat(1/0).reverse());for(let n of r)t.unshift(Ke(n))}else if(e!==void 0)t.push(Ke(e));return t}static __attributeNameForProperty(e,t){let r=t.attribute;return r===!1?void 0:typeof r==="string"?r:typeof e==="string"?e.toLowerCase():void 0}constructor(){super();this.__instanceProperties=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this.__reflectingProperty=null,this.__initialize()}__initialize(){this.__updatePromise=new Promise((e)=>this.enableUpdating=e),this._$changedProperties=new Map,this.__saveInstanceProperties(),this.requestUpdate(),this.constructor._initializers?.forEach((e)=>e(this))}addController(e){if((this.__controllers??=new Set).add(e),this.renderRoot!==void 0&&this.isConnected)e.hostConnected?.()}removeController(e){this.__controllers?.delete(e)}__saveInstanceProperties(){let e=new Map,t=this.constructor.elementProperties;for(let r of t.keys())if(this.hasOwnProperty(r))e.set(r,this[r]),delete this[r];if(e.size>0)this.__instanceProperties=e}createRenderRoot(){let e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return $t(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this.__controllers?.forEach((e)=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this.__controllers?.forEach((e)=>e.hostDisconnected?.())}attributeChangedCallback(e,t,r){this._$attributeToProperty(e,r)}__propertyToAttribute(e,t){let n=this.constructor.elementProperties.get(e),i=this.constructor.__attributeNameForProperty(e,n);if(i!==void 0&&n.reflect===!0){let a=(n.converter?.toAttribute!==void 0?n.converter:Ge).toAttribute(t,n.type);if(S&&this.constructor.enabledWarnings.includes("migration")&&a===void 0)T("undefined-attribute-value",`The attribute value for the ${e} property is undefined on element ${this.localName}. The attribute will be removed, but in the previous version of \`ReactiveElement\`, the attribute would not have changed.`);if(this.__reflectingProperty=e,a==null)this.removeAttribute(i);else this.setAttribute(i,a);this.__reflectingProperty=null}}_$attributeToProperty(e,t){let r=this.constructor,n=r.__attributeToPropertyMap.get(e);if(n!==void 0&&this.__reflectingProperty!==n){let i=r.getPropertyOptions(n),s=typeof i.converter==="function"?{fromAttribute:i.converter}:i.converter?.fromAttribute!==void 0?i.converter:Ge;this.__reflectingProperty=n;let a=s.fromAttribute(t,i.type);this[n]=a??this.__defaultValues?.get(n)??a,this.__reflectingProperty=null}}requestUpdate(e,t,r,n=!1,i){if(e!==void 0){if(S&&e instanceof Event)T("","The requestUpdate() method was called with an Event as the property name. This is probably a mistake caused by binding this.requestUpdate as an event listener. Instead bind a function that will call it with no arguments: () => this.requestUpdate()");let s=this.constructor;if(n===!1)i=this[e];if(r??=s.getPropertyOptions(e),(r.hasChanged??St)(i,t)||r.useDefault&&r.reflect&&i===this.__defaultValues?.get(e)&&!this.hasAttribute(s.__attributeNameForProperty(e,r)))this._$changeProperty(e,t,r);else return}if(this.isUpdatePending===!1)this.__updatePromise=this.__enqueueUpdate()}_$changeProperty(e,t,{useDefault:r,reflect:n,wrapped:i},s){if(r&&!(this.__defaultValues??=new Map).has(e)){if(this.__defaultValues.set(e,s??t??this[e]),i!==!0||s!==void 0)return}if(!this._$changedProperties.has(e)){if(!this.hasUpdated&&!r)t=void 0;this._$changedProperties.set(e,t)}if(n===!0&&this.__reflectingProperty!==e)(this.__reflectingProperties??=new Set).add(e)}async __enqueueUpdate(){this.isUpdatePending=!0;try{await this.__updatePromise}catch(t){Promise.reject(t)}let e=this.scheduleUpdate();if(e!=null)await e;return!this.isUpdatePending}scheduleUpdate(){let e=this.performUpdate();if(S&&this.constructor.enabledWarnings.includes("async-perform-update")&&typeof e?.then==="function")T("async-perform-update",`Element ${this.localName} returned a Promise from performUpdate(). This behavior is deprecated and will be removed in a future version of ReactiveElement.`);return e}performUpdate(){if(!this.isUpdatePending)return;if(Tn?.({kind:"update"}),!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),S){let i=[...this.constructor.elementProperties.keys()].filter((s)=>this.hasOwnProperty(s)&&(s in kt(this)));if(i.length)throw Error(`The following properties on element ${this.localName} will not trigger updates as expected because they are set using class fields: ${i.join(", ")}. Native class fields and some compiled output will overwrite accessors used for detecting changes. See https://lit.dev/msg/class-field-shadowing for more information.`)}if(this.__instanceProperties){for(let[n,i]of this.__instanceProperties)this[n]=i;this.__instanceProperties=void 0}let r=this.constructor.elementProperties;if(r.size>0)for(let[n,i]of r){let{wrapped:s}=i,a=this[n];if(s===!0&&!this._$changedProperties.has(n)&&a!==void 0)this._$changeProperty(n,void 0,i,a)}}let e=!1,t=this._$changedProperties;try{if(e=this.shouldUpdate(t),e)this.willUpdate(t),this.__controllers?.forEach((r)=>r.hostUpdate?.()),this.update(t);else this.__markUpdated()}catch(r){throw e=!1,this.__markUpdated(),r}if(e)this._$didUpdate(t)}willUpdate(e){}_$didUpdate(e){if(this.__controllers?.forEach((t)=>t.hostUpdated?.()),!this.hasUpdated)this.hasUpdated=!0,this.firstUpdated(e);if(this.updated(e),S&&this.isUpdatePending&&this.constructor.enabledWarnings.includes("change-in-update"))T("change-in-update",`Element ${this.localName} scheduled an update (generally because a property was set) after an update completed, causing a new update to be scheduled. This is inefficient and should be avoided unless the next update can only be scheduled as a side effect of the previous update.`)}__markUpdated(){this._$changedProperties=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this.__updatePromise}shouldUpdate(e){return!0}update(e){this.__reflectingProperties&&=this.__reflectingProperties.forEach((t)=>this.__propertyToAttribute(t,this[t])),this.__markUpdated()}updated(e){}firstUpdated(e){}}C.elementStyles=[];C.shadowRootOptions={mode:"open"};C[Q("elementProperties",C)]=new Map;C[Q("finalized",C)]=new Map;Pt?.({ReactiveElement:C});if(S){C.enabledWarnings=["change-in-update","async-perform-update"];let e=function(t){if(!t.hasOwnProperty(Q("enabledWarnings",t)))t.enabledWarnings=t.enabledWarnings.slice()};C.enableWarning=function(t){if(e(this),!this.enabledWarnings.includes(t))this.enabledWarnings.push(t)},C.disableWarning=function(t){e(this);let r=this.enabledWarnings.indexOf(t);if(r>=0)this.enabledWarnings.splice(r,1)}}(P.reactiveElementVersions??=[]).push("2.1.2");if(S&&P.reactiveElementVersions.length>1)queueMicrotask(()=>{T("multiple-versions","Multiple versions of Lit loaded. Loading multiple versions is not recommended.")});var Z=globalThis,x=(e)=>{if(!Z.emitLitDebugLogEvents)return;Z.dispatchEvent(new CustomEvent("lit-debug",{detail:e}))},Rn=0,he;Z.litIssuedWarnings??=new Set,he=(e,t)=>{if(t+=e?` See https://lit.dev/msg/${e} for more information.`:"",!Z.litIssuedWarnings.has(t)&&!Z.litIssuedWarnings.has(e))console.warn(t),Z.litIssuedWarnings.add(t)},queueMicrotask(()=>{he("dev-mode","Lit is in dev mode. Not recommended for production!")});var R=Z.ShadyDOM?.inUse&&Z.ShadyDOM?.noPatch===!0?Z.ShadyDOM.wrap:(e)=>e,Se=Z.trustedTypes,Ct=Se?Se.createPolicy("lit-html",{createHTML:(e)=>e}):void 0,In=(e)=>e,Me=(e,t,r)=>In,Nn=(e)=>{if(X!==Me)throw Error("Attempted to overwrite existing lit-html security policy. setSanitizeDOMValueFactory should be called at most once.");X=e},On=()=>{X=Me},et=(e,t,r)=>X(e,t,r),Nt="$lit$",L=`lit$${Math.random().toFixed(9).slice(2)}$`,Ot="?"+L,Dn=`<${Ot}>`,K=document,me=()=>K.createComment(""),fe=(e)=>e===null||typeof e!="object"&&typeof e!="function",tt=Array.isArray,Ln=(e)=>tt(e)||typeof e?.[Symbol.iterator]==="function",Xe=`[ 	
+\f\r]`,Fn=`[^ 	
+\f\r"'\`<>=]`,Un=`[^\\s"'>=/]`,de=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Zt=1,Je=2,Bn=3,At=/-->/g,Mt=/>/g,H=new RegExp(`>|${Xe}(?:(${Un}+)(${Xe}*=${Xe}*(?:${Fn}|("|')|))|$)`,"g"),jn=0,Tt=1,Vn=2,Rt=3,Ye=/'/g,Qe=/"/g,Dt=/^(?:script|style|textarea|title)$/i,Hn=1,Ce=2,Ze=3,rt=1,Ae=2,qn=3,Wn=4,Kn=5,nt=6,Gn=7,it=(e)=>(t,...r)=>{if(t.some((n)=>n===void 0))console.warn(`Some template strings are undefined.
+This is probably caused by illegal octal escape sequences.`);if(r.some((n)=>n?._$litStatic$))he("",`Static values 'literal' or 'unsafeStatic' cannot be used as values to non-static templates.
+Please use the static 'html' tag function. See https://lit.dev/docs/templates/expressions/#static-expressions`);return{["_$litType$"]:e,strings:t,values:r}},o=it(Hn),A=it(Ce),qi=it(Ze),G=Symbol.for("lit-noChange"),c=Symbol.for("lit-nothing"),It=new WeakMap,W=K.createTreeWalker(K,129),X=Me;function Lt(e,t){if(!tt(e)||!e.hasOwnProperty("raw")){let r="invalid template strings array";throw r=`
           Internal Error: expected template strings to be an array
           with a 'raw' field. Faking a template strings array by
           calling html or svg like an ordinary function is effectively
@@ -13,7 +13,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
           https://github.com/lit/lit/issues/new?template=bug_report.md
           and include information about your build tooling, if any.
         `.trim().replace(/\n */g,`
-`),Error(G)}return w3!==void 0?w3.createHTML(Y):Y}var lQ=(Q,Y)=>{let G=Q.length-1,X=[],K=Y===w4?"<svg>":Y===T4?"<math>":"",B,J=W4;for(let U=0;U<G;U++){let W=Q[U],j=-1,D,I=0,F;while(I<W.length){if(J.lastIndex=I,F=J.exec(W),F===null)break;if(I=J.lastIndex,J===W4){if(F[T3]==="!--")J=S3;else if(F[T3]!==void 0)J=C3;else if(F[s4]!==void 0){if(h3.test(F[s4]))B=new RegExp(`</${F[s4]}`,"g");J=r}else if(F[cQ]!==void 0)throw Error("Bindings in tag names are not supported. Please use static templates instead. See https://lit.dev/docs/templates/expressions/#static-expressions")}else if(J===r)if(F[yQ]===">")J=B??W4,j=-1;else if(F[b3]===void 0)j=-2;else j=J.lastIndex-F[mQ].length,D=F[b3],J=F[k3]===void 0?r:F[k3]==='"'?a4:t4;else if(J===a4||J===t4)J=r;else if(J===S3||J===C3)J=W4;else J=r,B=void 0}console.assert(j===-1||J===r||J===t4||J===a4,"unexpected parse state B");let P=J===r&&Q[U+1].startsWith("/>")?" ":"";K+=J===W4?W+xQ:j>=0?(X.push(D),W.slice(0,j)+g3+W.slice(j))+c+P:W+c+(j===-2?U:P)}let H=K+(Q[G]||"<?>")+(Y===w4?"</svg>":Y===T4?"</math>":"");return[c3(Q,H),X]};class D4{constructor({strings:Q,["_$litType$"]:Y},G){this.parts=[];let X,K=0,B=0,J=Q.length-1,H=this.parts,[U,W]=lQ(Q,Y);if(this.el=D4.createElement(U,G),l.currentNode=this.el.content,Y===w4||Y===T4){let j=this.el.content.firstChild;j.replaceWith(...j.childNodes)}while((X=l.nextNode())!==null&&H.length<J){if(X.nodeType===1){{let j=X.localName;if(/^(?:textarea|template)$/i.test(j)&&X.innerHTML.includes(c)){let D=`Expressions are not supported inside \`${j}\` elements. See https://lit.dev/msg/expression-in-${j} for more information.`;if(j==="template")throw Error(D);else j4("",D)}}if(X.hasAttributes()){for(let j of X.getAttributeNames())if(j.endsWith(g3)){let D=W[B++],F=X.getAttribute(j).split(c),P=/([.?@])?(.*)/.exec(D);H.push({type:Y3,index:K,name:P[2],strings:F,ctor:P[1]==="."?m3:P[1]==="?"?u3:P[1]==="@"?f3:F4}),X.removeAttribute(j)}else if(j.startsWith(c))H.push({type:G3,index:K}),X.removeAttribute(j)}if(h3.test(X.tagName)){let j=X.textContent.split(c),D=j.length-1;if(D>0){X.textContent=_4?_4.emptyScript:"";for(let I=0;I<D;I++)X.append(j[I],$4()),l.nextNode(),H.push({type:S4,index:++K});X.append(j[D],$4())}}}else if(X.nodeType===8)if(X.data===v3)H.push({type:S4,index:K});else{let D=-1;while((D=X.data.indexOf(c,D+1))!==-1)H.push({type:pQ,index:K}),D+=c.length-1}K++}if(W.length!==B)throw Error('Detected duplicate attribute bindings. This occurs if your template has duplicate attributes on an element tag. For example "<input ?disabled=${true} ?disabled=${false}>" contains a duplicate "disabled" attribute. The error was detected in the following template: \n`'+Q.join("${...}")+"`");V&&V({kind:"template prep",template:this,clonableTemplate:this.el,parts:this.parts,strings:Q})}static createElement(Q,Y){let G=d.createElement("template");return G.innerHTML=Q,G}}function e(Q,Y,G=Q,X){if(Y===n)return Y;let K=X!==void 0?G.__directives?.[X]:G.__directive,B=A4(Y)?void 0:Y._$litDirective$;if(K?.constructor!==B){if(K?._$notifyDirectiveConnectionChanged?.(!1),B===void 0)K=void 0;else K=new B(Q),K._$initialize(Q,G,X);if(X!==void 0)(G.__directives??=[])[X]=K;else G.__directive=K}if(K!==void 0)Y=e(Q,K._$resolve(Q,Y.values),K,X);return Y}class y3{constructor(Q,Y){this._$parts=[],this._$disconnectableChildren=void 0,this._$template=Q,this._$parent=Y}get parentNode(){return this._$parent.parentNode}get _$isConnected(){return this._$parent._$isConnected}_clone(Q){let{el:{content:Y},parts:G}=this._$template,X=(Q?.creationScope??d).importNode(Y,!0);l.currentNode=X;let K=l.nextNode(),B=0,J=0,H=G[0];while(H!==void 0){if(B===H.index){let U;if(H.type===S4)U=new L4(K,K.nextSibling,this,Q);else if(H.type===Y3)U=new H.ctor(K,H.name,H.strings,this,Q);else if(H.type===G3)U=new o3(K,this,Q);this._$parts.push(U),H=G[++J]}if(B!==H?.index)K=l.nextNode(),B++}return l.currentNode=d,X}_update(Q){let Y=0;for(let G of this._$parts){if(G!==void 0)if(V&&V({kind:"set part",part:G,value:Q[Y],valueIndex:Y,values:Q,templateInstance:this}),G.strings!==void 0)G._$setValue(Q,G,Y),Y+=G.strings.length-2;else G._$setValue(Q[Y]);Y++}}}class L4{get _$isConnected(){return this._$parent?._$isConnected??this.__isConnected}constructor(Q,Y,G,X){this.type=S4,this._$committedValue=z,this._$disconnectableChildren=void 0,this._$startNode=Q,this._$endNode=Y,this._$parent=G,this.options=X,this.__isConnected=X?.isConnected??!0,this._textSanitizer=void 0}get parentNode(){let Q=k(this._$startNode).parentNode,Y=this._$parent;if(Y!==void 0&&Q?.nodeType===11)Q=Y.parentNode;return Q}get startNode(){return this._$startNode}get endNode(){return this._$endNode}_$setValue(Q,Y=this){if(this.parentNode===null)throw Error("This `ChildPart` has no `parentNode` and therefore cannot accept a value. This likely means the element containing the part was manipulated in an unsupported way outside of Lit's control such that the part's marker nodes were ejected from DOM. For example, setting the element's `innerHTML` or `textContent` can do this.");if(Q=e(this,Q,Y),A4(Q)){if(Q===z||Q==null||Q===""){if(this._$committedValue!==z)V&&V({kind:"commit nothing to child",start:this._$startNode,end:this._$endNode,parent:this._$parent,options:this.options}),this._$clear();this._$committedValue=z}else if(Q!==this._$committedValue&&Q!==n)this._commitText(Q)}else if(Q._$litType$!==void 0)this._commitTemplateResult(Q);else if(Q.nodeType!==void 0){if(this.options?.host===Q){this._commitText("[probable mistake: rendered a template's host in itself (commonly caused by writing ${this} in a template]"),console.warn("Attempted to render the template host",Q,"inside itself. This is almost always a mistake, and in dev mode ","we render some warning text. In production however, we'll ","render it, which will usually result in an error, and sometimes ","in the element disappearing from the DOM.");return}this._commitNode(Q)}else if(gQ(Q))this._commitIterable(Q);else this._commitText(Q)}_insert(Q){return k(k(this._$startNode).parentNode).insertBefore(Q,this._$endNode)}_commitNode(Q){if(this._$committedValue!==Q){if(this._$clear(),i!==C4){let Y=this._$startNode.parentNode?.nodeName;if(Y==="STYLE"||Y==="SCRIPT"){let G="Forbidden";if(Y==="STYLE")G="Lit does not support binding inside style nodes. This is a security risk, as style injection attacks can exfiltrate data and spoof UIs. Consider instead using css`...` literals to compose styles, and do dynamic styling with css custom properties, ::parts, <slot>s, and by mutating the DOM rather than stylesheets.";else G="Lit does not support binding inside script nodes. This is a security risk, as it could allow arbitrary code execution.";throw Error(G)}}V&&V({kind:"commit node",start:this._$startNode,parent:this._$parent,value:Q,options:this.options}),this._$committedValue=this._insert(Q)}}_commitText(Q){if(this._$committedValue!==z&&A4(this._$committedValue)){let Y=k(this._$startNode).nextSibling;if(this._textSanitizer===void 0)this._textSanitizer=e4(Y,"data","property");Q=this._textSanitizer(Q),V&&V({kind:"commit text",node:Y,value:Q,options:this.options}),Y.data=Q}else{let Y=d.createTextNode("");if(this._commitNode(Y),this._textSanitizer===void 0)this._textSanitizer=e4(Y,"data","property");Q=this._textSanitizer(Q),V&&V({kind:"commit text",node:Y,value:Q,options:this.options}),Y.data=Q}this._$committedValue=Q}_commitTemplateResult(Q){let{values:Y,["_$litType$"]:G}=Q,X=typeof G==="number"?this._$getTemplate(Q):(G.el===void 0&&(G.el=D4.createElement(c3(G.h,G.h[0]),this.options)),G);if(this._$committedValue?._$template===X)V&&V({kind:"template updating",template:X,instance:this._$committedValue,parts:this._$committedValue._$parts,options:this.options,values:Y}),this._$committedValue._update(Y);else{let K=new y3(X,this),B=K._clone(this.options);V&&V({kind:"template instantiated",template:X,instance:K,parts:K._$parts,options:this.options,fragment:B,values:Y}),K._update(Y),V&&V({kind:"template instantiated and updated",template:X,instance:K,parts:K._$parts,options:this.options,fragment:B,values:Y}),this._commitNode(B),this._$committedValue=K}}_$getTemplate(Q){let Y=x3.get(Q.strings);if(Y===void 0)x3.set(Q.strings,Y=new D4(Q));return Y}_commitIterable(Q){if(!Q3(this._$committedValue))this._$committedValue=[],this._$clear();let Y=this._$committedValue,G=0,X;for(let K of Q){if(G===Y.length)Y.push(X=new L4(this._insert($4()),this._insert($4()),this,this.options));else X=Y[G];X._$setValue(K),G++}if(G<Y.length)this._$clear(X&&k(X._$endNode).nextSibling,G),Y.length=G}_$clear(Q=k(this._$startNode).nextSibling,Y){this._$notifyConnectionChanged?.(!1,!0,Y);while(Q!==this._$endNode){let G=k(Q).nextSibling;k(Q).remove(),Q=G}}setConnected(Q){if(this._$parent===void 0)this.__isConnected=Q,this._$notifyConnectionChanged?.(Q);else throw Error("part.setConnected() may only be called on a RootPart returned from render().")}}class F4{get tagName(){return this.element.tagName}get _$isConnected(){return this._$parent._$isConnected}constructor(Q,Y,G,X,K){if(this.type=Y3,this._$committedValue=z,this._$disconnectableChildren=void 0,this.element=Q,this.name=Y,this._$parent=X,this.options=K,G.length>2||G[0]!==""||G[1]!=="")this._$committedValue=Array(G.length-1).fill(new String),this.strings=G;else this._$committedValue=z;this._sanitizer=void 0}_$setValue(Q,Y=this,G,X){let K=this.strings,B=!1;if(K===void 0){if(Q=e(this,Q,Y,0),B=!A4(Q)||Q!==this._$committedValue&&Q!==n,B)this._$committedValue=Q}else{let J=Q;Q=K[0];let H,U;for(H=0;H<K.length-1;H++){if(U=e(this,J[G+H],Y,H),U===n)U=this._$committedValue[H];if(B||=!A4(U)||U!==this._$committedValue[H],U===z)Q=z;else if(Q!==z)Q+=(U??"")+K[H+1];this._$committedValue[H]=U}}if(B&&!X)this._commitValue(Q)}_commitValue(Q){if(Q===z)k(this.element).removeAttribute(this.name);else{if(this._sanitizer===void 0)this._sanitizer=i(this.element,this.name,"attribute");Q=this._sanitizer(Q??""),V&&V({kind:"commit attribute",element:this.element,name:this.name,value:Q,options:this.options}),k(this.element).setAttribute(this.name,Q??"")}}}class m3 extends F4{constructor(){super(...arguments);this.type=fQ}_commitValue(Q){if(this._sanitizer===void 0)this._sanitizer=i(this.element,this.name,"property");Q=this._sanitizer(Q),V&&V({kind:"commit property",element:this.element,name:this.name,value:Q,options:this.options}),this.element[this.name]=Q===z?void 0:Q}}class u3 extends F4{constructor(){super(...arguments);this.type=oQ}_commitValue(Q){V&&V({kind:"commit boolean attribute",element:this.element,name:this.name,value:!!(Q&&Q!==z),options:this.options}),k(this.element).toggleAttribute(this.name,!!Q&&Q!==z)}}class f3 extends F4{constructor(Q,Y,G,X,K){super(Q,Y,G,X,K);if(this.type=rQ,this.strings!==void 0)throw Error(`A \`<${Q.localName}>\` has a \`@${Y}=...\` listener with invalid content. Event listeners in templates must have exactly one expression and no surrounding text.`)}_$setValue(Q,Y=this){if(Q=e(this,Q,Y,0)??z,Q===n)return;let G=this._$committedValue,X=Q===z&&G!==z||Q.capture!==G.capture||Q.once!==G.once||Q.passive!==G.passive,K=Q!==z&&(G===z||X);if(V&&V({kind:"commit event listener",element:this.element,name:this.name,value:Q,options:this.options,removeListener:X,addListener:K,oldListener:G}),X)this.element.removeEventListener(this.name,this,G);if(K)this.element.addEventListener(this.name,this,Q);this._$committedValue=Q}handleEvent(Q){if(typeof this._$committedValue==="function")this._$committedValue.call(this.options?.host??this.element,Q);else this._$committedValue.handleEvent(Q)}}class o3{constructor(Q,Y,G){this.element=Q,this.type=G3,this._$disconnectableChildren=void 0,this._$parent=Y,this.options=G}get _$isConnected(){return this._$parent._$isConnected}_$setValue(Q){V&&V({kind:"commit to element binding",element:this.element,value:Q,options:this.options}),e(this,Q)}}var dQ=T.litHtmlPolyfillSupportDevMode;dQ?.(D4,L4);(T.litHtmlVersions??=[]).push("3.3.3");if(T.litHtmlVersions.length>1)queueMicrotask(()=>{j4("multiple-versions","Multiple versions of Lit loaded. Loading multiple versions is not recommended.")});var U4=(Q,Y,G)=>{if(Y==null)throw TypeError(`The container to render into may not be ${Y}`);let X=SQ++,K=G?.renderBefore??Y,B=K._$litPart$;if(V&&V({kind:"begin render",id:X,value:Q,container:Y,options:G,part:B}),B===void 0){let J=G?.renderBefore??null;K._$litPart$=B=new L4(Y.insertBefore($4(),J),J,void 0,G??{})}return B._$setValue(Q),V&&V({kind:"end render",id:X,value:Q,container:Y,options:G,part:B}),B};U4.setSanitizer=bQ,U4.createSanitizer=e4,U4._testOnlyClearSanitizerFactoryDoNotCallOrElse=kQ;var nQ=(Q,Y)=>Q,K3=!0,y=globalThis,r3;if(K3)y.litIssuedWarnings??=new Set,r3=(Q,Y)=>{if(Y+=` See https://lit.dev/msg/${Q} for more information.`,!y.litIssuedWarnings.has(Y)&&!y.litIssuedWarnings.has(Q))console.warn(Y),y.litIssuedWarnings.add(Y)};class $ extends w{constructor(){super(...arguments);this.renderOptions={host:this},this.__childPart=void 0}createRenderRoot(){let Q=super.createRenderRoot();return this.renderOptions.renderBefore??=Q.firstChild,Q}update(Q){let Y=this.render();if(!this.hasUpdated)this.renderOptions.isConnected=this.isConnected;super.update(Q),this.__childPart=U4(Y,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this.__childPart?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this.__childPart?.setConnected(!1)}render(){return n}}$._$litElement$=!0;$[nQ("finalized",$)]=!0;y.litElementHydrateSupport?.({LitElement:$});var iQ=K3?y.litElementPolyfillSupportDevMode:y.litElementPolyfillSupport;iQ?.({LitElement:$});(y.litElementVersions??=[]).push("4.2.2");if(K3&&y.litElementVersions.length>1)queueMicrotask(()=>{r3("multiple-versions","Multiple versions of Lit loaded. Loading multiple versions is not recommended.")});var d3=null;function q3(Q){d3=Q}async function sQ(Q,Y){let G=(await Q.text()).trim();if(G){try{let X=JSON.parse(G);if(typeof X?.error==="string"&&X.error)return X.error}catch{}return G}return`${Y}: ${Q.status}`}async function I4(Q,Y){if(Q.ok)return;if(Q.status===401)d3?.();throw Error(await sQ(Q,Y))}async function v(Q){let Y=await fetch(Q,{credentials:"same-origin"});return await I4(Y,Q),await Y.json()}async function b4(Q,Y){let G=await fetch(Q,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(Y)});await I4(G,Q)}async function C(Q,Y){let G=await fetch(Q,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(Y)});return await I4(G,Q),await G.json()}async function p3(Q,Y){let G=await fetch(Q,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(Y)});return await I4(G,Q),await G.json()}function Q4(Q){if(!Q||!Q.op)return!1;return Q.stage!==""&&Q.stage!=="done"&&Q.stage!=="aborted"&&Q.stage!=="error"}async function l3(Q,Y){let G=await fetch(Q,{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(Y)});return await I4(G,Q),await G.json()}var A={authStatus:()=>v("/api/auth/status"),setup:(Q)=>C("/api/auth/setup",{password:Q}),login:(Q)=>b4("/api/auth/login",{password:Q}),logout:()=>b4("/api/auth/logout",{}),recover:(Q,Y)=>C("/api/auth/recover",{recovery_code:Q,password:Y}),changePassword:(Q,Y)=>b4("/api/auth/change-password",{current_password:Q,new_password:Y}),regenerateRecovery:()=>C("/api/auth/recovery",{}),fleet:()=>v("/api/fleet"),system:()=>v("/api/system"),history:()=>v("/api/history"),events:(Q={})=>{let Y=new URLSearchParams;if(Q.since_ms)Y.set("since_ms",String(Q.since_ms));if(Q.kind)Y.set("kind",Q.kind);if(Q.severity)Y.set("severity",Q.severity);if(Q.inverter_uid)Y.set("inverter_uid",Q.inverter_uid);if(Q.limit)Y.set("limit",String(Q.limit));let G=Y.toString();return v("/api/events"+(G?`?${G}`:""))},getSettings:async()=>{let Q=await v("/api/settings");if(Q.error)return{error:Q.error};return{settings:{ecu_id:Q.ecu_id,mac:Q.mac,pan_override:Q.pan_override,zigbee_type:Q.zigbee_type,channel:Q.channel,inverter_names:Q.inverter_names??{}}}},saveSettings:(Q)=>p3("/api/settings",Q),verifyPassword:async(Q)=>{let Y=await fetch("/api/auth/verify",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:Q})});if(Y.status===200)return!0;if(Y.status===401)return!1;let G=await Y.text();throw Error(G.trim()||`/api/auth/verify: ${Y.status}`)},setPower:(Q)=>C("/api/power",Q),setInverterPhase:(Q,Y)=>b4("/api/inverters/phase",{uid:Q,leg:Y}),profiles:()=>v("/api/profiles"),overlays:()=>v("/api/overlays"),selectBase:(Q)=>C("/api/profiles/base",{id:Q}),saveOverlay:(Q)=>p3("/api/profiles/overlay",Q),deleteOverlay:(Q,Y)=>l3("/api/profiles/overlay",{id:Q,uids:Y}),pairingScan:(Q={})=>C("/api/pairing/scan",Q),pairingAdd:(Q)=>C("/api/pairing/add",{serial:Q}),pairingReplace:(Q,Y)=>C("/api/pairing/replace",{old_uid:Q,new_serial:Y}),pairingRekey:(Q,Y=0)=>C("/api/pairing/rekey",{new_pan:Q,channel:Y}),pairingChangeChannel:(Q)=>C("/api/pairing/change-channel",{channel:Q}),pairingRemove:(Q,Y)=>C("/api/inverters/remove",{serial:Q,force:Y}),pairingAbort:()=>C("/api/pairing/abort",{}),pairingStatus:()=>v("/api/pairing/status"),sshKeys:()=>v("/api/access/ssh-keys"),addSshKey:(Q,Y)=>C("/api/access/ssh-keys",{pubkey:Q,comment:Y}),removeSshKey:(Q)=>l3("/api/access/ssh-keys",{fingerprint:Q})};function n3(Q,Y){let G=new EventSource("/api/stream");return G.addEventListener("fleet",(X)=>{try{Q(JSON.parse(X.data))}catch{}}),G.onerror=()=>Y?.(),()=>G.close()}class i3 extends ${static properties={configured:{type:Boolean},error:{state:!0},busy:{state:!0},recoverMode:{state:!0},savedCode:{state:!0},copied:{state:!0}};constructor(){super();this.configured=!0,this.error="",this.busy=!1,this.recoverMode=!1,this.savedCode="",this.copied=!1}static styles=L`
+`),Error(r)}return Ct!==void 0?Ct.createHTML(t):t}var Xn=(e,t)=>{let r=e.length-1,n=[],i=t===Ce?"<svg>":t===Ze?"<math>":"",s,a=de;for(let d=0;d<r;d++){let u=e[d],p=-1,g,b=0,v;while(b<u.length){if(a.lastIndex=b,v=a.exec(u),v===null)break;if(b=a.lastIndex,a===de){if(v[Zt]==="!--")a=At;else if(v[Zt]!==void 0)a=Mt;else if(v[Je]!==void 0){if(Dt.test(v[Je]))s=new RegExp(`</${v[Je]}`,"g");a=H}else if(v[Bn]!==void 0)throw Error("Bindings in tag names are not supported. Please use static templates instead. See https://lit.dev/docs/templates/expressions/#static-expressions")}else if(a===H)if(v[jn]===">")a=s??de,p=-1;else if(v[Tt]===void 0)p=-2;else p=a.lastIndex-v[Vn].length,g=v[Tt],a=v[Rt]===void 0?H:v[Rt]==='"'?Qe:Ye;else if(a===Qe||a===Ye)a=H;else if(a===At||a===Mt)a=de;else a=H,s=void 0}console.assert(p===-1||a===H||a===Ye||a===Qe,"unexpected parse state B");let w=a===H&&e[d+1].startsWith("/>")?" ":"";i+=a===de?u+Dn:p>=0?(n.push(g),u.slice(0,p)+Nt+u.slice(p))+L+w:u+L+(p===-2?d:w)}let l=i+(e[r]||"<?>")+(t===Ce?"</svg>":t===Ze?"</math>":"");return[Lt(e,l),n]};class ge{constructor({strings:e,["_$litType$"]:t},r){this.parts=[];let n,i=0,s=0,a=e.length-1,l=this.parts,[d,u]=Xn(e,t);if(this.el=ge.createElement(d,r),W.currentNode=this.el.content,t===Ce||t===Ze){let p=this.el.content.firstChild;p.replaceWith(...p.childNodes)}while((n=W.nextNode())!==null&&l.length<a){if(n.nodeType===1){{let p=n.localName;if(/^(?:textarea|template)$/i.test(p)&&n.innerHTML.includes(L)){let g=`Expressions are not supported inside \`${p}\` elements. See https://lit.dev/msg/expression-in-${p} for more information.`;if(p==="template")throw Error(g);else he("",g)}}if(n.hasAttributes()){for(let p of n.getAttributeNames())if(p.endsWith(Nt)){let g=u[s++],v=n.getAttribute(p).split(L),w=/([.?@])?(.*)/.exec(g);l.push({type:rt,index:i,name:w[2],strings:v,ctor:w[1]==="."?Ut:w[1]==="?"?Bt:w[1]==="@"?jt:be}),n.removeAttribute(p)}else if(p.startsWith(L))l.push({type:nt,index:i}),n.removeAttribute(p)}if(Dt.test(n.tagName)){let p=n.textContent.split(L),g=p.length-1;if(g>0){n.textContent=Se?Se.emptyScript:"";for(let b=0;b<g;b++)n.append(p[b],me()),W.nextNode(),l.push({type:Ae,index:++i});n.append(p[g],me())}}}else if(n.nodeType===8)if(n.data===Ot)l.push({type:Ae,index:i});else{let g=-1;while((g=n.data.indexOf(L,g+1))!==-1)l.push({type:Gn,index:i}),g+=L.length-1}i++}if(u.length!==s)throw Error('Detected duplicate attribute bindings. This occurs if your template has duplicate attributes on an element tag. For example "<input ?disabled=${true} ?disabled=${false}>" contains a duplicate "disabled" attribute. The error was detected in the following template: \n`'+e.join("${...}")+"`");x&&x({kind:"template prep",template:this,clonableTemplate:this.el,parts:this.parts,strings:e})}static createElement(e,t){let r=K.createElement("template");return r.innerHTML=e,r}}function ee(e,t,r=e,n){if(t===G)return t;let i=n!==void 0?r.__directives?.[n]:r.__directive,s=fe(t)?void 0:t._$litDirective$;if(i?.constructor!==s){if(i?._$notifyDirectiveConnectionChanged?.(!1),s===void 0)i=void 0;else i=new s(e),i._$initialize(e,r,n);if(n!==void 0)(r.__directives??=[])[n]=i;else r.__directive=i}if(i!==void 0)t=ee(e,i._$resolve(e,t.values),i,n);return t}class Ft{constructor(e,t){this._$parts=[],this._$disconnectableChildren=void 0,this._$template=e,this._$parent=t}get parentNode(){return this._$parent.parentNode}get _$isConnected(){return this._$parent._$isConnected}_clone(e){let{el:{content:t},parts:r}=this._$template,n=(e?.creationScope??K).importNode(t,!0);W.currentNode=n;let i=W.nextNode(),s=0,a=0,l=r[0];while(l!==void 0){if(s===l.index){let d;if(l.type===Ae)d=new ve(i,i.nextSibling,this,e);else if(l.type===rt)d=new l.ctor(i,l.name,l.strings,this,e);else if(l.type===nt)d=new Vt(i,this,e);this._$parts.push(d),l=r[++a]}if(s!==l?.index)i=W.nextNode(),s++}return W.currentNode=K,n}_update(e){let t=0;for(let r of this._$parts){if(r!==void 0)if(x&&x({kind:"set part",part:r,value:e[t],valueIndex:t,values:e,templateInstance:this}),r.strings!==void 0)r._$setValue(e,r,t),t+=r.strings.length-2;else r._$setValue(e[t]);t++}}}class ve{get _$isConnected(){return this._$parent?._$isConnected??this.__isConnected}constructor(e,t,r,n){this.type=Ae,this._$committedValue=c,this._$disconnectableChildren=void 0,this._$startNode=e,this._$endNode=t,this._$parent=r,this.options=n,this.__isConnected=n?.isConnected??!0,this._textSanitizer=void 0}get parentNode(){let e=R(this._$startNode).parentNode,t=this._$parent;if(t!==void 0&&e?.nodeType===11)e=t.parentNode;return e}get startNode(){return this._$startNode}get endNode(){return this._$endNode}_$setValue(e,t=this){if(this.parentNode===null)throw Error("This `ChildPart` has no `parentNode` and therefore cannot accept a value. This likely means the element containing the part was manipulated in an unsupported way outside of Lit's control such that the part's marker nodes were ejected from DOM. For example, setting the element's `innerHTML` or `textContent` can do this.");if(e=ee(this,e,t),fe(e)){if(e===c||e==null||e===""){if(this._$committedValue!==c)x&&x({kind:"commit nothing to child",start:this._$startNode,end:this._$endNode,parent:this._$parent,options:this.options}),this._$clear();this._$committedValue=c}else if(e!==this._$committedValue&&e!==G)this._commitText(e)}else if(e._$litType$!==void 0)this._commitTemplateResult(e);else if(e.nodeType!==void 0){if(this.options?.host===e){this._commitText("[probable mistake: rendered a template's host in itself (commonly caused by writing ${this} in a template]"),console.warn("Attempted to render the template host",e,"inside itself. This is almost always a mistake, and in dev mode ","we render some warning text. In production however, we'll ","render it, which will usually result in an error, and sometimes ","in the element disappearing from the DOM.");return}this._commitNode(e)}else if(Ln(e))this._commitIterable(e);else this._commitText(e)}_insert(e){return R(R(this._$startNode).parentNode).insertBefore(e,this._$endNode)}_commitNode(e){if(this._$committedValue!==e){if(this._$clear(),X!==Me){let t=this._$startNode.parentNode?.nodeName;if(t==="STYLE"||t==="SCRIPT"){let r="Forbidden";if(t==="STYLE")r="Lit does not support binding inside style nodes. This is a security risk, as style injection attacks can exfiltrate data and spoof UIs. Consider instead using css`...` literals to compose styles, and do dynamic styling with css custom properties, ::parts, <slot>s, and by mutating the DOM rather than stylesheets.";else r="Lit does not support binding inside script nodes. This is a security risk, as it could allow arbitrary code execution.";throw Error(r)}}x&&x({kind:"commit node",start:this._$startNode,parent:this._$parent,value:e,options:this.options}),this._$committedValue=this._insert(e)}}_commitText(e){if(this._$committedValue!==c&&fe(this._$committedValue)){let t=R(this._$startNode).nextSibling;if(this._textSanitizer===void 0)this._textSanitizer=et(t,"data","property");e=this._textSanitizer(e),x&&x({kind:"commit text",node:t,value:e,options:this.options}),t.data=e}else{let t=K.createTextNode("");if(this._commitNode(t),this._textSanitizer===void 0)this._textSanitizer=et(t,"data","property");e=this._textSanitizer(e),x&&x({kind:"commit text",node:t,value:e,options:this.options}),t.data=e}this._$committedValue=e}_commitTemplateResult(e){let{values:t,["_$litType$"]:r}=e,n=typeof r==="number"?this._$getTemplate(e):(r.el===void 0&&(r.el=ge.createElement(Lt(r.h,r.h[0]),this.options)),r);if(this._$committedValue?._$template===n)x&&x({kind:"template updating",template:n,instance:this._$committedValue,parts:this._$committedValue._$parts,options:this.options,values:t}),this._$committedValue._update(t);else{let i=new Ft(n,this),s=i._clone(this.options);x&&x({kind:"template instantiated",template:n,instance:i,parts:i._$parts,options:this.options,fragment:s,values:t}),i._update(t),x&&x({kind:"template instantiated and updated",template:n,instance:i,parts:i._$parts,options:this.options,fragment:s,values:t}),this._commitNode(s),this._$committedValue=i}}_$getTemplate(e){let t=It.get(e.strings);if(t===void 0)It.set(e.strings,t=new ge(e));return t}_commitIterable(e){if(!tt(this._$committedValue))this._$committedValue=[],this._$clear();let t=this._$committedValue,r=0,n;for(let i of e){if(r===t.length)t.push(n=new ve(this._insert(me()),this._insert(me()),this,this.options));else n=t[r];n._$setValue(i),r++}if(r<t.length)this._$clear(n&&R(n._$endNode).nextSibling,r),t.length=r}_$clear(e=R(this._$startNode).nextSibling,t){this._$notifyConnectionChanged?.(!1,!0,t);while(e!==this._$endNode){let r=R(e).nextSibling;R(e).remove(),e=r}}setConnected(e){if(this._$parent===void 0)this.__isConnected=e,this._$notifyConnectionChanged?.(e);else throw Error("part.setConnected() may only be called on a RootPart returned from render().")}}class be{get tagName(){return this.element.tagName}get _$isConnected(){return this._$parent._$isConnected}constructor(e,t,r,n,i){if(this.type=rt,this._$committedValue=c,this._$disconnectableChildren=void 0,this.element=e,this.name=t,this._$parent=n,this.options=i,r.length>2||r[0]!==""||r[1]!=="")this._$committedValue=Array(r.length-1).fill(new String),this.strings=r;else this._$committedValue=c;this._sanitizer=void 0}_$setValue(e,t=this,r,n){let i=this.strings,s=!1;if(i===void 0){if(e=ee(this,e,t,0),s=!fe(e)||e!==this._$committedValue&&e!==G,s)this._$committedValue=e}else{let a=e;e=i[0];let l,d;for(l=0;l<i.length-1;l++){if(d=ee(this,a[r+l],t,l),d===G)d=this._$committedValue[l];if(s||=!fe(d)||d!==this._$committedValue[l],d===c)e=c;else if(e!==c)e+=(d??"")+i[l+1];this._$committedValue[l]=d}}if(s&&!n)this._commitValue(e)}_commitValue(e){if(e===c)R(this.element).removeAttribute(this.name);else{if(this._sanitizer===void 0)this._sanitizer=X(this.element,this.name,"attribute");e=this._sanitizer(e??""),x&&x({kind:"commit attribute",element:this.element,name:this.name,value:e,options:this.options}),R(this.element).setAttribute(this.name,e??"")}}}class Ut extends be{constructor(){super(...arguments);this.type=qn}_commitValue(e){if(this._sanitizer===void 0)this._sanitizer=X(this.element,this.name,"property");e=this._sanitizer(e),x&&x({kind:"commit property",element:this.element,name:this.name,value:e,options:this.options}),this.element[this.name]=e===c?void 0:e}}class Bt extends be{constructor(){super(...arguments);this.type=Wn}_commitValue(e){x&&x({kind:"commit boolean attribute",element:this.element,name:this.name,value:!!(e&&e!==c),options:this.options}),R(this.element).toggleAttribute(this.name,!!e&&e!==c)}}class jt extends be{constructor(e,t,r,n,i){super(e,t,r,n,i);if(this.type=Kn,this.strings!==void 0)throw Error(`A \`<${e.localName}>\` has a \`@${t}=...\` listener with invalid content. Event listeners in templates must have exactly one expression and no surrounding text.`)}_$setValue(e,t=this){if(e=ee(this,e,t,0)??c,e===G)return;let r=this._$committedValue,n=e===c&&r!==c||e.capture!==r.capture||e.once!==r.once||e.passive!==r.passive,i=e!==c&&(r===c||n);if(x&&x({kind:"commit event listener",element:this.element,name:this.name,value:e,options:this.options,removeListener:n,addListener:i,oldListener:r}),n)this.element.removeEventListener(this.name,this,r);if(i)this.element.addEventListener(this.name,this,e);this._$committedValue=e}handleEvent(e){if(typeof this._$committedValue==="function")this._$committedValue.call(this.options?.host??this.element,e);else this._$committedValue.handleEvent(e)}}class Vt{constructor(e,t,r){this.element=e,this.type=nt,this._$disconnectableChildren=void 0,this._$parent=t,this.options=r}get _$isConnected(){return this._$parent._$isConnected}_$setValue(e){x&&x({kind:"commit to element binding",element:this.element,value:e,options:this.options}),ee(this,e)}}var Jn=Z.litHtmlPolyfillSupportDevMode;Jn?.(ge,ve);(Z.litHtmlVersions??=[]).push("3.3.3");if(Z.litHtmlVersions.length>1)queueMicrotask(()=>{he("multiple-versions","Multiple versions of Lit loaded. Loading multiple versions is not recommended.")});var pe=(e,t,r)=>{if(t==null)throw TypeError(`The container to render into may not be ${t}`);let n=Rn++,i=r?.renderBefore??t,s=i._$litPart$;if(x&&x({kind:"begin render",id:n,value:e,container:t,options:r,part:s}),s===void 0){let a=r?.renderBefore??null;i._$litPart$=s=new ve(t.insertBefore(me(),a),a,void 0,r??{})}return s._$setValue(e),x&&x({kind:"end render",id:n,value:e,container:t,options:r,part:s}),s};pe.setSanitizer=Nn,pe.createSanitizer=et,pe._testOnlyClearSanitizerFactoryDoNotCallOrElse=On;var Yn=(e,t)=>e,ot=!0,F=globalThis,Ht;if(ot)F.litIssuedWarnings??=new Set,Ht=(e,t)=>{if(t+=` See https://lit.dev/msg/${e} for more information.`,!F.litIssuedWarnings.has(t)&&!F.litIssuedWarnings.has(e))console.warn(t),F.litIssuedWarnings.add(t)};class h extends C{constructor(){super(...arguments);this.renderOptions={host:this},this.__childPart=void 0}createRenderRoot(){let e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){let t=this.render();if(!this.hasUpdated)this.renderOptions.isConnected=this.isConnected;super.update(e),this.__childPart=pe(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this.__childPart?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this.__childPart?.setConnected(!1)}render(){return G}}h._$litElement$=!0;h[Yn("finalized",h)]=!0;F.litElementHydrateSupport?.({LitElement:h});var Qn=ot?F.litElementPolyfillSupportDevMode:F.litElementPolyfillSupport;Qn?.({LitElement:h});(F.litElementVersions??=[]).push("4.2.2");if(ot&&F.litElementVersions.length>1)queueMicrotask(()=>{Ht("multiple-versions","Multiple versions of Lit loaded. Loading multiple versions is not recommended.")});var Kt=null;function st(e){Kt=e}async function ei(e,t){let r=(await e.text()).trim();if(r){try{let n=JSON.parse(r);if(typeof n?.error==="string"&&n.error)return n.error}catch{}return r}return`${t}: ${e.status}`}async function xe(e,t){if(e.ok)return;if(e.status===401)Kt?.();throw Error(await ei(e,t))}async function O(e){let t=await fetch(e,{credentials:"same-origin"});return await xe(t,e),await t.json()}async function Te(e,t){let r=await fetch(e,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});await xe(r,e)}async function M(e,t){let r=await fetch(e,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});return await xe(r,e),await r.json()}async function qt(e,t){let r=await fetch(e,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});return await xe(r,e),await r.json()}function te(e){if(!e||!e.op)return!1;return e.stage!==""&&e.stage!=="done"&&e.stage!=="aborted"&&e.stage!=="error"}async function Wt(e,t){let r=await fetch(e,{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});return await xe(r,e),await r.json()}var f={authStatus:()=>O("/api/auth/status"),setup:(e)=>M("/api/auth/setup",{password:e}),login:(e)=>Te("/api/auth/login",{password:e}),logout:()=>Te("/api/auth/logout",{}),recover:(e,t)=>M("/api/auth/recover",{recovery_code:e,password:t}),changePassword:(e,t)=>Te("/api/auth/change-password",{current_password:e,new_password:t}),regenerateRecovery:()=>M("/api/auth/recovery",{}),fleet:()=>O("/api/fleet"),system:()=>O("/api/system"),history:()=>O("/api/history"),events:(e={})=>{let t=new URLSearchParams;if(e.since_ms)t.set("since_ms",String(e.since_ms));if(e.kind)t.set("kind",e.kind);if(e.severity)t.set("severity",e.severity);if(e.inverter_uid)t.set("inverter_uid",e.inverter_uid);if(e.limit)t.set("limit",String(e.limit));let r=t.toString();return O("/api/events"+(r?`?${r}`:""))},getSettings:async()=>{let e=await O("/api/settings");if(e.error)return{error:e.error};return{settings:{ecu_id:e.ecu_id,mac:e.mac,pan_override:e.pan_override,zigbee_type:e.zigbee_type,channel:e.channel,inverter_names:e.inverter_names??{}}}},saveSettings:(e)=>qt("/api/settings",e),verifyPassword:async(e)=>{let t=await fetch("/api/auth/verify",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:e})});if(t.status===200)return!0;if(t.status===401)return!1;let r=await t.text();throw Error(r.trim()||`/api/auth/verify: ${t.status}`)},setPower:(e)=>M("/api/power",e),setInverterPhase:(e,t)=>Te("/api/inverters/phase",{uid:e,leg:t}),profiles:()=>O("/api/profiles"),overlays:()=>O("/api/overlays"),selectBase:(e)=>M("/api/profiles/base",{id:e}),saveOverlay:(e)=>qt("/api/profiles/overlay",e),deleteOverlay:(e,t)=>Wt("/api/profiles/overlay",{id:e,uids:t}),pairingScan:(e={})=>M("/api/pairing/scan",e),pairingAdd:(e)=>M("/api/pairing/add",{serial:e}),pairingReplace:(e,t)=>M("/api/pairing/replace",{old_uid:e,new_serial:t}),pairingRekey:(e,t=0)=>M("/api/pairing/rekey",{new_pan:e,channel:t}),pairingChangeChannel:(e)=>M("/api/pairing/change-channel",{channel:e}),pairingRemove:(e,t)=>M("/api/inverters/remove",{serial:e,force:t}),pairingAbort:()=>M("/api/pairing/abort",{}),pairingStatus:()=>O("/api/pairing/status"),sshKeys:()=>O("/api/access/ssh-keys"),addSshKey:(e,t)=>M("/api/access/ssh-keys",{pubkey:e,comment:t}),removeSshKey:(e)=>Wt("/api/access/ssh-keys",{fingerprint:e})};function Gt(e,t){let r=new EventSource("/api/stream");return r.addEventListener("fleet",(n)=>{try{e(JSON.parse(n.data))}catch{}}),r.onerror=()=>t?.(),()=>r.close()}class Xt extends h{static properties={configured:{type:Boolean},error:{state:!0},busy:{state:!0},recoverMode:{state:!0},savedCode:{state:!0},copied:{state:!0}};constructor(){super();this.toggleRecover=()=>{this.recoverMode=!this.recoverMode,this.error=""};this.configured=!0,this.error="",this.busy=!1,this.recoverMode=!1,this.savedCode="",this.copied=!1}static styles=m`
     :host {
       display: grid;
       place-items: center;
@@ -92,37 +92,37 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
       cursor: pointer;
     }
     .copy:hover { color: var(--text); border-color: var(--muted); }
-  `;firstUpdated(){this.focusFirst()}updated(Q){if(Q.has("recoverMode")||Q.has("savedCode"))this.focusFirst()}focusFirst(){this.renderRoot.querySelector("input")?.focus()}val(Q){return this.renderRoot.querySelector(`#${Q}`)?.value??""}async submit(Q){if(Q.preventDefault(),this.busy)return;this.error="";let Y=!this.configured,G=this.configured&&this.recoverMode;if(Y||G){if(this.val("pw")!==this.val("pw2")){this.error="Passwords do not match.";return}}this.busy=!0;try{if(Y){let X=await A.setup(this.val("pw"));this.savedCode=X.recovery_code}else if(G){let X=await A.recover(this.val("code"),this.val("pw"));this.savedCode=X.recovery_code}else await A.login(this.val("pw")),this.done()}catch(X){this.error=X.message||"failed"}finally{this.busy=!1}}done(){this.dispatchEvent(new CustomEvent("authed",{bubbles:!0,composed:!0}))}async copyCode(){try{await navigator.clipboard?.writeText(this.savedCode),this.copied=!0}catch{}}render(){if(this.savedCode)return this.renderSaved();let Q=!this.configured,Y=this.configured&&this.recoverMode,G=Y?"Reset password":"ECU Console",X=Q?"First run — choose an operator password (min 8 characters).":Y?"Enter your recovery code and a new password.":"Enter the operator password.";return q`
+  `;firstUpdated(){this.focusFirst()}updated(e){if(e.has("recoverMode")||e.has("savedCode"))this.focusFirst()}focusFirst(){this.renderRoot.querySelector("input")?.focus()}val(e){return this.renderRoot.querySelector(`#${e}`)?.value??""}async submit(e){if(e.preventDefault(),this.busy)return;this.error="";let t=!this.configured,r=this.configured&&this.recoverMode;if(t||r){if(this.val("pw")!==this.val("pw2")){this.error="Passwords do not match.";return}}this.busy=!0;try{if(t){let n=await f.setup(this.val("pw"));this.savedCode=n.recovery_code}else if(r){let n=await f.recover(this.val("code"),this.val("pw"));this.savedCode=n.recovery_code}else await f.login(this.val("pw")),this.done()}catch(n){this.error=n.message||"failed"}finally{this.busy=!1}}done(){this.dispatchEvent(new CustomEvent("authed",{bubbles:!0,composed:!0}))}async copyCode(){try{await navigator.clipboard?.writeText(this.savedCode),this.copied=!0}catch{}}render(){if(this.savedCode)return this.renderSaved();let e=!this.configured,t=this.configured&&this.recoverMode,r=t?"Reset password":"ECU Console",n=e?"First run — choose an operator password (min 8 characters).":t?"Enter your recovery code and a new password.":"Enter the operator password.";return o`
       <form class="box" @submit=${this.submit}>
-        <h1>${Y?G:q`<span class="brand">ECU</span> Console`}</h1>
-        <p>${X}</p>
+        <h1>${t?r:o`<span class="brand">ECU</span> Console`}</h1>
+        <p>${n}</p>
 
-        ${Y?q`
+        ${t?o`
               <label for="code">Recovery code</label>
               <input id="code" type="text" autocomplete="off" spellcheck="false"
                 placeholder="XXXX-XXXX-XXXX-XXXX" ?disabled=${this.busy} />
-            `:z}
+            `:c}
 
-        <label for="pw">${Y||Q?"New password":"Password"}</label>
+        <label for="pw">${t||e?"New password":"Password"}</label>
         <input id="pw" type="password"
-          autocomplete=${Q||Y?"new-password":"current-password"}
+          autocomplete=${e||t?"new-password":"current-password"}
           ?disabled=${this.busy} />
 
-        ${Q||Y?q`
+        ${e||t?o`
               <label for="pw2">Confirm password</label>
               <input id="pw2" type="password" autocomplete="new-password" ?disabled=${this.busy} />
-            `:z}
+            `:c}
 
         <button class="primary" type="submit" ?disabled=${this.busy}>
-          ${this.busy?"…":Q?"Set password":Y?"Reset password":"Sign in"}
+          ${this.busy?"…":e?"Set password":t?"Reset password":"Sign in"}
         </button>
         <div class="err">${this.error}</div>
 
-        ${this.configured?q`<button class="link" type="button" @click=${this.toggleRecover}>
-              ${Y?"Back to sign in":"Forgot password?"}
-            </button>`:z}
+        ${this.configured?o`<button class="link" type="button" @click=${this.toggleRecover}>
+              ${t?"Back to sign in":"Forgot password?"}
+            </button>`:c}
       </form>
-    `}toggleRecover=()=>{this.recoverMode=!this.recoverMode,this.error=""};renderSaved(){return q`
+    `}renderSaved(){return o`
       <div class="box">
         <h1>Save your recovery code</h1>
         <p class="warn">
@@ -138,7 +138,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
           I've saved it — continue
         </button>
       </div>
-    `}}customElements.define("login-view",i3);function Z(Q){if(!Number.isFinite(Q))return"";return String(Number(Q.toFixed(3)))}function M(Q){if(!Number.isFinite(Q))return"—";if(Math.abs(Q)>=1000)return`${(Q/1000).toFixed(2)} kW`;return`${Math.round(Q)} W`}function V4(Q){if(!Number.isFinite(Q))return"—";let Y=Math.abs(Q);if(Y>=1e6)return`${(Q/1e6).toFixed(2)} MWh`;if(Y>=1000)return`${(Q/1000).toFixed(2)} kWh`;return`${Math.round(Q)} Wh`}function Y4(Q){return Number.isFinite(Q)?`${Q.toFixed(0)}%`:"—"}function N4(Q){return Q>0?`${Q.toFixed(1)} V`:"—"}function k4(Q){return Q>0?`${Q.toFixed(2)} Hz`:"—"}function s3(Q){return Number.isFinite(Q)?`${Q.toFixed(2)} A`:"—"}function x4(Q){if(!(Q>0))return"idle";if(Q<40)return"low";if(Q<85)return"mid";return"high"}function t3(Q){if(!Number.isFinite(Q)||Q<0)return"—";if(Q<60)return`${Math.round(Q)}s ago`;if(Q<3600)return`${Math.round(Q/60)}m ago`;return`${Math.round(Q/3600)}h ago`}function B3(Q){return Q.replace(/_/g," ").replace(/\b\w/g,(Y)=>Y.toUpperCase())}function g4(Q){if(!Q)return[];return Object.keys(Q).filter((Y)=>Q[Y]).map(B3)}function G4(Q){if(!Q)return"—";return new Date(Q).toLocaleString(void 0,{hour12:!1})}function a3(Q){let Y=(Q||"").toLowerCase();if(Y==="error"||Y==="critical"||Y==="crit"||Y==="fault")return"err";if(Y==="warn"||Y==="warning")return"warn";return"info"}function h(Q){return Q.nameplate_w||0}function X4(Q){return Math.round(h(Q)*20/500)}function K4(Q){let Y=Q.protection?.DA;if(Y==null)return;return Math.round(Y/500*h(Q))}class e3 extends ${static properties={power:{type:Number},cap:{type:Number}};constructor(){super();this.power=0,this.cap=0}static styles=L`
+    `}}customElements.define("login-view",Xt);function E(e){if(!Number.isFinite(e))return"";return String(Number(e.toFixed(3)))}function z(e){if(!Number.isFinite(e))return"—";if(Math.abs(e)>=1000)return`${(e/1000).toFixed(2)} kW`;return`${Math.round(e)} W`}function ye(e){if(!Number.isFinite(e))return"—";let t=Math.abs(e);if(t>=1e6)return`${(e/1e6).toFixed(2)} MWh`;if(t>=1000)return`${(e/1000).toFixed(2)} kWh`;return`${Math.round(e)} Wh`}function re(e){return Number.isFinite(e)?`${e.toFixed(0)}%`:"—"}function _e(e){return e>0?`${e.toFixed(1)} V`:"—"}function Re(e){return e>0?`${e.toFixed(2)} Hz`:"—"}function Jt(e){return Number.isFinite(e)?`${e.toFixed(2)} A`:"—"}function Ie(e){if(!(e>0))return"idle";if(e<40)return"low";if(e<85)return"mid";return"high"}function Yt(e){if(!Number.isFinite(e)||e<0)return"—";if(e<60)return`${Math.round(e)}s ago`;if(e<3600)return`${Math.round(e/60)}m ago`;return`${Math.round(e/3600)}h ago`}function at(e){return e.replace(/_/g," ").replace(/\b\w/g,(t)=>t.toUpperCase())}function Ne(e){if(!e)return[];return Object.keys(e).filter((t)=>e[t]).map(at)}function ne(e){if(!e)return"—";return new Date(e).toLocaleString(void 0,{hour12:!1})}function Qt(e){let t=(e||"").toLowerCase();if(t==="error"||t==="critical"||t==="crit"||t==="fault")return"err";if(t==="warn"||t==="warning")return"warn";return"info"}function D(e){return e.nameplate_w||0}function ie(e){return Math.round(D(e)*20/500)}function oe(e){let t=e.protection?.DA;if(t==null)return;return Math.round(t/500*D(e))}class er extends h{static properties={power:{type:Number},cap:{type:Number}};constructor(){super();this.power=0,this.cap=0}static styles=m`
     :host { display: block; text-align: center; }
     .wrap { position: relative; width: 220px; margin: 0 auto; }
     svg { width: 100%; height: auto; display: block; }
@@ -156,7 +156,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     }
     .big { font-size: 30px; font-weight: 700; color: var(--text); }
     .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  `;pct(){if(!(this.cap>0))return 0;return Math.max(0,Math.min(100,this.power/this.cap*100))}render(){let Q=this.pct(),Y=x4(Q),G=90,X=Math.PI*90,K=X*(1-Q/100);return q`
+  `;pct(){if(!(this.cap>0))return 0;return Math.max(0,Math.min(100,this.power/this.cap*100))}render(){let e=this.pct(),t=Ie(e),r=90,n=Math.PI*90,i=n*(1-e/100);return o`
       <div class="wrap">
         <svg viewBox="0 0 200 120" role="img" aria-label="fleet output gauge">
           <path
@@ -166,20 +166,20 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
             stroke-width="14"
           />
           <path
-            class="arc ${Y}"
+            class="arc ${t}"
             d="M10 110 A 90 90 0 0 1 190 110"
             fill="none"
             stroke-width="14"
-            stroke-dasharray="${X}"
-            stroke-dashoffset="${K}"
+            stroke-dasharray="${n}"
+            stroke-dashoffset="${i}"
           />
         </svg>
         <div class="center">
-          <div class="big">${M(this.power)}</div>
-          <div class="sub">${Y4(Q)} of ${M(this.cap)}</div>
+          <div class="big">${z(this.power)}</div>
+          <div class="sub">${re(e)} of ${z(this.cap)}</div>
         </div>
       </div>
-    `}}customElements.define("fleet-gauge",e3);class Q9 extends ${static properties={label:{type:String},value:{type:String},sub:{type:String}};constructor(){super();this.label="",this.value="",this.sub=""}static styles=L`
+    `}}customElements.define("fleet-gauge",er);class tr extends h{static properties={label:{type:String},value:{type:String},sub:{type:String}};constructor(){super();this.label="",this.value="",this.sub=""}static styles=m`
     :host {
       display: block;
       background: var(--surface);
@@ -204,11 +204,11 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
       color: var(--muted);
       margin-top: 2px;
     }
-  `;render(){return q`
+  `;render(){return o`
       <div class="label">${this.label}</div>
       <div class="value">${this.value}</div>
-      ${this.sub?q`<div class="sub">${this.sub}</div>`:""}
-    `}}customElements.define("stat-card",Q9);class Y9 extends ${static properties={inverter:{attribute:!1},pendingCap:{state:!0},busy:{state:!0},error:{state:!0}};dragging=!1;constructor(){super();this.pendingCap=null,this.busy=!1,this.error=""}static styles=L`
+      ${this.sub?o`<div class="sub">${this.sub}</div>`:""}
+    `}}customElements.define("stat-card",tr);class rr extends h{static properties={inverter:{attribute:!1},pendingCap:{state:!0},busy:{state:!0},error:{state:!0}};constructor(){super();this.dragging=!1;this.onDown=(e)=>{if(!this.inverter?.online||this.busy)return;e.preventDefault(),this.dragging=!0;try{e.currentTarget.setPointerCapture?.(e.pointerId)}catch{}this.pendingCap=this.capFromEvent(e)};this.onMove=(e)=>{if(this.dragging)this.pendingCap=this.capFromEvent(e)};this.onUp=(e)=>{if(!this.dragging)return;this.dragging=!1;try{e.currentTarget.releasePointerCapture?.(e.pointerId)}catch{}this.commitCap()};this.pendingCap=null,this.busy=!1,this.error=""}static styles=m`
     :host { display: block; }
     .row { display: flex; align-items: center; gap: 10px; }
     .barwrap { position: relative; height: 20px; flex: 1; min-width: 90px; touch-action: none; cursor: pointer; }
@@ -231,23 +231,23 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     }
     .capval { color: var(--err); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .caperr { color: var(--err); font-size: 12px; margin-top: 4px; }
-  `;capFromEvent(Q){let Y=this.renderRoot.querySelector(".bar"),G=h(this.inverter);if(!Y)return this.pendingCap??G;let X=Y.getBoundingClientRect(),K=Math.max(0,Math.min(1,(Q.clientX-X.left)/X.width));return Math.min(G,Math.max(X4(this.inverter),Math.round(K*G)))}onDown=(Q)=>{if(!this.inverter?.online||this.busy)return;Q.preventDefault(),this.dragging=!0;try{Q.currentTarget.setPointerCapture?.(Q.pointerId)}catch{}this.pendingCap=this.capFromEvent(Q)};onMove=(Q)=>{if(this.dragging)this.pendingCap=this.capFromEvent(Q)};onUp=(Q)=>{if(!this.dragging)return;this.dragging=!1;try{Q.currentTarget.releasePointerCapture?.(Q.pointerId)}catch{}this.commitCap()};async commitCap(){let Q=this.pendingCap;if(Q==null)return;this.busy=!0,this.error="";try{let G=(await A.setPower({uid:this.inverter.uid,watts:Q})).results?.[0];if(G&&!G.ok)this.error=G.error||"failed";else if(G)this.pendingCap=G.applied_watts}catch(Y){this.error=Y.message||"failed"}finally{this.busy=!1}}render(){let Q=this.inverter;if(!Q)return z;let Y=x4(Q.load_pct),G=Math.max(0,Math.min(100,Q.load_pct)),X=h(Q);if(X<=0)return q`<div class="bar"><div class="fill ${Y}" style="width:${G}%"></div></div>`;let K=this.pendingCap??K4(Q)??X,B=Math.max(0,Math.min(100,K/X*100));return q`
+  `;capFromEvent(e){let t=this.renderRoot.querySelector(".bar"),r=D(this.inverter);if(!t)return this.pendingCap??r;let n=t.getBoundingClientRect(),i=Math.max(0,Math.min(1,(e.clientX-n.left)/n.width));return Math.min(r,Math.max(ie(this.inverter),Math.round(i*r)))}async commitCap(){let e=this.pendingCap;if(e==null)return;this.busy=!0,this.error="";try{let r=(await f.setPower({uid:this.inverter.uid,watts:e})).results?.[0];if(r&&!r.ok)this.error=r.error||"failed";else if(r)this.pendingCap=r.applied_watts}catch(t){this.error=t.message||"failed"}finally{this.busy=!1}}render(){let e=this.inverter;if(!e)return c;let t=Ie(e.load_pct),r=Math.max(0,Math.min(100,e.load_pct)),n=D(e);if(n<=0)return o`<div class="bar"><div class="fill ${t}" style="width:${r}%"></div></div>`;let i=this.pendingCap??oe(e)??n,s=Math.max(0,Math.min(100,i/n*100));return o`
       <div class="row">
         <div
-          class="barwrap ${Q.online?"":"off"}"
+          class="barwrap ${e.online?"":"off"}"
           @pointerdown=${this.onDown}
           @pointermove=${this.onMove}
           @pointerup=${this.onUp}
           title="drag to set the output cap"
         >
-          <div class="bar"><div class="fill ${Y}" style="width:${G}%"></div></div>
-          <div class="capline" style="left:${B}%"></div>
-          <div class="caret" style="left:${B}%"></div>
+          <div class="bar"><div class="fill ${t}" style="width:${r}%"></div></div>
+          <div class="capline" style="left:${s}%"></div>
+          <div class="caret" style="left:${s}%"></div>
         </div>
-        <span class="capval" title="output cap">▼ ${M(K)}</span>
+        <span class="capval" title="output cap">▼ ${z(i)}</span>
       </div>
-      ${this.error?q`<div class="caperr">⚠ ${this.error}</div>`:z}
-    `}}customElements.define("cap-bar",Y9);class G9 extends ${static properties={inverter:{attribute:!1},name:{type:String},profile:{type:String},legError:{state:!0},legBusy:{state:!0}};constructor(){super();this.name="",this.profile="",this.legError="",this.legBusy=!1}async setLeg(Q){let Y=this.inverter;if(!Y||Y.phase===Q||this.legBusy)return;this.legBusy=!0,this.legError="";try{await A.setInverterPhase(Y.uid,Q),Y.phase=Q,this.dispatchEvent(new CustomEvent("inverter-updated",{bubbles:!0,composed:!0}))}catch(G){this.legError=G instanceof Error?G.message:String(G)}finally{this.legBusy=!1}}static styles=L`
+      ${this.error?o`<div class="caperr">⚠ ${this.error}</div>`:c}
+    `}}customElements.define("cap-bar",rr);class nr extends h{static properties={inverter:{attribute:!1},name:{type:String},profile:{type:String},legError:{state:!0},legBusy:{state:!0}};constructor(){super();this.name="",this.profile="",this.legError="",this.legBusy=!1}async setLeg(e){let t=this.inverter;if(!t||t.phase===e||this.legBusy)return;this.legBusy=!0,this.legError="";try{await f.setInverterPhase(t.uid,e),t.phase=e,this.dispatchEvent(new CustomEvent("inverter-updated",{bubbles:!0,composed:!0}))}catch(r){this.legError=r instanceof Error?r.message:String(r)}finally{this.legBusy=!1}}static styles=m`
     :host {
       display: block;
       background: var(--surface);
@@ -321,57 +321,57 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     .legbtn:disabled { opacity: 0.5; cursor: default; }
     .three { color: var(--muted); font-size: 12px; }
     .leg-err { margin-top: 6px; color: var(--err); font-size: 11px; }
-  `;render(){let Q=this.inverter;if(!Q)return z;let Y=g4(Q.faults);return q`
+  `;render(){let e=this.inverter;if(!e)return c;let t=Ne(e.faults);return o`
       <div class="head">
         <div>
-          <div class="model">${this.name||Q.model||"unknown"}</div>
-          <div class="uid">${this.name?`${Q.model} · ${Q.uid}`:Q.uid}</div>
-          ${this.profile?q`<div class="profile" title="Local Site profile active">⚙ ${this.profile}</div>`:z}
+          <div class="model">${this.name||e.model||"unknown"}</div>
+          <div class="uid">${this.name?`${e.model} · ${e.uid}`:e.uid}</div>
+          ${this.profile?o`<div class="profile" title="Local Site profile active">⚙ ${this.profile}</div>`:c}
         </div>
         <div class="state">
-          <span class="dot ${Q.online?"on":"off"}"></span>
-          ${Q.online?"online":"offline"} · ${t3(Q.age_s)}
+          <span class="dot ${e.online?"on":"off"}"></span>
+          ${e.online?"online":"offline"} · ${Yt(e.age_s)}
         </div>
       </div>
 
       <div class="power">
-        <span class="pw">${M(Q.active_power_w)}</span>
-        <span class="cap">/ ${M(Q.nameplate_w)} · ${Y4(Q.load_pct)}</span>
+        <span class="pw">${z(e.active_power_w)}</span>
+        <span class="cap">/ ${z(e.nameplate_w)} · ${re(e.load_pct)}</span>
       </div>
-      <cap-bar .inverter=${Q}></cap-bar>
+      <cap-bar .inverter=${e}></cap-bar>
 
       <div class="metrics">
-        <div class="metric"><div class="k">Grid</div><div class="v">${N4(Q.grid_v)}</div></div>
-        <div class="metric"><div class="k">Freq</div><div class="v">${k4(Q.freq_hz)}</div></div>
-        <div class="metric"><div class="k">RSSI / LQI</div><div class="v">${Q.rssi} / ${Q.lqi}</div></div>
+        <div class="metric"><div class="k">Grid</div><div class="v">${_e(e.grid_v)}</div></div>
+        <div class="metric"><div class="k">Freq</div><div class="v">${Re(e.freq_hz)}</div></div>
+        <div class="metric"><div class="k">RSSI / LQI</div><div class="v">${e.rssi} / ${e.lqi}</div></div>
       </div>
 
-      ${Q.panels?.length?q`<div class="panels">
-            ${Q.panels.map((G)=>q`<div class="panel">
-                <div class="pi">DC ${G.index+1}</div>
-                <div class="pw">${M(G.w)}</div>
-                <div>${N4(G.dc_v)} · ${s3(G.dc_a)}</div>
+      ${e.panels?.length?o`<div class="panels">
+            ${e.panels.map((r)=>o`<div class="panel">
+                <div class="pi">DC ${r.index+1}</div>
+                <div class="pw">${z(r.w)}</div>
+                <div>${_e(r.dc_v)} · ${Jt(r.dc_a)}</div>
               </div>`)}
-          </div>`:z}
+          </div>`:c}
 
-      ${Y.length?q`<div class="chips">
-            ${Y.map((G)=>q`<span class="chip">${G}</span>`)}
-          </div>`:z}
+      ${t.length?o`<div class="chips">
+            ${t.map((r)=>o`<span class="chip">${r}</span>`)}
+          </div>`:c}
 
       <div class="leg">
         <span class="k">Grid leg</span>
-        ${Q.three_phase?q`<span class="three">3-phase · L1·L2·L3</span>`:q`<span class="legbtns">
-              ${[1,2,3].map((G)=>q`<button
-                  class="legbtn ${Q.phase===G?"sel":""}"
+        ${e.three_phase?o`<span class="three">3-phase · L1·L2·L3</span>`:o`<span class="legbtns">
+              ${[1,2,3].map((r)=>o`<button
+                  class="legbtn ${e.phase===r?"sel":""}"
                   ?disabled=${this.legBusy}
-                  @click=${()=>this.setLeg(G)}
+                  @click=${()=>this.setLeg(r)}
                 >
-                  L${G}
+                  L${r}
                 </button>`)}
             </span>`}
       </div>
-      ${this.legError?q`<div class="leg-err">${this.legError}</div>`:z}
-    `}}customElements.define("inverter-card",G9);class X9 extends ${static properties={system:{attribute:!1}};constructor(){super();this.system=null}static styles=L`
+      ${this.legError?o`<div class="leg-err">${this.legError}</div>`:c}
+    `}}customElements.define("inverter-card",nr);class ir extends h{static properties={system:{attribute:!1}};constructor(){super();this.system=null}static styles=m`
     :host { display: block; }
     .id {
       display: grid;
@@ -404,30 +404,30 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     .ver { color: var(--muted); font-size: 11px; font-family: var(--mono); min-width: 0; }
     .warn { color: var(--warn); font-size: 12px; margin-top: 10px; }
     .empty { color: var(--muted); font-size: 13px; }
-  `;idRow(Q,Y){return Y?q`<div class="k">${Q}</div><div class="v">${Y}</div>`:z}clients(){let Q=new Map;for(let Y of this.system?.peers??[]){let G=Q.get(Y.backend)??{backend:Y.backend,version:Y.version,controller:!1,conns:0};if(G.conns++,G.controller=G.controller||Y.controller,Y.version)G.version=Y.version;Q.set(Y.backend,G)}return[...Q.values()].sort((Y,G)=>Y.backend.localeCompare(G.backend))}render(){let Q=this.system,Y=Q?.ecu,G=this.clients(),X=!!(Y&&(Y.ecu_id||Y.hostname));return q`
-      ${X?q`<div class="id">
-            ${this.idRow("ECU ID",Y.ecu_id)}
-            ${this.idRow("Host",Y.hostname)}
-          </div>`:z}
+  `;idRow(e,t){return t?o`<div class="k">${e}</div><div class="v">${t}</div>`:c}clients(){let e=new Map;for(let t of this.system?.peers??[]){let r=e.get(t.backend)??{backend:t.backend,version:t.version,controller:!1,conns:0};if(r.conns++,r.controller=r.controller||t.controller,t.version)r.version=t.version;e.set(t.backend,r)}return[...e.values()].sort((t,r)=>t.backend.localeCompare(r.backend))}render(){let e=this.system,t=e?.ecu,r=this.clients(),n=!!(t&&(t.ecu_id||t.hostname));return o`
+      ${n?o`<div class="id">
+            ${this.idRow("ECU ID",t.ecu_id)}
+            ${this.idRow("Host",t.hostname)}
+          </div>`:c}
 
       <div class="peers">
         <div class="peer">
-          <span class="dot ${Q?.invdriver_connected?"on":"off"}"></span>
+          <span class="dot ${e?.invdriver_connected?"on":"off"}"></span>
           <span class="name">inv-driver</span>
           <span class="role hub">hub</span>
-          ${!Q?.invdriver_connected?q`<span class="role">offline</span>`:z}
+          ${!e?.invdriver_connected?o`<span class="role">offline</span>`:c}
         </div>
-        ${G.map((K)=>q`<div class="peer">
+        ${r.map((i)=>o`<div class="peer">
             <span class="dot on"></span>
-            <span class="name" title=${K.backend}>${aQ(K.backend)}</span>
-            ${K.controller?q`<span class="role ctl">ctrl</span>`:z}
-            ${K.conns>1?q`<span class="role">${K.conns} conns</span>`:z}
-            <span class="ver">${K.version||""}</span>
+            <span class="name" title=${i.backend}>${ri(i.backend)}</span>
+            ${i.controller?o`<span class="role ctl">ctrl</span>`:c}
+            ${i.conns>1?o`<span class="role">${i.conns} conns</span>`:c}
+            <span class="ver">${i.version||""}</span>
           </div>`)}
       </div>
 
-      ${Q?.status_error?q`<div class="warn">⚠ ${Q.status_error}</div>`:z}
-    `}}customElements.define("ecu-clients-card",X9);var tQ={"apsystems-stock-zb":"ecu-zb"};function aQ(Q){if(!Q)return"(unnamed)";return tQ[Q]??Q}function eQ(Q,Y,G){if(Q.length<2)return{line:"",area:"",max:0};let X=Q[0].t,K=Math.max(1,Q[Q.length-1].t-X),B=Math.max(1,...Q.map((D)=>D.w)),J=(D)=>[(D.t-X)/K*Y,G-D.w/B*G],H="";for(let D=0;D<Q.length;D++){let[I,F]=J(Q[D]);H+=`${D===0?"M":"L"}${I.toFixed(1)} ${F.toFixed(1)} `}let[U]=J(Q[0]),[W]=J(Q[Q.length-1]),j=`${H}L${W.toFixed(1)} ${G} L${U.toFixed(1)} ${G} Z`;return{line:H.trim(),area:j,max:B}}var v4=600,O4=160;class K9 extends ${static properties={points:{attribute:!1},hoverIdx:{state:!0}};constructor(){super();this.points=[],this.hoverIdx=-1}static styles=L`
+      ${e?.status_error?o`<div class="warn">⚠ ${e.status_error}</div>`:c}
+    `}}customElements.define("ecu-clients-card",ir);var ti={"apsystems-stock-zb":"ecu-zb"};function ri(e){if(!e)return"(unnamed)";return ti[e]??e}function ni(e,t,r){if(e.length<2)return{line:"",area:"",max:0};let n=e[0].t,i=Math.max(1,e[e.length-1].t-n),s=Math.max(1,...e.map((g)=>g.w)),a=(g)=>[(g.t-n)/i*t,r-g.w/s*r],l="";for(let g=0;g<e.length;g++){let[b,v]=a(e[g]);l+=`${g===0?"M":"L"}${b.toFixed(1)} ${v.toFixed(1)} `}let[d]=a(e[0]),[u]=a(e[e.length-1]),p=`${l}L${u.toFixed(1)} ${r} L${d.toFixed(1)} ${r} Z`;return{line:l.trim(),area:p,max:s}}var Oe=600,$e=160;class or extends h{static properties={points:{attribute:!1},hoverIdx:{state:!0}};constructor(){super();this.onMove=(e)=>{let t=this.points.length;if(t<2)return;let n=e.currentTarget.clientWidth||1,i=Math.min(1,Math.max(0,e.offsetX/n));this.hoverIdx=Math.round(i*(t-1))};this.onLeave=()=>{this.hoverIdx=-1};this.points=[],this.hoverIdx=-1}static styles=m`
     :host { display: block; }
     .empty { color: var(--muted); text-align: center; padding: 48px 0; font-size: 13px; }
     .wrap { position: relative; }
@@ -453,10 +453,10 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     .tip .w { font-weight: 600; }
     .labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
     .cur { color: var(--text); font-weight: 600; }
-  `;onMove=(Q)=>{let Y=this.points.length;if(Y<2)return;let X=Q.currentTarget.clientWidth||1,K=Math.min(1,Math.max(0,Q.offsetX/X));this.hoverIdx=Math.round(K*(Y-1))};onLeave=()=>{this.hoverIdx=-1};render(){let Q=this.points??[];if(Q.length<2)return q`<div class="empty">Collecting power history…</div>`;let{line:Y,area:G,max:X}=eQ(Q,v4,O4),K=Q[Q.length-1].w,B=this.hoverIdx,J=B>=0&&B<Q.length,H=Q[0].t,U=Math.max(1,Q[Q.length-1].t-H),W=J?(Q[B].t-H)/U*v4:0,j=J?O4-Q[B].w/X*O4:0;return q`
+  `;render(){let e=this.points??[];if(e.length<2)return o`<div class="empty">Collecting power history…</div>`;let{line:t,area:r,max:n}=ni(e,Oe,$e),i=e[e.length-1].w,s=this.hoverIdx,a=s>=0&&s<e.length,l=e[0].t,d=Math.max(1,e[e.length-1].t-l),u=a?(e[s].t-l)/d*Oe:0,p=a?$e-e[s].w/n*$e:0;return o`
       <div class="wrap">
         <svg
-          viewBox="0 0 ${v4} ${O4}"
+          viewBox="0 0 ${Oe} ${$e}"
           preserveAspectRatio="none"
           role="img"
           aria-label="fleet output over time"
@@ -469,20 +469,20 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
               <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
             </linearGradient>
           </defs>
-          ${S`<path class="area" d=${G} />`}
-          ${S`<path class="line" d=${Y} />`}
-          ${J?S`<line class="cross" x1=${W} y1="0" x2=${W} y2=${O4} /><circle class="cursor" cx=${W} cy=${j} r="3.5" />`:z}
+          ${A`<path class="area" d=${r} />`}
+          ${A`<path class="line" d=${t} />`}
+          ${a?A`<line class="cross" x1=${u} y1="0" x2=${u} y2=${$e} /><circle class="cursor" cx=${u} cy=${p} r="3.5" />`:c}
         </svg>
-        ${J?q`<div class="tip" style="left:${W/v4*100}%; top:${j}px">
-              <span class="w">${M(Q[B].w)}</span>
-              <span class="t">· ${G4(Q[B].t)}</span>
-            </div>`:z}
+        ${a?o`<div class="tip" style="left:${u/Oe*100}%; top:${p}px">
+              <span class="w">${z(e[s].w)}</span>
+              <span class="t">· ${ne(e[s].t)}</span>
+            </div>`:c}
       </div>
       <div class="labels">
-        <span>now <span class="cur">${M(K)}</span></span>
-        <span>peak ${M(X)}</span>
+        <span>now <span class="cur">${z(i)}</span></span>
+        <span>peak ${z(n)}</span>
       </div>
-    `}}customElements.define("power-chart",K9);class q9 extends ${static properties={fleet:{attribute:!1},system:{attribute:!1},names:{attribute:!1},profiles:{attribute:!1},history:{state:!0},arrayPendingCap:{state:!0},arrayBusy:{state:!0},arrayError:{state:!0}};timer=null;constructor(){super();this.fleet=null,this.system=null,this.names={},this.profiles={},this.history=[],this.arrayPendingCap=null,this.arrayBusy=!1,this.arrayError=""}setArrayCap=async(Q)=>{let Y=Math.round(Number(Q.target.value));if(!Number.isFinite(Y)||Y<=0)return;this.arrayPendingCap=Y,this.arrayBusy=!0,this.arrayError="";try{let G=await A.setPower({array:!0,watts:Y}),X=(G.results??[]).filter((K)=>!K.ok);if(X.length)this.arrayError=`${X.length} inverter(s) failed`;else{let K=(G.results??[]).reduce((B,J)=>B+J.applied_watts,0);if(K)this.arrayPendingCap=K}}catch(G){this.arrayError=G.message||"failed"}finally{this.arrayBusy=!1}};connectedCallback(){super.connectedCallback(),this.loadHistory(),this.timer=setInterval(()=>void this.loadHistory(),60000)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer);this.timer=null}async loadHistory(){try{this.history=await A.history()}catch{}}chartPoints(){if(!this.fleet)return this.history;return[...this.history,{t:Date.now(),w:this.fleet.active_power_w}]}static styles=L`
+    `}}customElements.define("power-chart",or);class sr extends h{static properties={fleet:{attribute:!1},system:{attribute:!1},names:{attribute:!1},profiles:{attribute:!1},history:{state:!0},arrayPendingCap:{state:!0},arrayBusy:{state:!0},arrayError:{state:!0}};constructor(){super();this.timer=null;this.setArrayCap=async(e)=>{let t=Math.round(Number(e.target.value));if(!Number.isFinite(t)||t<=0)return;this.arrayPendingCap=t,this.arrayBusy=!0,this.arrayError="";try{let r=await f.setPower({array:!0,watts:t}),n=(r.results??[]).filter((i)=>!i.ok);if(n.length)this.arrayError=`${n.length} inverter(s) failed`;else{let i=(r.results??[]).reduce((s,a)=>s+a.applied_watts,0);if(i)this.arrayPendingCap=i}}catch(r){this.arrayError=r.message||"failed"}finally{this.arrayBusy=!1}};this.fleet=null,this.system=null,this.names={},this.profiles={},this.history=[],this.arrayPendingCap=null,this.arrayBusy=!1,this.arrayError=""}connectedCallback(){super.connectedCallback(),this.loadHistory(),this.timer=setInterval(()=>void this.loadHistory(),60000)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer);this.timer=null}async loadHistory(){try{this.history=await f.history()}catch{}}chartPoints(){if(!this.fleet)return this.history;return[...this.history,{t:Date.now(),w:this.fleet.active_power_w}]}static styles=m`
     :host { display: block; }
     .grid {
       display: grid;
@@ -519,29 +519,29 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
     .empty { color: var(--muted); padding: 32px; text-align: center; }
     @media (max-width: 720px) { .grid, .stats { grid-template-columns: 1fr; } }
-  `;render(){let Q=this.fleet;if(!Q)return q`<div class="empty">Waiting for inv-driver…</div>`;let Y=Q.inverters.reduce((B,J)=>B+h(J),0),G=Q.inverters.reduce((B,J)=>B+X4(J),0),X=Q.inverters.reduce((B,J)=>B+(K4(J)??h(J)),0),K=this.arrayPendingCap??X;return q`
+  `;render(){let e=this.fleet;if(!e)return o`<div class="empty">Waiting for inv-driver…</div>`;let t=e.inverters.reduce((s,a)=>s+D(a),0),r=e.inverters.reduce((s,a)=>s+ie(a),0),n=e.inverters.reduce((s,a)=>s+(oe(a)??D(a)),0),i=this.arrayPendingCap??n;return o`
       <div class="grid">
         <div class="panel">
           <h2>Array output</h2>
-          <fleet-gauge .power=${Q.active_power_w} .cap=${Q.nameplate_total_w}></fleet-gauge>
-          <div class="online">${Q.online_count} / ${Q.inverter_count} inverters online</div>
-          ${Y>0?q`<div class="arrcap">
+          <fleet-gauge .power=${e.active_power_w} .cap=${e.nameplate_total_w}></fleet-gauge>
+          <div class="online">${e.online_count} / ${e.inverter_count} inverters online</div>
+          ${t>0?o`<div class="arrcap">
                 <label for="arrcap">Total output cap</label>
                 <div class="arrcap-row">
                   <input
                     id="arrcap"
                     type="number"
-                    min=${G}
-                    max=${Y}
+                    min=${r}
+                    max=${t}
                     step="10"
-                    .value=${String(K)}
-                    ?disabled=${Q.online_count===0||this.arrayBusy}
+                    .value=${String(i)}
+                    ?disabled=${e.online_count===0||this.arrayBusy}
                     @change=${this.setArrayCap}
                   />
-                  <span class="arrcap-max">W / ${M(Y)}</span>
+                  <span class="arrcap-max">W / ${z(t)}</span>
                 </div>
-                ${this.arrayError?q`<div class="caperr">⚠ ${this.arrayError}</div>`:z}
-              </div>`:z}
+                ${this.arrayError?o`<div class="caperr">⚠ ${this.arrayError}</div>`:c}
+              </div>`:c}
         </div>
         <div class="panel">
           <h2>ECU &amp; clients</h2>
@@ -555,22 +555,293 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
       </div>
 
       <div class="stats">
-        <stat-card label="Today" value=${V4(Q.today_wh)}></stat-card>
-        <stat-card label="This month" value=${V4(Q.month_wh)}></stat-card>
-        <stat-card label="This year" value=${V4(Q.year_wh)}></stat-card>
-        <stat-card label="Lifetime" value=${V4(Q.lifetime_wh)}></stat-card>
+        <stat-card label="Today" value=${ye(e.today_wh)}></stat-card>
+        <stat-card label="This month" value=${ye(e.month_wh)}></stat-card>
+        <stat-card label="This year" value=${ye(e.year_wh)}></stat-card>
+        <stat-card label="Lifetime" value=${ye(e.lifetime_wh)}></stat-card>
       </div>
 
       <h2>Inverters</h2>
-      ${Q.inverters.length?q`<div class="cards">
-            ${Q.inverters.map((B)=>q`<inverter-card
-                .inverter=${B}
-                .name=${this.names?.[B.uid]??""}
-                .profile=${this.profiles?.[B.uid]??""}
+      ${e.inverters.length?o`<div class="cards">
+            ${e.inverters.map((s)=>o`<inverter-card
+                .inverter=${s}
+                .name=${this.names?.[s.uid]??""}
+                .profile=${this.profiles?.[s.uid]??""}
               ></inverter-card>`)}
-          </div>`:q`<div class="empty">No inverters discovered yet.</div>`}
-      ${z}
-    `}}customElements.define("dashboard-view",q9);class B9 extends ${static properties={inverter:{attribute:!1},pendingCap:{state:!0},busy:{state:!0},error:{state:!0}};constructor(){super();this.pendingCap=null,this.busy=!1,this.error=""}static styles=L`
+          </div>`:o`<div class="empty">No inverters discovered yet.</div>`}
+      ${c}
+    `}}customElements.define("dashboard-view",sr);class ar extends h{static properties={enabled:{state:!0},issues:{state:!0},entries:{state:!0},serviceFilter:{state:!0},onlyIssues:{state:!0},autoRefresh:{state:!0},loading:{state:!0},error:{state:!0}};constructor(){super();this.timer=null;this.enabled=!1,this.issues=[],this.entries=[],this.serviceFilter="all",this.onlyIssues=!1,this.autoRefresh=!1,this.loading=!1,this.error=""}connectedCallback(){super.connectedCallback(),this.load()}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer)}toggleAutoRefresh(e){if(this.autoRefresh=e,this.timer)clearInterval(this.timer),this.timer=null;if(e&&this.enabled)this.timer=setInterval(()=>void this.load(!0),5000)}async toggleEnabled(e){this.loading=!0,this.error="";try{let t=await fetch("/api/system-logs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:e})});if(!t.ok)throw Error(`HTTP ${t.status}`);let r=await t.json();if(this.enabled=r.enabled,this.issues=r.issues??[],this.entries=r.entries??[],!this.enabled&&this.timer)clearInterval(this.timer),this.timer=null,this.autoRefresh=!1}catch(t){this.error=t.message}finally{this.loading=!1}}async load(e=!1){if(!e)this.loading=!0;this.error="";try{let t=new URLSearchParams({service:this.serviceFilter,only_issues:this.onlyIssues?"1":"0"}),r=await fetch(`/api/system-logs?${t.toString()}`,{cache:"no-store"});if(!r.ok)throw Error(`HTTP ${r.status}`);let n=await r.json();this.enabled=n.enabled,this.issues=n.issues??[],this.entries=n.entries??[]}catch(t){this.error=t.message}finally{this.loading=!1}}static styles=m`
+    :host { display: block; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0; }
+    .sub { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bar-bg);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn.on { border-color: #22c55e; background: rgba(34, 197, 94, 0.16); color: #4ade80; font-weight: 600; }
+    .btn.off { border-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #f87171; }
+    select {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bar-bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+    .issue-card {
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .issue-card.error {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.1);
+    }
+    .issue-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .badge {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.18);
+      color: var(--text);
+    }
+    .issue-expl { font-size: 12px; color: var(--muted); margin: 4px 0; }
+    .issue-sample { font-family: var(--mono); font-size: 11px; color: var(--muted); opacity: 0.85; word-break: break-all; }
+    .ok-box {
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.08);
+      color: #4ade80;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    .log-box {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      max-height: 440px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .log-line {
+      padding: 3px 6px;
+      border-radius: 4px;
+      word-break: break-word;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    }
+    .log-line.warn { background: rgba(245, 158, 11, 0.12); color: #fcd34d; }
+    .log-line.error { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+    .log-line.info { color: #cbd5e1; }
+    .svc-tag { color: #38bdf8; margin-right: 6px; }
+    .err { color: var(--err); font-size: 13px; margin-top: 10px; }
+    .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+  `;render(){return o`
+      <div class="panel">
+        <div class="head">
+          <div>
+            <h2>Diagnostic &amp; Journaux système (Logs)</h2>
+            <p class="sub">
+              ${this.enabled?"Collecte activée — analyse en direct des journaux de l'ECU-C.":"Collecte désactivée (aucune lecture disque ni charge CPU en arrière-plan)."}
+            </p>
+          </div>
+          <div class="controls">
+            ${this.enabled?o`<button class="btn off" @click=${()=>void this.toggleEnabled(!1)}>Désactiver les logs</button>`:o`<button class="btn on" @click=${()=>void this.toggleEnabled(!0)}>Activer les logs</button>`}
+          </div>
+        </div>
+        ${this.error?o`<div class="err">⚠ ${this.error}</div>`:c}
+      </div>
+
+      ${!this.enabled?c:o`
+            <div class="panel">
+              <h2>Diagnostic automatique des anomalies (${this.issues.length})</h2>
+              ${this.issues.length===0?o`<div class="ok-box">✓ Aucune erreur ou alerte récente détectée dans les journaux des services OpenAPS.</div>`:this.issues.map((e)=>o`
+                      <div class="issue-card ${e.severity}">
+                        <div class="issue-head">
+                          <strong>${e.severity==="error"?"\uD83D\uDD34":"\uD83D\uDFE0"} ${e.title}</strong>
+                          <div>
+                            <span class="badge">${e.service}</span>
+                            <span class="badge">${e.count}×</span>
+                            ${e.last_seen?o`<span class="badge">${e.last_seen}</span>`:c}
+                          </div>
+                        </div>
+                        <div class="issue-expl">${e.explanation}</div>
+                        <div class="issue-sample">${e.sample}</div>
+                      </div>
+                    `)}
+            </div>
+
+            <div class="panel">
+              <div class="head" style="margin-bottom:12px;">
+                <h2>Flux des journaux (${this.entries.length} lignes)</h2>
+                <div class="controls">
+                  <select
+                    aria-label="Service"
+                    .value=${this.serviceFilter}
+                    @change=${(e)=>{this.serviceFilter=e.target.value,this.load()}}
+                  >
+                    <option value="all">Tous les services</option>
+                    <option value="inv-driver">inv-driver</option>
+                    <option value="ecu-zb">ecu-zb (ZigBee)</option>
+                    <option value="ecu-sunspec">ecu-sunspec (Modbus)</option>
+                    <option value="ecu-web">ecu-web (Interface)</option>
+                    <option value="tls-proxy">tls-proxy</option>
+                  </select>
+                  <label class="chk">
+                    <input
+                      type="checkbox"
+                      .checked=${this.onlyIssues}
+                      @change=${(e)=>{this.onlyIssues=e.target.checked,this.load()}}
+                    />
+                    Problèmes uniquement
+                  </label>
+                  <label class="chk">
+                    <input
+                      type="checkbox"
+                      .checked=${this.autoRefresh}
+                      @change=${(e)=>this.toggleAutoRefresh(e.target.checked)}
+                    />
+                    Auto (5 s)
+                  </label>
+                  <button class="btn" @click=${()=>void this.load()}>Actualiser</button>
+                </div>
+              </div>
+
+              ${this.entries.length===0?o`<div class="empty">Aucune ligne de log correspondant aux filtres.</div>`:o`<div class="log-box">
+                    ${this.entries.map((e)=>o`<div class="log-line ${e.level}">
+                        <span class="svc-tag">[${e.service}]</span>${e.raw}
+                      </div>`)}
+                  </div>`}
+            </div>
+          `}
+    `}}customElements.define("logs-view",ar);class cr extends h{static styles=m`
+    :host { display: block; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .mono { font-family: var(--mono); font-size: 12px; color: var(--accent); white-space: nowrap; }
+  `;render(){return o`
+      <div class="panel">
+        <h2>Guide des mesures électriques, thermiques et radio (APsystems DS3)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Mesure</th>
+              <th>Plage normale</th>
+              <th>Signification &amp; diagnostic</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">Puissance AC (W)</td>
+              <td>0 – 880 W</td>
+              <td>Puissance active injectée sur le réseau 230 V par le micro-onduleur. Légèrement inférieure à P1 + P2 (~96 % de rendement).</td>
+            </tr>
+            <tr>
+              <td class="mono">Puissance P1 / P2 (W)</td>
+              <td>0 – 450 W / entrée</td>
+              <td>Production instantanée de chacun des deux panneaux solaires connectés au DS3. Permet d'isoler un panneau ombragé ou défectueux.</td>
+            </tr>
+            <tr>
+              <td class="mono">Tension DC P1 / P2 (V)</td>
+              <td>26 – 45 V DC</td>
+              <td>Tension aux bornes de chaque panneau régulée par le MPPT. En dessous de 22 V, le micro-onduleur ne démarre pas.</td>
+            </tr>
+            <tr>
+              <td class="mono">Courant DC P1 / P2 (A)</td>
+              <td>0 – 18 A</td>
+              <td>Intensité continue délivrée par chaque panneau solaire (directement proportionnelle à l'ensoleillement).</td>
+            </tr>
+            <tr>
+              <td class="mono">Tension AC (V)</td>
+              <td>207 – 253 V AC</td>
+              <td>Tension du réseau électrique domestique mesurée au point d'injection du DS3. Au-delà de 253 V, l'onduleur découple par sécurité.</td>
+            </tr>
+            <tr>
+              <td class="mono">Tension Bus (V)</td>
+              <td>370 – 410 V DC</td>
+              <td>Tension du bus capacitif interne du DS3 qui convertit le continu des panneaux en sinusoïde 230 V.</td>
+            </tr>
+            <tr>
+              <td class="mono">Température (°C)</td>
+              <td>-10 à +65 °C</td>
+              <td>Température interne du micro-onduleur sous les panneaux. Au-delà de 75 °C, le DS3 réduit automatiquement sa puissance (derating).</td>
+            </tr>
+            <tr>
+              <td class="mono">Fréquence (Hz)</td>
+              <td>49,8 – 50,2 Hz</td>
+              <td>Fréquence du réseau électrique européen.</td>
+            </tr>
+            <tr>
+              <td class="mono">RSSI / LQI</td>
+              <td>140 – 255 (bon)</td>
+              <td>Force (RSSI) et qualité (LQI) du signal radio ZigBee (canal 16) entre le DS3 et l'ECU-C. En dessous de 90, des décrochages <em>offline</em> peuvent survenir.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Fonctions avancées de l'ECU-C OpenAPS</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Fonction</th>
+              <th>Rôle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">Zéro Export / Limite</td>
+              <td>Mesure en temps réel la puissance réseau via les pinces CT (<code>grid_w</code>) et ajuste dynamiquement le plafond de puissance des DS3 pour éviter ou limiter l'injection vers le réseau.</td>
+            </tr>
+            <tr>
+              <td class="mono">SunSpec Modbus (:502)</td>
+              <td>Expose les registres standard SunSpec sur TCP port 502 pour l'intégration directe avec Home Assistant ou un gestionnaire d'énergie local.</td>
+            </tr>
+            <tr>
+              <td class="mono">Polling ZigBee</td>
+              <td>Cadence d'interrogation radio des onduleurs réglable dans <strong>Settings</strong> (15 s par défaut).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `}}customElements.define("infos-view",cr);class lr extends h{static properties={inverter:{attribute:!1},pendingCap:{state:!0},busy:{state:!0},error:{state:!0}};constructor(){super();this.commit=async(e)=>{let t=Math.round(Number(e.target.value));if(!Number.isFinite(t)||t<=0)return;this.pendingCap=t,this.busy=!0,this.error="";try{let n=(await f.setPower({uid:this.inverter.uid,watts:t})).results?.[0];if(n&&!n.ok)this.error=n.error||"failed";else if(n)this.pendingCap=n.applied_watts}catch(r){this.error=r.message||"failed"}finally{this.busy=!1}};this.pendingCap=null,this.busy=!1,this.error=""}static styles=m`
     :host { display: inline-block; }
     .row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     input {
@@ -589,22 +860,22 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     input:disabled { opacity: 0.6; }
     .max { color: var(--muted); font-variant-numeric: tabular-nums; }
     .err { color: var(--err); }
-  `;commit=async(Q)=>{let Y=Math.round(Number(Q.target.value));if(!Number.isFinite(Y)||Y<=0)return;this.pendingCap=Y,this.busy=!0,this.error="";try{let X=(await A.setPower({uid:this.inverter.uid,watts:Y})).results?.[0];if(X&&!X.ok)this.error=X.error||"failed";else if(X)this.pendingCap=X.applied_watts}catch(G){this.error=G.message||"failed"}finally{this.busy=!1}};render(){let Q=this.inverter;if(!Q)return z;let Y=h(Q);if(Y<=0)return q`<span class="max">—</span>`;let G=this.pendingCap??K4(Q)??Y;return q`
+  `;render(){let e=this.inverter;if(!e)return c;let t=D(e);if(t<=0)return o`<span class="max">—</span>`;let r=this.pendingCap??oe(e)??t;return o`
       <div class="row">
         <input
           type="number"
-          min=${X4(Q)}
-          max=${Y}
+          min=${ie(e)}
+          max=${t}
           step="10"
-          .value=${String(Math.round(G))}
-          ?disabled=${!Q.online||this.busy}
+          .value=${String(Math.round(r))}
+          ?disabled=${!e.online||this.busy}
           @change=${this.commit}
           title="output cap, watts"
         />
-        <span class="max">/ ${Math.round(Y)} W</span>
-        ${this.error?q`<span class="err" title=${this.error}>⚠</span>`:z}
+        <span class="max">/ ${Math.round(t)} W</span>
+        ${this.error?o`<span class="err" title=${this.error}>⚠</span>`:c}
       </div>
-    `}}customElements.define("cap-input",B9);class J9 extends ${static properties={busy:{attribute:!1},slow:{state:!0},serial:{state:!0}};constructor(){super();this.busy=!1,this.slow=!1,this.serial=""}static styles=L`
+    `}}customElements.define("cap-input",lr);class ur extends h{static properties={busy:{attribute:!1},slow:{state:!0},serial:{state:!0}};constructor(){super();this.startScan=()=>{if(this.busy)return;this.dispatchEvent(new CustomEvent("scan",{detail:{slow:this.slow},bubbles:!0,composed:!0}))};this.onSerialInput=(e)=>{this.serial=e.target.value.replace(/\D/g,"").slice(0,12)};this.addById=()=>{if(this.busy||this.serial.length!==12)return;this.dispatchEvent(new CustomEvent("add",{detail:{serial:this.serial},bubbles:!0,composed:!0})),this.serial=""};this.busy=!1,this.slow=!1,this.serial=""}static styles=m`
     :host { display: block; }
     .panel { display: grid; gap: 16px; max-width: 520px; }
     fieldset { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 0; }
@@ -634,7 +905,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     button.go:hover:not(:disabled) { filter: brightness(1.08); }
     button.go:disabled { opacity: 0.45; cursor: not-allowed; }
     .hint { font-size: 12px; color: var(--muted); }
-  `;startScan=()=>{if(this.busy)return;this.dispatchEvent(new CustomEvent("scan",{detail:{slow:this.slow},bubbles:!0,composed:!0}))};onSerialInput=(Q)=>{this.serial=Q.target.value.replace(/\D/g,"").slice(0,12)};addById=()=>{if(this.busy||this.serial.length!==12)return;this.dispatchEvent(new CustomEvent("add",{detail:{serial:this.serial},bubbles:!0,composed:!0})),this.serial=""};render(){let Q=this.serial.length===12;return q`
+  `;render(){let e=this.serial.length===12;return o`
       <div class="panel">
         <fieldset>
           <legend>Scan for inverters</legend>
@@ -657,11 +928,11 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
               ${this.busy?"Scanning…":"Scan"}
             </button>
           </div>
-          ${this.slow?q`<p class="warn" role="alert">
+          ${this.slow?o`<p class="warn" role="alert">
                 Slow scan sweeps the radio across ZigBee channels 11–26 on PAN 0xFFFF.
                 This pauses telemetry for ~30 seconds while the module is off the
                 operating PAN. Use for commissioning only.
-              </p>`:q`<p class="hint">
+              </p>`:o`<p class="hint">
                 Fast scan solicits new inverters on PAN 0xFFFF on the current channel.
                 Telemetry briefly pauses while the radio is parked for discovery.
               </p>`}
@@ -677,14 +948,14 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
               .value=${this.serial}
               ?disabled=${this.busy}
               @input=${this.onSerialInput}
-              @keydown=${(Y)=>{if(Y.key==="Enter")this.addById()}}
+              @keydown=${(t)=>{if(t.key==="Enter")this.addById()}}
             />
-            <button class="go" ?disabled=${this.busy||!Q} @click=${this.addById}>Add</button>
+            <button class="go" ?disabled=${this.busy||!e} @click=${this.addById}>Add</button>
           </div>
-          ${this.serial.length>0&&!Q?q`<p class="hint">Serial must be exactly 12 digits (${this.serial.length}/12).</p>`:z}
+          ${this.serial.length>0&&!e?o`<p class="hint">Serial must be exactly 12 digits (${this.serial.length}/12).</p>`:c}
         </fieldset>
       </div>
-    `}}customElements.define("pairing-scan-panel",J9);var Q8=["scan","bind","migrate","configure","rekey"],Y8=["evict","delete"],z9={scan:"Scan",bind:"Bind",migrate:"Migrate",configure:"Configure",rekey:"Re-key",remove:"Remove",evict:"Evict",delete:"Delete",done:"Done",aborted:"Aborted",error:"Error"};class H9 extends ${static properties={open:{attribute:!1},status:{attribute:!1},aborting:{attribute:!1}};constructor(){super();this.open=!1,this.status=null,this.aborting=!1}static styles=L`
+    `}}customElements.define("pairing-scan-panel",ur);var ii=["scan","bind","migrate","configure","rekey"],oi=["evict","delete"],dr={scan:"Scan",bind:"Bind",migrate:"Migrate",configure:"Configure",rekey:"Re-key",remove:"Remove",evict:"Evict",delete:"Delete",done:"Done",aborted:"Aborted",error:"Error"};class pr extends h{static properties={open:{attribute:!1},status:{attribute:!1},aborting:{attribute:!1}};constructor(){super();this.abort=()=>{this.dispatchEvent(new CustomEvent("abort",{bubbles:!0,composed:!0}))};this.close=()=>{this.dispatchEvent(new CustomEvent("close",{bubbles:!0,composed:!0}))};this.open=!1,this.status=null,this.aborting=!1}static styles=m`
     :host { display: block; }
     .scrim {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
@@ -744,60 +1015,60 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     button.abort:disabled { opacity: 0.4; cursor: not-allowed; }
     .empty { color: var(--muted); font-size: 13px; }
     @media (max-width: 480px) { .drawer { width: 100vw; } }
-  `;abort=()=>{this.dispatchEvent(new CustomEvent("abort",{bubbles:!0,composed:!0}))};close=()=>{this.dispatchEvent(new CustomEvent("close",{bubbles:!0,composed:!0}))};stageClass(Q,Y,G){if(Q===Y)return"stage active";let X=G.indexOf(Q);if(G.indexOf(Y)>X&&X>=0)return"stage done";return"stage"}removeEvictFailed(Q){if(Q.op!=="remove"||Q.stage!=="done")return!1;if(Q.evicted)return!1;return(Q.per_inverter??[]).some((Y)=>Y.state==="evict-failed")}render(){let Q=this.status,Y=Q4(Q),G=Q?.stage??"",X=Q?.total??0,K=Q?.done??0,B=X>0?Math.min(100,Math.round(K/X*100)):Y?0:0,H=Q?.op==="remove"?Y8:Q8,U=Q?this.removeEvictFailed(Q):!1;return q`
-      <div class="scrim ${this.open?"open":""}" @click=${(W)=>{if(W.target===W.currentTarget&&!Y)this.close()}}>
+  `;stageClass(e,t,r){if(e===t)return"stage active";let n=r.indexOf(e);if(r.indexOf(t)>n&&n>=0)return"stage done";return"stage"}removeEvictFailed(e){if(e.op!=="remove"||e.stage!=="done")return!1;if(e.evicted)return!1;return(e.per_inverter??[]).some((t)=>t.state==="evict-failed")}render(){let e=this.status,t=te(e),r=e?.stage??"",n=e?.total??0,i=e?.done??0,s=n>0?Math.min(100,Math.round(i/n*100)):t?0:0,l=e?.op==="remove"?oi:ii,d=e?this.removeEvictFailed(e):!1;return o`
+      <div class="scrim ${this.open?"open":""}" @click=${(u)=>{if(u.target===u.currentTarget&&!t)this.close()}}>
         <aside class="drawer" role="dialog" aria-label="Pairing progress" aria-modal="true">
           <header>
-            <h2>${Q?.op?`Pairing: ${Q.op}`:"Pairing"}</h2>
-            <button class="x" aria-label="Close" ?disabled=${Y} @click=${this.close}>✕</button>
+            <h2>${e?.op?`Pairing: ${e.op}`:"Pairing"}</h2>
+            <button class="x" aria-label="Close" ?disabled=${t} @click=${this.close}>✕</button>
           </header>
           <div class="body">
-            ${!Q||!Q.op?q`<p class="empty">No pairing operation running.</p>`:q`
+            ${!e||!e.op?o`<p class="empty">No pairing operation running.</p>`:o`
                   <div class="stages">
-                    ${H.map((W)=>q`<span class=${this.stageClass(W,G,H)}>${z9[W]}</span>`)}
+                    ${l.map((u)=>o`<span class=${this.stageClass(u,r,l)}>${dr[u]}</span>`)}
                   </div>
 
-                  ${X>0?q`<div class="bar"><i style="width:${B}%"></i></div>
-                        <div class="meta"><span class="muted">${K} / ${X} inverters</span></div>`:z}
+                  ${n>0?o`<div class="bar"><i style="width:${s}%"></i></div>
+                        <div class="meta"><span class="muted">${i} / ${n} inverters</span></div>`:c}
 
                   <div class="meta">
-                    <div><span class="muted">Stage:</span> ${z9[G]??G??"—"}</div>
-                    ${Q.current_serial?q`<div><span class="muted">Current:</span> ${Q.current_serial}</div>`:z}
-                    ${Q.substep?q`<div><span class="muted">Step:</span> ${Q.substep}</div>`:z}
-                    ${Q.message&&!U?q`<div class="muted">${Q.message}</div>`:z}
+                    <div><span class="muted">Stage:</span> ${dr[r]??r??"—"}</div>
+                    ${e.current_serial?o`<div><span class="muted">Current:</span> ${e.current_serial}</div>`:c}
+                    ${e.substep?o`<div><span class="muted">Step:</span> ${e.substep}</div>`:c}
+                    ${e.message&&!d?o`<div class="muted">${e.message}</div>`:c}
                   </div>
 
-                  ${U?q`<div class="warn" role="alert">
-                        ⚠ ${Q.message||"The inverter was deleted but could not be evicted — it may reappear if it calls in again. Re-run remove to evict it, or power it down."}
-                      </div>`:z}
+                  ${d?o`<div class="warn" role="alert">
+                        ⚠ ${e.message||"The inverter was deleted but could not be evicted — it may reappear if it calls in again. Re-run remove to evict it, or power it down."}
+                      </div>`:c}
 
-                  ${Q.sweep?q`<div class="sweep">Channel ${Q.sweep.chan} (sweep ${Q.sweep.chan_lo}–${Q.sweep.chan_hi}) — telemetry paused</div>`:z}
+                  ${e.sweep?o`<div class="sweep">Channel ${e.sweep.chan} (sweep ${e.sweep.chan_lo}–${e.sweep.chan_hi}) — telemetry paused</div>`:c}
 
-                  ${Q.error?q`<div class="err">Error: ${Q.error}</div>`:z}
-                  ${G==="done"&&!U?q`<div class="ok">Completed.</div>`:z}
-                  ${G==="aborted"?q`<div class="muted">Aborted.</div>`:z}
+                  ${e.error?o`<div class="err">Error: ${e.error}</div>`:c}
+                  ${r==="done"&&!d?o`<div class="ok">Completed.</div>`:c}
+                  ${r==="aborted"?o`<div class="muted">Aborted.</div>`:c}
 
-                  ${Q.per_inverter&&Q.per_inverter.length>0?q`<table>
+                  ${e.per_inverter&&e.per_inverter.length>0?o`<table>
                         <thead><tr><th>Serial</th><th>Addr</th><th>State</th><th>Link</th></tr></thead>
                         <tbody>
-                          ${Q.per_inverter.map((W)=>q`<tr>
-                              <td class="mono">${W.serial}</td>
-                              <td class="mono">${W.short_addr?W.short_addr.toString(16):"—"}</td>
-                              <td>${W.state}</td>
-                              <td>${W.encrypted===!0?"\uD83D\uDD12":W.encrypted===!1?"⚠":"—"}</td>
+                          ${e.per_inverter.map((u)=>o`<tr>
+                              <td class="mono">${u.serial}</td>
+                              <td class="mono">${u.short_addr?u.short_addr.toString(16):"—"}</td>
+                              <td>${u.state}</td>
+                              <td>${u.encrypted===!0?"\uD83D\uDD12":u.encrypted===!1?"⚠":"—"}</td>
                             </tr>`)}
                         </tbody>
-                      </table>`:z}
+                      </table>`:c}
                 `}
           </div>
           <div class="actions">
-            <button class="abort" ?disabled=${!Y||this.aborting} @click=${this.abort}>
+            <button class="abort" ?disabled=${!t||this.aborting} @click=${this.abort}>
               ${this.aborting?"Aborting…":"Safe abort"}
             </button>
           </div>
         </aside>
       </div>
-    `}}customElements.define("pairing-progress-drawer",H9);class W9 extends ${static properties={kind:{attribute:!0},subject:{attribute:!0},busy:{attribute:!1},actionError:{attribute:!1},value:{state:!0},password:{state:!0},pwdError:{state:!0},valueError:{state:!0},pwdBusy:{state:!0},force:{state:!0}};constructor(){super();this.kind="rekey",this.subject="",this.busy=!1,this.actionError="",this.value="",this.password="",this.pwdError="",this.valueError="",this.pwdBusy=!1,this.force=!1}get hasValueField(){return this.kind!=="remove"}static styles=L`
+    `}}customElements.define("pairing-progress-drawer",pr);class hr extends h{static properties={kind:{attribute:!0},subject:{attribute:!0},busy:{attribute:!1},actionError:{attribute:!1},value:{state:!0},password:{state:!0},pwdError:{state:!0},valueError:{state:!0},pwdBusy:{state:!0},force:{state:!0}};constructor(){super();this.onValueInput=(e)=>{if(this.value=e.target.value,this.valueError)this.valueError=""};this.onPasswordInput=(e)=>{if(this.password=e.target.value,this.pwdError)this.pwdError=""};this.onKey=(e)=>{if(e.key==="Enter")e.preventDefault(),this.submit();else if(e.key==="Escape")e.preventDefault(),this.cancel()};this.cancel=()=>{if(this.pwdBusy||this.busy)return;this.dispatchEvent(new CustomEvent("cancel",{bubbles:!0,composed:!0}))};this.onBackdrop=(e)=>{if(e.target===e.currentTarget)this.cancel()};this.stop=(e)=>e.stopPropagation();this.onForceToggle=(e)=>{this.force=e.target.checked};this.kind="rekey",this.subject="",this.busy=!1,this.actionError="",this.value="",this.password="",this.pwdError="",this.valueError="",this.pwdBusy=!1,this.force=!1}get hasValueField(){return this.kind!=="remove"}static styles=m`
     :host { display: contents; }
     .backdrop {
       position: fixed; inset: 0;
@@ -882,7 +1153,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     @media (max-width: 480px) {
       .dialog { width: 96%; padding: 18px 16px; }
     }
-  `;firstUpdated(){queueMicrotask(()=>{let Q=this.shadowRoot,Y=this.hasValueField?"#pcd_value":"#pcd_pwd";Q?.querySelector(Y)?.focus()})}validateValue(Q){let Y=Q.trim();if(this.kind==="rekey"){if(!/^[0-9a-fA-F]{1,4}$/.test(Y))return"PAN must be 1–4 hexadecimal digits.";return""}let G=Number(Y);if(!Number.isInteger(G)||G<11||G>26)return"Channel must be an integer 11–26.";return""}onValueInput=(Q)=>{if(this.value=Q.target.value,this.valueError)this.valueError=""};onPasswordInput=(Q)=>{if(this.password=Q.target.value,this.pwdError)this.pwdError=""};onKey=(Q)=>{if(Q.key==="Enter")Q.preventDefault(),this.submit();else if(Q.key==="Escape")Q.preventDefault(),this.cancel()};async submit(){if(this.pwdBusy||this.busy)return;if(this.hasValueField){let Q=this.validateValue(this.value);if(Q){this.valueError=Q,this.shadowRoot?.querySelector("#pcd_value")?.focus();return}}if(!this.password){this.pwdError="Password required.",this.shadowRoot?.querySelector("#pcd_pwd")?.focus();return}this.pwdBusy=!0,this.pwdError="";try{if(!await A.verifyPassword(this.password)){this.pwdError="Password is wrong.",this.shadowRoot?.querySelector("#pcd_pwd")?.focus();return}let Y={value:this.value.trim(),force:this.force};this.dispatchEvent(new CustomEvent("confirm",{detail:Y,bubbles:!0,composed:!0}))}catch(Q){this.pwdError=Q.message||"Verification failed."}finally{this.pwdBusy=!1}}cancel=()=>{if(this.pwdBusy||this.busy)return;this.dispatchEvent(new CustomEvent("cancel",{bubbles:!0,composed:!0}))};onBackdrop=(Q)=>{if(Q.target===Q.currentTarget)this.cancel()};stop=(Q)=>Q.stopPropagation();renderRekey(){return q`
+  `;firstUpdated(){queueMicrotask(()=>{let e=this.shadowRoot,t=this.hasValueField?"#pcd_value":"#pcd_pwd";e?.querySelector(t)?.focus()})}validateValue(e){let t=e.trim();if(this.kind==="rekey"){if(!/^[0-9a-fA-F]{1,4}$/.test(t))return"PAN must be 1–4 hexadecimal digits.";return""}let r=Number(t);if(!Number.isInteger(r)||r<11||r>26)return"Channel must be an integer 11–26.";return""}async submit(){if(this.pwdBusy||this.busy)return;if(this.hasValueField){let e=this.validateValue(this.value);if(e){this.valueError=e,this.shadowRoot?.querySelector("#pcd_value")?.focus();return}}if(!this.password){this.pwdError="Password required.",this.shadowRoot?.querySelector("#pcd_pwd")?.focus();return}this.pwdBusy=!0,this.pwdError="";try{if(!await f.verifyPassword(this.password)){this.pwdError="Password is wrong.",this.shadowRoot?.querySelector("#pcd_pwd")?.focus();return}let t={value:this.value.trim(),force:this.force};this.dispatchEvent(new CustomEvent("confirm",{detail:t,bubbles:!0,composed:!0}))}catch(e){this.pwdError=e.message||"Verification failed."}finally{this.pwdBusy=!1}}renderRekey(){return o`
       <h3>Fleet re-key</h3>
       <p>
         Broadcasts a new PAN to every inverter (opcode 0x22) and moves the
@@ -905,8 +1176,8 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
         @keydown=${this.onKey}
         ?disabled=${this.pwdBusy||this.busy}
       />
-      ${this.valueError?q`<div class="err-inline">${this.valueError}</div>`:z}
-    `}renderChannel(){return q`
+      ${this.valueError?o`<div class="err-inline">${this.valueError}</div>`:c}
+    `}renderChannel(){return o`
       <h3>Change ZigBee channel</h3>
       <p>
         Migrates the whole fleet to a new RF channel: each inverter is hopped
@@ -934,11 +1205,11 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
         @keydown=${this.onKey}
         ?disabled=${this.pwdBusy||this.busy}
       />
-      ${this.valueError?q`<div class="err-inline">${this.valueError}</div>`:z}
-    `}onForceToggle=(Q)=>{this.force=Q.target.checked};renderRemove(){let Q=this.subject||"this inverter";return q`
+      ${this.valueError?o`<div class="err-inline">${this.valueError}</div>`:c}
+    `}renderRemove(){let e=this.subject||"this inverter";return o`
       <h3>Remove inverter</h3>
       <p>
-        Removes <strong>${Q}</strong> from the fleet and deletes its stored
+        Removes <strong>${e}</strong> from the fleet and deletes its stored
         telemetry, panels and lifetime energy. By default the unit is first
         evicted onto the rendezvous PAN 0xFFFF (best-effort) so it stops reporting
         here; if that fails it may reappear when it next calls in and you can
@@ -957,7 +1228,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
       <p class="warn">
         Privileged action — your password is required to confirm.
       </p>
-    `}renderBody(){switch(this.kind){case"rekey":return this.renderRekey();case"channel":return this.renderChannel();case"remove":return this.renderRemove()}}render(){let Q=this.kind==="rekey"?"Re-key fleet":this.kind==="channel"?"Change channel":"Remove inverter";return q`
+    `}renderBody(){switch(this.kind){case"rekey":return this.renderRekey();case"channel":return this.renderChannel();case"remove":return this.renderRemove()}}render(){let e=this.kind==="rekey"?"Re-key fleet":this.kind==="channel"?"Change channel":"Remove inverter";return o`
       <div class="backdrop" @click=${this.onBackdrop}>
         <div class="dialog" role="dialog" aria-modal="true" @click=${this.stop}>
           ${this.renderBody()}
@@ -971,8 +1242,8 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
             @keydown=${this.onKey}
             ?disabled=${this.pwdBusy||this.busy}
           />
-          ${this.pwdError?q`<div class="err">${this.pwdError}</div>`:z}
-          ${this.actionError&&!this.pwdError?q`<div class="err">${this.actionError}</div>`:z}
+          ${this.pwdError?o`<div class="err">${this.pwdError}</div>`:c}
+          ${this.actionError&&!this.pwdError?o`<div class="err">${this.actionError}</div>`:c}
           <div class="row">
             <button
               class="secondary"
@@ -988,14 +1259,14 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
               @click=${()=>void this.submit()}
               ?disabled=${this.pwdBusy||this.busy}
             >
-              ${this.pwdBusy?"Verifying…":this.busy?"Working…":Q}
+              ${this.pwdBusy?"Verifying…":this.busy?"Working…":e}
             </button>
           </div>
         </div>
       </div>
-    `}}customElements.define("password-confirm-dialog",W9);class U9 extends ${static properties={fleet:{attribute:!1},names:{attribute:!1},status:{state:!0},drawerOpen:{state:!0},busy:{state:!0},aborting:{state:!0},notice:{state:!0},privilegedDialog:{state:!0},privilegedError:{state:!0},removeUid:{state:!0},legBusy:{state:!0}};pollTimer=null;constructor(){super();this.fleet=null,this.names={},this.status=null,this.drawerOpen=!1,this.busy=!1,this.aborting=!1,this.notice="",this.privilegedDialog="",this.privilegedError="",this.removeUid="",this.legBusy=!1}async setLeg(Q,Y){let G=this.fleet?.inverters.find((X)=>X.uid===Q);if(!G||G.phase===Y||this.legBusy)return;this.legBusy=!0;try{await A.setInverterPhase(Q,Y),G.phase=Y,this.notice=""}catch(X){this.notice=`Grid leg: ${String(X.message||X)}`}finally{this.legBusy=!1}}connectedCallback(){super.connectedCallback(),this.fetchStatus()}disconnectedCallback(){super.disconnectedCallback(),this.stopPoll()}rename(Q,Y){let G=Y.target.value;this.dispatchEvent(new CustomEvent("rename",{detail:{uid:Q,name:G},bubbles:!0,composed:!0}))}encBadge(Q){if(Q===!0)return q`<span class="enc enc-ok" title="AES-encrypted link">🔒 AES</span>`;if(Q===!1)return q`<span class="enc enc-warn" title="Plaintext link — misconfigured or foreign unit">⚠ plaintext</span>`;return q`<span class="enc enc-unknown" title="Encryption state unknown">—</span>`}async fetchStatus(){try{let Q=await A.pairingStatus();if(this.status=Q.status??null,Q4(this.status))this.drawerOpen=!0,this.startPoll();else this.stopPoll()}catch{}}startPoll(){if(this.pollTimer)return;this.pollTimer=setInterval(()=>void this.fetchStatus(),1000)}stopPoll(){if(this.pollTimer)clearInterval(this.pollTimer);this.pollTimer=null}applyResp(Q){if(this.status=Q??null,this.drawerOpen=!0,Q4(this.status))this.startPoll()}onScan=async(Q)=>{let{slow:Y}=Q.detail;if(Y&&!confirm("Slow scan sweeps ZigBee channels 11–26 on PAN 0xFFFF and pauses fleet "+"telemetry for ~30 seconds. Continue?"))return;this.busy=!0,this.notice="";try{let G=await A.pairingScan({slow:Y});if(!G.ok)throw Error(G.error||"scan rejected");this.applyResp(G.status)}catch(G){this.notice=String(G.message||G)}finally{this.busy=!1}};onAdd=async(Q)=>{let{serial:Y}=Q.detail;this.busy=!0,this.notice="";try{let G=await A.pairingAdd(Y);if(!G.ok)throw Error(G.error||"add rejected");this.applyResp(G.status)}catch(G){this.notice=String(G.message||G)}finally{this.busy=!1}};onReplace=async(Q)=>{let Y=prompt(`Replace inverter ${Q}.
+    `}}customElements.define("password-confirm-dialog",hr);class mr extends h{static properties={fleet:{attribute:!1},names:{attribute:!1},status:{state:!0},drawerOpen:{state:!0},busy:{state:!0},aborting:{state:!0},notice:{state:!0},privilegedDialog:{state:!0},privilegedError:{state:!0},removeUid:{state:!0},legBusy:{state:!0}};constructor(){super();this.pollTimer=null;this.onScan=async(e)=>{let{slow:t}=e.detail;if(t&&!confirm("Slow scan sweeps ZigBee channels 11–26 on PAN 0xFFFF and pauses fleet "+"telemetry for ~30 seconds. Continue?"))return;this.busy=!0,this.notice="";try{let r=await f.pairingScan({slow:t});if(!r.ok)throw Error(r.error||"scan rejected");this.applyResp(r.status)}catch(r){this.notice=String(r.message||r)}finally{this.busy=!1}};this.onAdd=async(e)=>{let{serial:t}=e.detail;this.busy=!0,this.notice="";try{let r=await f.pairingAdd(t);if(!r.ok)throw Error(r.error||"add rejected");this.applyResp(r.status)}catch(r){this.notice=String(r.message||r)}finally{this.busy=!1}};this.onReplace=async(e)=>{let t=prompt(`Replace inverter ${e}.
 
-Enter the replacement's 12-digit serial, or leave blank to scan for it. The new unit inherits this one's grid profile, power cap and array slot.`);if(Y===null)return;let G=Y.replace(/\D/g,"");if(G!==""&&G.length!==12){this.notice="Replacement serial must be 12 digits (or blank to scan).";return}this.busy=!0,this.notice="";try{let X=await A.pairingReplace(Q,G);if(!X.ok)throw Error(X.error||"replace rejected");this.applyResp(X.status)}catch(X){this.notice=String(X.message||X)}finally{this.busy=!1}};onRekey=()=>{this.notice="",this.privilegedError="",this.privilegedDialog="rekey"};onChangeChannel=()=>{this.notice="",this.privilegedError="",this.privilegedDialog="channel"};onRemove=(Q)=>{this.notice="",this.privilegedError="",this.removeUid=Q,this.privilegedDialog="remove"};onPrivilegedCancel=()=>{if(this.busy)return;this.privilegedDialog="",this.privilegedError="",this.removeUid=""};onPrivilegedConfirm=async(Q)=>{let Y=this.privilegedDialog;if(!Y)return;let{value:G,force:X}=Q.detail;this.busy=!0,this.privilegedError="",this.notice="";try{let K;if(Y==="rekey")K=await A.pairingRekey(G,0);else if(Y==="channel")K=await A.pairingChangeChannel(Number(G));else K=await A.pairingRemove(this.removeUid,X??!1);if(!K.ok){let B=K.error||(Y==="rekey"?"re-key rejected":Y==="channel"?"channel change rejected":"remove rejected");throw Error(B)}this.privilegedDialog="",this.privilegedError="",this.removeUid="",this.applyResp(K.status)}catch(K){this.privilegedError=String(K.message||K)}finally{this.busy=!1}};onAbort=async()=>{this.aborting=!0;try{let Q=await A.pairingAbort();this.status=Q.status??this.status}catch(Q){this.notice=String(Q.message||Q)}finally{this.aborting=!1,this.fetchStatus()}};onCloseDrawer=()=>{if(Q4(this.status))return;this.drawerOpen=!1};static styles=L`
+Enter the replacement's 12-digit serial, or leave blank to scan for it. The new unit inherits this one's grid profile, power cap and array slot.`);if(t===null)return;let r=t.replace(/\D/g,"");if(r!==""&&r.length!==12){this.notice="Replacement serial must be 12 digits (or blank to scan).";return}this.busy=!0,this.notice="";try{let n=await f.pairingReplace(e,r);if(!n.ok)throw Error(n.error||"replace rejected");this.applyResp(n.status)}catch(n){this.notice=String(n.message||n)}finally{this.busy=!1}};this.onRekey=()=>{this.notice="",this.privilegedError="",this.privilegedDialog="rekey"};this.onChangeChannel=()=>{this.notice="",this.privilegedError="",this.privilegedDialog="channel"};this.onRemove=(e)=>{this.notice="",this.privilegedError="",this.removeUid=e,this.privilegedDialog="remove"};this.onPrivilegedCancel=()=>{if(this.busy)return;this.privilegedDialog="",this.privilegedError="",this.removeUid=""};this.onPrivilegedConfirm=async(e)=>{let t=this.privilegedDialog;if(!t)return;let{value:r,force:n}=e.detail;this.busy=!0,this.privilegedError="",this.notice="";try{let i;if(t==="rekey")i=await f.pairingRekey(r,0);else if(t==="channel")i=await f.pairingChangeChannel(Number(r));else i=await f.pairingRemove(this.removeUid,n??!1);if(!i.ok){let s=i.error||(t==="rekey"?"re-key rejected":t==="channel"?"channel change rejected":"remove rejected");throw Error(s)}this.privilegedDialog="",this.privilegedError="",this.removeUid="",this.applyResp(i.status)}catch(i){this.privilegedError=String(i.message||i)}finally{this.busy=!1}};this.onAbort=async()=>{this.aborting=!0;try{let e=await f.pairingAbort();this.status=e.status??this.status}catch(e){this.notice=String(e.message||e)}finally{this.aborting=!1,this.fetchStatus()}};this.onCloseDrawer=()=>{if(te(this.status))return;this.drawerOpen=!1};this.fleet=null,this.names={},this.status=null,this.drawerOpen=!1,this.busy=!1,this.aborting=!1,this.notice="",this.privilegedDialog="",this.privilegedError="",this.removeUid="",this.legBusy=!1}async setLeg(e,t){let r=this.fleet?.inverters.find((n)=>n.uid===e);if(!r||r.phase===t||this.legBusy)return;this.legBusy=!0;try{await f.setInverterPhase(e,t),r.phase=t,this.notice=""}catch(n){this.notice=`Grid leg: ${String(n.message||n)}`}finally{this.legBusy=!1}}connectedCallback(){super.connectedCallback(),this.fetchStatus()}disconnectedCallback(){super.disconnectedCallback(),this.stopPoll()}rename(e,t){let r=t.target.value;this.dispatchEvent(new CustomEvent("rename",{detail:{uid:e,name:r},bubbles:!0,composed:!0}))}encBadge(e){if(e===!0)return o`<span class="enc enc-ok" title="AES-encrypted link">🔒 AES</span>`;if(e===!1)return o`<span class="enc enc-warn" title="Plaintext link — misconfigured or foreign unit">⚠ plaintext</span>`;return o`<span class="enc enc-unknown" title="Encryption state unknown">—</span>`}async fetchStatus(){try{let e=await f.pairingStatus();if(this.status=e.status??null,te(this.status))this.drawerOpen=!0,this.startPoll();else this.stopPoll()}catch{}}startPoll(){if(this.pollTimer)return;this.pollTimer=setInterval(()=>void this.fetchStatus(),1000)}stopPoll(){if(this.pollTimer)clearInterval(this.pollTimer);this.pollTimer=null}applyResp(e){if(this.status=e??null,this.drawerOpen=!0,te(this.status))this.startPoll()}static styles=m`
     :host { display: block; }
     .controls {
       display: flex; align-items: flex-start; justify-content: space-between;
@@ -1089,7 +1360,7 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     }
     button.remove:hover:not(:disabled) { background: color-mix(in srgb, var(--err) 12%, transparent); }
     button.remove:disabled { opacity: 0.45; cursor: not-allowed; }
-  `;renderTable(){let Q=this.fleet;if(!Q||Q.inverters.length===0)return q`<div class="empty">No inverters discovered yet.</div>`;return q`
+  `;renderTable(){let e=this.fleet;if(!e||e.inverters.length===0)return o`<div class="empty">No inverters discovered yet.</div>`;return o`
       <div class="table-wrap">
         <table>
           <thead>
@@ -1103,54 +1374,54 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
             </tr>
           </thead>
           <tbody>
-            ${Q.inverters.map((Y)=>{let G=Y.faults?Object.values(Y.faults).filter(Boolean).length:0;return q`<tr>
-                <td class="uid">${Y.uid}</td>
+            ${e.inverters.map((t)=>{let r=t.faults?Object.values(t.faults).filter(Boolean).length:0;return o`<tr>
+                <td class="uid">${t.uid}</td>
                 <td>
                   <input
                     class="name-in"
-                    .value=${this.names?.[Y.uid]??""}
+                    .value=${this.names?.[t.uid]??""}
                     placeholder="add a name"
-                    @change=${(X)=>this.rename(Y.uid,X)}
+                    @change=${(n)=>this.rename(t.uid,n)}
                   />
                 </td>
-                <td>${Y.model||"—"}</td>
-                <td class="fw">${Y.sw_version||"—"}</td>
+                <td>${t.model||"—"}</td>
+                <td class="fw">${t.sw_version||"—"}</td>
                 <td>
-                  <span class="dot ${Y.online?"on":"off"}"></span>${Y.online?"online":"offline"}
+                  <span class="dot ${t.online?"on":"off"}"></span>${t.online?"online":"offline"}
                 </td>
-                <td>${this.encBadge(Y.encrypted)}</td>
-                <td class="num">${M(Y.active_power_w)} / ${M(Y.nameplate_w)}</td>
-                <td class="num">${Y4(Y.load_pct)}</td>
-                <td class="capcell"><cap-input .inverter=${Y}></cap-input></td>
-                <td class="num">${N4(Y.grid_v)}</td>
-                <td class="num">${k4(Y.freq_hz)}</td>
+                <td>${this.encBadge(t.encrypted)}</td>
+                <td class="num">${z(t.active_power_w)} / ${z(t.nameplate_w)}</td>
+                <td class="num">${re(t.load_pct)}</td>
+                <td class="capcell"><cap-input .inverter=${t}></cap-input></td>
+                <td class="num">${_e(t.grid_v)}</td>
+                <td class="num">${Re(t.freq_hz)}</td>
                 <td>
-                  ${Y.three_phase?q`<span class="three">3-phase</span>`:q`<span class="legbtns">
-                        ${[1,2,3].map((X)=>q`<button
-                            class="legbtn ${Y.phase===X?"sel":""}"
+                  ${t.three_phase?o`<span class="three">3-phase</span>`:o`<span class="legbtns">
+                        ${[1,2,3].map((n)=>o`<button
+                            class="legbtn ${t.phase===n?"sel":""}"
                             ?disabled=${this.legBusy}
-                            title="Assign this inverter to grid leg L${X}"
-                            @click=${()=>this.setLeg(Y.uid,X)}
+                            title="Assign this inverter to grid leg L${n}"
+                            @click=${()=>this.setLeg(t.uid,n)}
                           >
-                            L${X}
+                            L${n}
                           </button>`)}
                       </span>`}
                 </td>
-                <td class="num">${Y.panels?.length??0}</td>
-                <td class="num ${G?"fault":""}">${G||"—"}</td>
+                <td class="num">${t.panels?.length??0}</td>
+                <td class="num ${r?"fault":""}">${r||"—"}</td>
                 <td class="actions">
                   <button class="replace" title="Replace this inverter with a new unit"
                     ?disabled=${this.busy}
-                    @click=${()=>this.onReplace(Y.uid)}>Replace</button>
+                    @click=${()=>this.onReplace(t.uid)}>Replace</button>
                   <button class="remove" title="Remove this inverter from the fleet"
                     ?disabled=${this.busy}
-                    @click=${()=>this.onRemove(Y.uid)}>Remove</button>
+                    @click=${()=>this.onRemove(t.uid)}>Remove</button>
                 </td>
               </tr>`})}
           </tbody>
         </table>
       </div>
-    `}render(){return q`
+    `}render(){return o`
       <div class="controls">
         <pairing-scan-panel
           .busy=${this.busy}
@@ -1165,7 +1436,7 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
         </div>
       </div>
 
-      ${this.notice?q`<div class="notice" role="alert">${this.notice}</div>`:z}
+      ${this.notice?o`<div class="notice" role="alert">${this.notice}</div>`:c}
 
       ${this.renderTable()}
 
@@ -1177,15 +1448,15 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
         @close=${this.onCloseDrawer}
       ></pairing-progress-drawer>
 
-      ${this.privilegedDialog?q`<password-confirm-dialog
+      ${this.privilegedDialog?o`<password-confirm-dialog
             .kind=${this.privilegedDialog}
             .subject=${this.removeUid}
             .busy=${this.busy}
             .actionError=${this.privilegedError}
             @confirm=${this.onPrivilegedConfirm}
             @cancel=${this.onPrivilegedCancel}
-          ></password-confirm-dialog>`:z}
-    `}}customElements.define("inverters-view",U9);class j9 extends ${static properties={events:{attribute:!1}};constructor(){super();this.events=[]}static styles=L`
+          ></password-confirm-dialog>`:c}
+    `}}customElements.define("inverters-view",mr);class fr extends h{static properties={events:{attribute:!1}};constructor(){super();this.events=[]}static styles=m`
     :host { display: block; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -1207,23 +1478,23 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     .sev.warn { color: var(--warn); border-color: var(--warn); }
     .sev.err { color: var(--err); border-color: var(--err); }
     .empty { color: var(--muted); padding: 32px; text-align: center; }
-  `;render(){if(!this.events||this.events.length===0)return q`<div class="empty">No events recorded.</div>`;return q`
+  `;render(){if(!this.events||this.events.length===0)return o`<div class="empty">No events recorded.</div>`;return o`
       <table>
         <thead>
           <tr><th>Time</th><th>Severity</th><th>Event</th><th>By</th><th>Inverter</th><th>Detail</th></tr>
         </thead>
         <tbody>
-          ${this.events.map((Q)=>q`<tr>
-              <td class="time">${G4(Q.ts_ms)}</td>
-              <td><span class="sev ${a3(Q.severity)}">${Q.severity}</span></td>
-              <td>${B3(Q.kind)}</td>
-              <td class="by">${Q.by||"—"}</td>
-              <td class="uid">${Q.inverter_uid||"—"}</td>
-              <td class="detail">${Q.detail||(Q.raw_hex?Q.raw_hex:z)}</td>
+          ${this.events.map((e)=>o`<tr>
+              <td class="time">${ne(e.ts_ms)}</td>
+              <td><span class="sev ${Qt(e.severity)}">${e.severity}</span></td>
+              <td>${at(e.kind)}</td>
+              <td class="by">${e.by||"—"}</td>
+              <td class="uid">${e.inverter_uid||"—"}</td>
+              <td class="detail">${e.detail||(e.raw_hex?e.raw_hex:c)}</td>
             </tr>`)}
         </tbody>
       </table>
-    `}}customElements.define("events-table",j9);var G8=30000,X8=86400000,K8=100;class $9 extends ${static properties={fleet:{attribute:!1},recent:{state:!0},recentLoading:{state:!0},recentError:{state:!0}};timer=null;constructor(){super();this.fleet=null,this.recent=[],this.recentLoading=!1,this.recentError=""}static styles=L`
+    `}}customElements.define("events-table",fr);var si=30000,ai=86400000,ci=100;class gr extends h{static properties={fleet:{attribute:!1},recent:{state:!0},recentLoading:{state:!0},recentError:{state:!0}};constructor(){super();this.timer=null;this.fleet=null,this.recent=[],this.recentLoading=!1,this.recentError=""}static styles=m`
     :host { display: block; }
     .row {
       display: flex;
@@ -1263,17 +1534,17 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     .section .err { color: var(--muted); font-size: 12px; margin: 0 2px 8px; }
     .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .empty { color: var(--muted); padding: 24px; text-align: center; font-size: 13px; }
-  `;connectedCallback(){super.connectedCallback(),this.loadRecent(),this.timer=setInterval(()=>void this.loadRecent(),G8)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer),this.timer=null}updated(Q){if(Q.has("fleet"))this.loadRecent()}async loadRecent(){this.recentLoading=!0;try{let Q=await A.events({kind:"fault_raised",since_ms:Date.now()-X8,limit:K8});this.recent=Q.events??[],this.recentError=Q.error??""}catch(Q){this.recentError=Q.message||"failed to load events"}finally{this.recentLoading=!1}}alarms(){let Q=[];for(let Y of this.fleet?.inverters??[]){for(let G of g4(Y.faults))Q.push({uid:Y.uid,model:Y.model,label:G,severity:"fault"});if(!Y.online)Q.push({uid:Y.uid,model:Y.model,label:"Inverter offline",severity:"warning"})}return Q}renderLive(){let Q=this.alarms();if(Q.length===0)return q`<div class="ok"><div class="big">✓ No active alarms</div><div>All inverters reporting healthy.</div></div>`;return q`${Q.map((Y)=>q`<div class="row ${Y.severity}">
-        <span class="sev">${Y.severity}</span>
-        <span class="label">${Y.label} <span style="color:var(--muted)">· ${Y.model||"?"}</span></span>
-        <span class="uid">${Y.uid}</span>
-      </div>`)}`}renderRecent(){return q`
+  `;connectedCallback(){super.connectedCallback(),this.loadRecent(),this.timer=setInterval(()=>void this.loadRecent(),si)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer),this.timer=null}updated(e){if(e.has("fleet"))this.loadRecent()}async loadRecent(){this.recentLoading=!0;try{let e=await f.events({kind:"fault_raised",since_ms:Date.now()-ai,limit:ci});this.recent=e.events??[],this.recentError=e.error??""}catch(e){this.recentError=e.message||"failed to load events"}finally{this.recentLoading=!1}}alarms(){let e=[];for(let t of this.fleet?.inverters??[]){for(let r of Ne(t.faults))e.push({uid:t.uid,model:t.model,label:r,severity:"fault"});if(!t.online)e.push({uid:t.uid,model:t.model,label:"Inverter offline",severity:"warning"})}return e}renderLive(){let e=this.alarms();if(e.length===0)return o`<div class="ok"><div class="big">✓ No active alarms</div><div>All inverters reporting healthy.</div></div>`;return o`${e.map((t)=>o`<div class="row ${t.severity}">
+        <span class="sev">${t.severity}</span>
+        <span class="label">${t.label} <span style="color:var(--muted)">· ${t.model||"?"}</span></span>
+        <span class="uid">${t.uid}</span>
+      </div>`)}`}renderRecent(){return o`
       <section class="section">
         <h3>Recent (24h)</h3>
-        ${this.recentError?q`<div class="err">⚠ ${this.recentError}</div>`:z}
-        ${this.recent.length===0?q`<div class="panel"><div class="empty">No fault events in the last 24h.</div></div>`:q`<div class="panel"><events-table .events=${this.recent}></events-table></div>`}
+        ${this.recentError?o`<div class="err">⚠ ${this.recentError}</div>`:c}
+        ${this.recent.length===0?o`<div class="panel"><div class="empty">No fault events in the last 24h.</div></div>`:o`<div class="panel"><events-table .events=${this.recent}></events-table></div>`}
       </section>
-    `}render(){return q`${this.renderLive()}${this.renderRecent()}`}}customElements.define("alarms-view",$9);class A9 extends ${static properties={events:{state:!0},error:{state:!0},loading:{state:!0}};timer=null;constructor(){super();this.events=[],this.error="",this.loading=!1}static styles=L`
+    `}render(){return o`${this.renderLive()}${this.renderRecent()}`}}customElements.define("alarms-view",gr);class vr extends h{static properties={events:{state:!0},error:{state:!0},loading:{state:!0}};constructor(){super();this.timer=null;this.events=[],this.error="",this.loading=!1}static styles=m`
     :host { display: block; }
     .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
     .count { color: var(--muted); font-size: 13px; }
@@ -1289,14 +1560,14 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     button:hover { color: var(--text); border-color: var(--muted); }
     .err { color: var(--err); font-size: 13px; margin-bottom: 12px; }
     .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-  `;connectedCallback(){super.connectedCallback(),this.load(),this.timer=setInterval(()=>void this.load(),15000)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer);this.timer=null}async load(){this.loading=!0;try{let Q=await A.events({limit:200});this.events=Q.events??[],this.error=Q.error??""}catch(Q){this.error=Q.message}finally{this.loading=!1}}render(){return q`
+  `;connectedCallback(){super.connectedCallback(),this.load(),this.timer=setInterval(()=>void this.load(),15000)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer);this.timer=null}async load(){this.loading=!0;try{let e=await f.events({limit:200});this.events=e.events??[],this.error=e.error??""}catch(e){this.error=e.message}finally{this.loading=!1}}render(){return o`
       <div class="bar">
         <span class="count">${this.events.length} event(s)${this.loading?" · refreshing…":""}</span>
         <button @click=${()=>void this.load()}>Refresh</button>
       </div>
-      ${this.error?q`<div class="err">⚠ ${this.error}</div>`:z}
+      ${this.error?o`<div class="err">⚠ ${this.error}</div>`:c}
       <div class="panel"><events-table .events=${this.events}></events-table></div>
-    `}}customElements.define("events-view",A9);var D9;function O(Q,Y,G){function X(H,U){if(!H._zod)Object.defineProperty(H,"_zod",{value:{def:U,constr:J,traits:new Set},enumerable:!1});if(H._zod.traits.has(Q))return;H._zod.traits.add(Q),Y(H,U);let W=J.prototype,j=Object.keys(W);for(let D=0;D<j.length;D++){let I=j[D];if(!(I in H))H[I]=W[I].bind(H)}}let K=G?.Parent??Object;class B extends K{}Object.defineProperty(B,"name",{value:Q});function J(H){var U;let W=G?.Parent?new B:this;X(W,H),(U=W._zod).deferred??(U.deferred=[]);for(let j of W._zod.deferred)j();return W}return Object.defineProperty(J,"init",{value:X}),Object.defineProperty(J,Symbol.hasInstance,{value:(H)=>{if(G?.Parent&&H instanceof G.Parent)return!0;return H?._zod?.traits?.has(Q)}}),Object.defineProperty(J,"name",{value:Q}),J}var D6=Symbol("zod_brand");class m extends Error{constructor(){super("Encountered Promise during synchronous parse. Use .parseAsync() instead.")}}class z3 extends Error{constructor(Q){super(`Encountered unidirectional transform during encode: ${Q}`);this.name="ZodEncodeError"}}(D9=globalThis).__zod_globalConfig??(D9.__zod_globalConfig={});var J3=globalThis.__zod_globalConfig;function q4(Q){if(Q)Object.assign(J3,Q);return J3}function F9(Q,Y){if(typeof Y==="bigint")return Y.toString();return Y}function I9(Q){return{get value(){{let G=Q();return Object.defineProperty(this,"value",{value:G}),G}throw Error("cached value already set")}}}function V9(Q){return Q===null||Q===void 0}function N9(Q){let Y=Q.startsWith("^")?1:0,G=Q.endsWith("$")?Q.length-1:Q.length;return Q.slice(Y,G)}var L9=Symbol("evaluating");function x(Q,Y,G){let X=void 0;Object.defineProperty(Q,Y,{get(){if(X===L9)return;if(X===void 0)X=L9,X=G();return X},set(K){Object.defineProperty(Q,Y,{value:K})},configurable:!0})}var W3="captureStackTrace"in Error?Error.captureStackTrace:(...Q)=>{};function O9(Q){return typeof Q==="object"&&Q!==null&&!Array.isArray(Q)}function U3(Q,Y,G){let X=new Q._zod.constr(Y??Q._zod.def);if(!Y||G?.parent)X._zod.parent=Q;return X}function u(Q){let Y=Q;if(!Y)return{};if(typeof Y==="string")return{error:()=>Y};if(Y?.message!==void 0){if(Y?.error!==void 0)throw Error("Cannot specify both `message` and `error` params");Y.error=Y.message}if(delete Y.message,typeof Y.error==="string")return{...Y,error:()=>Y.error};return Y}function P9(Q){return Object.keys(Q).filter((Y)=>{return Q[Y]._zod.optin==="optional"&&Q[Y]._zod.optout==="optional"})}var q8={safeint:[Number.MIN_SAFE_INTEGER,Number.MAX_SAFE_INTEGER],int32:[-2147483648,2147483647],uint32:[0,4294967295],float32:[-340282346638528860000000000000000000000,340282346638528860000000000000000000000],float64:[-Number.MAX_VALUE,Number.MAX_VALUE]};function P4(Q,Y=0){if(Q.aborted===!0)return!0;for(let G=Y;G<Q.issues.length;G++)if(Q.issues[G]?.continue!==!0)return!0;return!1}function E9(Q,Y=0){if(Q.aborted===!0)return!0;for(let G=Y;G<Q.issues.length;G++)if(Q.issues[G]?.continue===!1)return!0;return!1}function c4(Q,Y){return Y.map((G)=>{var X;return(X=G).path??(X.path=[]),G.path.unshift(Q),G})}function h4(Q){return typeof Q==="string"?Q:Q?.message}function B4(Q,Y,G){let X=Q.message?Q.message:h4(Q.inst?._zod.def?.error?.(Q))??h4(Y?.error?.(Q))??h4(G.customError?.(Q))??h4(G.localeError?.(Q))??"Invalid input",{inst:K,continue:B,input:J,...H}=Q;if(H.path??(H.path=[]),H.message=X,Y?.reportInput)H.input=J;return H}function M9(Q){if(Array.isArray(Q))return"array";if(typeof Q==="string")return"string";return"unknown"}var Z9=(Q,Y)=>{Q.name="$ZodError",Object.defineProperty(Q,"_zod",{value:Q._zod,enumerable:!1}),Object.defineProperty(Q,"issues",{value:Y,enumerable:!1}),Q.message=JSON.stringify(Y,F9,2),Object.defineProperty(Q,"toString",{value:()=>Q.message,enumerable:!1})},R9=O("$ZodError",Z9),E4=O("$ZodError",Z9,{Parent:Error});var J8=(Q)=>(Y,G,X,K)=>{let B=X?{...X,async:!1}:{async:!1},J=Y._zod.run({value:G,issues:[]},B);if(J instanceof Promise)throw new m;if(J.issues.length){let H=new(K?.Err??Q)(J.issues.map((U)=>B4(U,B,q4())));throw W3(H,K?.callee),H}return J.value},y4=J8(E4),z8=(Q)=>async(Y,G,X,K)=>{let B=X?{...X,async:!0}:{async:!0},J=Y._zod.run({value:G,issues:[]},B);if(J instanceof Promise)J=await J;if(J.issues.length){let H=new(K?.Err??Q)(J.issues.map((U)=>B4(U,B,q4())));throw W3(H,K?.callee),H}return J.value},m4=z8(E4),H8=(Q)=>(Y,G,X)=>{let K=X?{...X,async:!1}:{async:!1},B=Y._zod.run({value:G,issues:[]},K);if(B instanceof Promise)throw new m;return B.issues.length?{success:!1,error:new(Q??R9)(B.issues.map((J)=>B4(J,K,q4())))}:{success:!0,data:B.value}},s=H8(E4),W8=(Q)=>async(Y,G,X)=>{let K=X?{...X,async:!0}:{async:!0},B=Y._zod.run({value:G,issues:[]},K);if(B instanceof Promise)B=await B;return B.issues.length?{success:!1,error:new Q(B.issues.map((J)=>B4(J,K,q4())))}:{success:!0,data:B.value}},M4=W8(E4);var U8="(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))",j8=new RegExp(`^${U8}$`);var _9=(Q)=>{let Y=Q?`[\\s\\S]{${Q?.minimum??0},${Q?.maximum??""}}`:"[\\s\\S]*";return new RegExp(`^${Y}$`)};var w9=/^-?\d+(?:\.\d+)?$/;var z4=O("$ZodCheck",(Q,Y)=>{var G;Q._zod??(Q._zod={}),Q._zod.def=Y,(G=Q._zod).onattach??(G.onattach=[])});var S9=O("$ZodCheckMinLength",(Q,Y)=>{var G;z4.init(Q,Y),(G=Q._zod.def).when??(G.when=(X)=>{let K=X.value;return!V9(K)&&K.length!==void 0}),Q._zod.onattach.push((X)=>{let K=X._zod.bag.minimum??Number.NEGATIVE_INFINITY;if(Y.minimum>K)X._zod.bag.minimum=Y.minimum}),Q._zod.check=(X)=>{let K=X.value;if(K.length>=Y.minimum)return;let J=M9(K);X.issues.push({origin:J,code:"too_small",minimum:Y.minimum,inclusive:!0,input:K,inst:Q,continue:!Y.abort})}});var A8=O("$ZodCheckStringFormat",(Q,Y)=>{var G,X;if(z4.init(Q,Y),Q._zod.onattach.push((K)=>{let B=K._zod.bag;if(B.format=Y.format,Y.pattern)B.patterns??(B.patterns=new Set),B.patterns.add(Y.pattern)}),Y.pattern)(G=Q._zod).check??(G.check=(K)=>{if(Y.pattern.lastIndex=0,Y.pattern.test(K.value))return;K.issues.push({origin:"string",code:"invalid_format",format:Y.format,input:K.value,...Y.pattern?{pattern:Y.pattern.toString()}:{},inst:Q,continue:!Y.abort})});else(X=Q._zod).check??(X.check=()=>{})}),C9=O("$ZodCheckRegex",(Q,Y)=>{A8.init(Q,Y),Q._zod.check=(G)=>{if(Y.pattern.lastIndex=0,Y.pattern.test(G.value))return;G.issues.push({origin:"string",code:"invalid_format",format:"regex",input:G.value,pattern:Y.pattern.toString(),inst:Q,continue:!Y.abort})}});var b9=O("$ZodCheckOverwrite",(Q,Y)=>{z4.init(Q,Y),Q._zod.check=(G)=>{G.value=Y.tx(G.value)}});var k9={major:4,minor:4,patch:3};var f=O("$ZodType",(Q,Y)=>{var G;Q??(Q={}),Q._zod.def=Y,Q._zod.bag=Q._zod.bag||{},Q._zod.version=k9;let X=[...Q._zod.def.checks??[]];if(Q._zod.traits.has("$ZodCheck"))X.unshift(Q);for(let K of X)for(let B of K._zod.onattach)B(Q);if(X.length===0)(G=Q._zod).deferred??(G.deferred=[]),Q._zod.deferred?.push(()=>{Q._zod.run=Q._zod.parse});else{let K=(J,H,U)=>{let W=P4(J),j;for(let D of H){if(D._zod.def.when){if(E9(J))continue;if(!D._zod.def.when(J))continue}else if(W)continue;let I=J.issues.length,F=D._zod.check(J);if(F instanceof Promise&&U?.async===!1)throw new m;if(j||F instanceof Promise)j=(j??Promise.resolve()).then(async()=>{if(await F,J.issues.length===I)return;if(!W)W=P4(J,I)});else{if(J.issues.length===I)continue;if(!W)W=P4(J,I)}}if(j)return j.then(()=>{return J});return J},B=(J,H,U)=>{if(P4(J))return J.aborted=!0,J;let W=K(H,X,U);if(W instanceof Promise){if(U.async===!1)throw new m;return W.then((j)=>Q._zod.parse(j,U))}return Q._zod.parse(W,U)};Q._zod.run=(J,H)=>{if(H.skipChecks)return Q._zod.parse(J,H);if(H.direction==="backward"){let W=Q._zod.parse({value:J.value,issues:[]},{...H,skipChecks:!0});if(W instanceof Promise)return W.then((j)=>{return B(j,J,H)});return B(W,J,H)}let U=Q._zod.parse(J,H);if(U instanceof Promise){if(H.async===!1)throw new m;return U.then((W)=>K(W,X,H))}return K(U,X,H)}}x(Q,"~standard",()=>({validate:(K)=>{try{let B=s(Q,K);return B.success?{value:B.data}:{issues:B.error?.issues}}catch(B){return M4(Q,K).then((J)=>J.success?{value:J.data}:{issues:J.error?.issues})}},vendor:"zod",version:1}))}),v9=O("$ZodString",(Q,Y)=>{f.init(Q,Y),Q._zod.pattern=[...Q?._zod.bag?.patterns??[]].pop()??_9(Q._zod.bag),Q._zod.parse=(G,X)=>{if(Y.coerce)try{G.value=String(G.value)}catch(K){}if(typeof G.value==="string")return G;return G.issues.push({expected:"string",code:"invalid_type",input:G.value,inst:Q}),G}});var h9=O("$ZodNumber",(Q,Y)=>{f.init(Q,Y),Q._zod.pattern=Q._zod.bag.pattern??w9,Q._zod.parse=(G,X)=>{if(Y.coerce)try{G.value=Number(G.value)}catch(J){}let K=G.value;if(typeof K==="number"&&!Number.isNaN(K)&&Number.isFinite(K))return G;let B=typeof K==="number"?Number.isNaN(K)?"NaN":!Number.isFinite(K)?"Infinity":void 0:void 0;return G.issues.push({expected:"number",code:"invalid_type",input:K,inst:Q,...B?{received:B}:{}}),G}});function x9(Q,Y,G){if(Q.issues.length)Y.issues.push(...c4(G,Q.issues));Y.value[G]=Q.value}var c9=O("$ZodArray",(Q,Y)=>{f.init(Q,Y),Q._zod.parse=(G,X)=>{let K=G.value;if(!Array.isArray(K))return G.issues.push({expected:"array",code:"invalid_type",input:K,inst:Q}),G;G.value=Array(K.length);let B=[];for(let J=0;J<K.length;J++){let H=K[J],U=Y.element._zod.run({value:H,issues:[]},X);if(U instanceof Promise)B.push(U.then((W)=>x9(W,G,J)));else x9(U,G,J)}if(B.length)return Promise.all(B).then(()=>G);return G}});function f4(Q,Y,G,X,K,B){let J=G in X;if(Q.issues.length){if(K&&B&&!J)return;Y.issues.push(...c4(G,Q.issues))}if(!J&&!K){if(!Q.issues.length)Y.issues.push({code:"invalid_type",expected:"nonoptional",input:void 0,path:[G]});return}if(Q.value===void 0){if(J)Y.value[G]=void 0}else Y.value[G]=Q.value}function F8(Q){let Y=Object.keys(Q.shape);for(let X of Y)if(!Q.shape?.[X]?._zod?.traits?.has("$ZodType"))throw Error(`Invalid element at key "${X}": expected a Zod schema`);let G=P9(Q.shape);return{...Q,keys:Y,keySet:new Set(Y),numKeys:Y.length,optionalKeys:new Set(G)}}function I8(Q,Y,G,X,K,B){let J=[],H=K.keySet,U=K.catchall._zod,W=U.def.type,j=U.optin==="optional",D=U.optout==="optional";for(let I in Y){if(I==="__proto__")continue;if(H.has(I))continue;if(W==="never"){J.push(I);continue}let F=U.run({value:Y[I],issues:[]},X);if(F instanceof Promise)Q.push(F.then((P)=>f4(P,G,I,Y,j,D)));else f4(F,G,I,Y,j,D)}if(J.length)G.issues.push({code:"unrecognized_keys",keys:J,input:Y,inst:B});if(!Q.length)return G;return Promise.all(Q).then(()=>{return G})}var y9=O("$ZodObject",(Q,Y)=>{if(f.init(Q,Y),!Object.getOwnPropertyDescriptor(Y,"shape")?.get){let H=Y.shape;Object.defineProperty(Y,"shape",{get:()=>{let U={...H};return Object.defineProperty(Y,"shape",{value:U}),U}})}let X=I9(()=>F8(Y));x(Q._zod,"propValues",()=>{let H=Y.shape,U={};for(let W in H){let j=H[W]._zod;if(j.values){U[W]??(U[W]=new Set);for(let D of j.values)U[W].add(D)}}return U});let K=O9,B=Y.catchall,J;Q._zod.parse=(H,U)=>{J??(J=X.value);let W=H.value;if(!K(W))return H.issues.push({expected:"object",code:"invalid_type",input:W,inst:Q}),H;H.value={};let j=[],D=J.shape;for(let I of J.keys){let F=D[I],P=F._zod.optin==="optional",N=F._zod.optout==="optional",g=F._zod.run({value:W[I],issues:[]},U);if(g instanceof Promise)j.push(g.then((p)=>f4(p,H,I,W,P,N)));else f4(g,H,I,W,P,N)}if(!B)return j.length?Promise.all(j).then(()=>H):H;return I8(j,W,H,U,X.value,Q)}});var m9=O("$ZodTransform",(Q,Y)=>{f.init(Q,Y),Q._zod.optin="optional",Q._zod.parse=(G,X)=>{if(X.direction==="backward")throw new z3(Q.constructor.name);let K=Y.transform(G.value,G);if(X.async)return(K instanceof Promise?K:Promise.resolve(K)).then((J)=>{return G.value=J,G.fallback=!0,G});if(K instanceof Promise)throw new m;return G.value=K,G.fallback=!0,G}});function g9(Q,Y){if(Y===void 0&&(Q.issues.length||Q.fallback))return{issues:[],value:void 0};return Q}var u9=O("$ZodOptional",(Q,Y)=>{f.init(Q,Y),Q._zod.optin="optional",Q._zod.optout="optional",x(Q._zod,"values",()=>{return Y.innerType._zod.values?new Set([...Y.innerType._zod.values,void 0]):void 0}),x(Q._zod,"pattern",()=>{let G=Y.innerType._zod.pattern;return G?new RegExp(`^(${N9(G.source)})?$`):void 0}),Q._zod.parse=(G,X)=>{if(Y.innerType._zod.optin==="optional"){let K=G.value,B=Y.innerType._zod.run(G,X);if(B instanceof Promise)return B.then((J)=>g9(J,K));return g9(B,K)}if(G.value===void 0)return G;return Y.innerType._zod.run(G,X)}});var f9=O("$ZodPipe",(Q,Y)=>{f.init(Q,Y),x(Q._zod,"values",()=>Y.in._zod.values),x(Q._zod,"optin",()=>Y.in._zod.optin),x(Q._zod,"optout",()=>Y.out._zod.optout),x(Q._zod,"propValues",()=>Y.in._zod.propValues),Q._zod.parse=(G,X)=>{if(X.direction==="backward"){let B=Y.out._zod.run(G,X);if(B instanceof Promise)return B.then((J)=>u4(J,Y.in,X));return u4(B,Y.in,X)}let K=Y.in._zod.run(G,X);if(K instanceof Promise)return K.then((B)=>u4(B,Y.out,X));return u4(K,Y.out,X)}});function u4(Q,Y,G){if(Q.issues.length)return Q.aborted=!0,Q;return Y._zod.run({value:Q.value,issues:Q.issues,fallback:Q.fallback},G)}function o9(Q,Y){return new Q({type:"string",...u(Y)})}function r9(Q,Y){return new Q({type:"number",checks:[],...u(Y)})}function Z4(Q,Y){return new S9({check:"min_length",...u(Y),minimum:Q})}function o4(Q,Y){return new C9({check:"string_format",format:"regex",...u(Y),pattern:Q})}function p9(Q){return new b9({check:"overwrite",tx:Q})}function j3(){return p9((Q)=>Q.trim())}var t=O("ZodMiniType",(Q,Y)=>{if(!Q._zod)throw Error("Uninitialized schema in ZodMiniType.");f.init(Q,Y),Q.def=Y,Q.type=Y.type,Q.parse=(G,X)=>y4(Q,G,X,{callee:Q.parse}),Q.safeParse=(G,X)=>s(Q,G,X),Q.parseAsync=async(G,X)=>m4(Q,G,X,{callee:Q.parseAsync}),Q.safeParseAsync=async(G,X)=>M4(Q,G,X),Q.check=(...G)=>{return Q.clone({...Y,checks:[...Y.checks??[],...G.map((X)=>typeof X==="function"?{_zod:{check:X,def:{check:"custom"},onattach:[]}}:X)]},{parent:!0})},Q.with=Q.check,Q.clone=(G,X)=>U3(Q,G,X),Q.brand=()=>Q,Q.register=(G,X)=>{return G.add(Q,X),Q},Q.apply=(G)=>G(Q)}),O8=O("ZodMiniString",(Q,Y)=>{v9.init(Q,Y),t.init(Q,Y)});function H4(Q){return o9(O8,Q)}var P8=O("ZodMiniNumber",(Q,Y)=>{h9.init(Q,Y),t.init(Q,Y)});function l9(Q){return r9(P8,Q)}var E8=O("ZodMiniArray",(Q,Y)=>{c9.init(Q,Y),t.init(Q,Y)});function $3(Q,Y){return new E8({type:"array",element:Q,...u(Y)})}var M8=O("ZodMiniObject",(Q,Y)=>{y9.init(Q,Y),t.init(Q,Y),x(Q,"shape",()=>Y.shape)});function A3(Q,Y){let G={type:"object",shape:Q??{},...u(Y)};return new M8(G)}var Z8=O("ZodMiniTransform",(Q,Y)=>{m9.init(Q,Y),t.init(Q,Y)});function d9(Q){return new Z8({type:"transform",transform:Q})}var R8=O("ZodMiniOptional",(Q,Y)=>{u9.init(Q,Y),t.init(Q,Y)});function D3(Q){return new R8({type:"optional",innerType:Q})}var _8=O("ZodMiniPipe",(Q,Y)=>{f9.init(Q,Y),t.init(Q,Y)});function n9(Q,Y){return new _8({type:"pipe",in:Q,out:Y})}function i9(Q,Y){let G=new z4({check:"custom",...u(Y)});return G._zod.check=Q,G}var s9="invdriver.gridprofile/v1",S8=H4().check(o4(/^[A-Z]{2}$/,"must match ^[A-Z]{2}$")),C8=H4().check(o4(/^[0-9A-Fa-f]{12}$/,"must be 12 hex characters")),b8=n9(d9((Q)=>{if(Q&&typeof Q==="object"){let Y=Q,G="aps_code"in Y||"value"in Y,X="apply"in Y||"native"in Y;if(G)return{aps_code:Y.aps_code,value:Y.value,unit:Y.unit};if(X){let K=Y.apply??{},B=Y.native??{};return{aps_code:K.aps_code,value:B.value,unit:B.unit}}}return Q}),A3({aps_code:S8,value:l9(),unit:D3(H4())})),k8=A3({schema:D3(H4()),id:H4().check(j3(),Z4(1,"must be a non-empty string")),uids:$3(C8).check(Z4(1,"must contain at least one inverter UID")),points:$3(b8).check(Z4(1,"must contain at least one parameter override"))}),x8=k8.check(i9((Q)=>{let Y=Q.value,G=new Map;for(let K=0;K<Y.points.length;K++){let B=Y.points[K].aps_code,J=G.get(B);if(J!==void 0)Q.issues.push({code:"custom",path:["points",K,"aps_code"],message:`duplicate aps_code "${B}" (also at points[${J}])`,input:Y});else G.set(B,K)}let X=new Map;for(let K=0;K<Y.uids.length;K++){let B=Y.uids[K].toLowerCase(),J=X.get(B);if(J!==void 0)Q.issues.push({code:"custom",path:["uids",K],message:`duplicate uid "${Y.uids[K]}" (also at uids[${J}])`,input:Y});else X.set(B,K)}}));function g8(Q){let Y="";for(let G of Q)if(typeof G==="number")Y+=`[${G}]`;else Y+=Y?`.${String(G)}`:String(G);return Y||"(root)"}function t9(Q){let Y=s(x8,Q);if(!Y.success)return{ok:!1,errors:Y.error.issues.map((J)=>`${g8(J.path)}: ${J.message}`)};let G=[];if(Y.data.schema!==void 0&&Y.data.schema!==s9)G.push(`schema tag "${Y.data.schema}" does not match expected "${s9}"`);let X=Y.data.points.map((B)=>{let J={aps_code:B.aps_code,value:B.value};if(B.unit!==void 0&&B.unit!=="")J.unit=B.unit;return J});return{ok:!0,profile:{id:Y.data.id.trim(),uids:Y.data.uids,points:X},warnings:G}}class a9 extends ${static properties={profiles:{attribute:!1},activeBase:{attribute:!1},reconcilerReady:{attribute:!1},busy:{attribute:!1},selected:{state:!0}};constructor(){super();this.profiles=[],this.activeBase="",this.reconcilerReady=!0,this.busy=!1,this.selected=""}static styles=L`
+    `}}customElements.define("events-view",vr);var br;function _(e,t,r){function n(l,d){if(!l._zod)Object.defineProperty(l,"_zod",{value:{def:d,constr:a,traits:new Set},enumerable:!1});if(l._zod.traits.has(e))return;l._zod.traits.add(e),t(l,d);let u=a.prototype,p=Object.keys(u);for(let g=0;g<p.length;g++){let b=p[g];if(!(b in l))l[b]=u[b].bind(l)}}let i=r?.Parent??Object;class s extends i{}Object.defineProperty(s,"name",{value:e});function a(l){var d;let u=r?.Parent?new s:this;n(u,l),(d=u._zod).deferred??(d.deferred=[]);for(let p of u._zod.deferred)p();return u}return Object.defineProperty(a,"init",{value:n}),Object.defineProperty(a,Symbol.hasInstance,{value:(l)=>{if(r?.Parent&&l instanceof r.Parent)return!0;return l?._zod?.traits?.has(e)}}),Object.defineProperty(a,"name",{value:e}),a}var ks=Symbol("zod_brand");class U extends Error{constructor(){super("Encountered Promise during synchronous parse. Use .parseAsync() instead.")}}class lt extends Error{constructor(e){super(`Encountered unidirectional transform during encode: ${e}`);this.name="ZodEncodeError"}}(br=globalThis).__zod_globalConfig??(br.__zod_globalConfig={});var ct=globalThis.__zod_globalConfig;function se(e){if(e)Object.assign(ct,e);return ct}function yr(e,t){if(typeof t==="bigint")return t.toString();return t}function _r(e){return{get value(){{let r=e();return Object.defineProperty(this,"value",{value:r}),r}throw Error("cached value already set")}}}function $r(e){return e===null||e===void 0}function wr(e){let t=e.startsWith("^")?1:0,r=e.endsWith("$")?e.length-1:e.length;return e.slice(t,r)}var xr=Symbol("evaluating");function I(e,t,r){let n=void 0;Object.defineProperty(e,t,{get(){if(n===xr)return;if(n===void 0)n=xr,n=r();return n},set(i){Object.defineProperty(e,t,{value:i})},configurable:!0})}var dt="captureStackTrace"in Error?Error.captureStackTrace:(...e)=>{};function kr(e){return typeof e==="object"&&e!==null&&!Array.isArray(e)}function pt(e,t,r){let n=new e._zod.constr(t??e._zod.def);if(!t||r?.parent)n._zod.parent=e;return n}function B(e){let t=e;if(!t)return{};if(typeof t==="string")return{error:()=>t};if(t?.message!==void 0){if(t?.error!==void 0)throw Error("Cannot specify both `message` and `error` params");t.error=t.message}if(delete t.message,typeof t.error==="string")return{...t,error:()=>t.error};return t}function zr(e){return Object.keys(e).filter((t)=>e[t]._zod.optin==="optional"&&e[t]._zod.optout==="optional")}var li={safeint:[Number.MIN_SAFE_INTEGER,Number.MAX_SAFE_INTEGER],int32:[-2147483648,2147483647],uint32:[0,4294967295],float32:[-340282346638528860000000000000000000000,340282346638528860000000000000000000000],float64:[-Number.MAX_VALUE,Number.MAX_VALUE]};function we(e,t=0){if(e.aborted===!0)return!0;for(let r=t;r<e.issues.length;r++)if(e.issues[r]?.continue!==!0)return!0;return!1}function Er(e,t=0){if(e.aborted===!0)return!0;for(let r=t;r<e.issues.length;r++)if(e.issues[r]?.continue===!1)return!0;return!1}function Le(e,t){return t.map((r)=>{var n;return(n=r).path??(n.path=[]),r.path.unshift(e),r})}function De(e){return typeof e==="string"?e:e?.message}function ae(e,t,r){let n=e.message?e.message:De(e.inst?._zod.def?.error?.(e))??De(t?.error?.(e))??De(r.customError?.(e))??De(r.localeError?.(e))??"Invalid input",{inst:i,continue:s,input:a,...l}=e;if(l.path??(l.path=[]),l.message=n,t?.reportInput)l.input=a;return l}function Pr(e){if(Array.isArray(e))return"array";if(typeof e==="string")return"string";return"unknown"}var Sr=(e,t)=>{e.name="$ZodError",Object.defineProperty(e,"_zod",{value:e._zod,enumerable:!1}),Object.defineProperty(e,"issues",{value:t,enumerable:!1}),e.message=JSON.stringify(t,yr,2),Object.defineProperty(e,"toString",{value:()=>e.message,enumerable:!1})},Cr=_("$ZodError",Sr),ke=_("$ZodError",Sr,{Parent:Error});var di=(e)=>(t,r,n,i)=>{let s=n?{...n,async:!1}:{async:!1},a=t._zod.run({value:r,issues:[]},s);if(a instanceof Promise)throw new U;if(a.issues.length){let l=new(i?.Err??e)(a.issues.map((d)=>ae(d,s,se())));throw dt(l,i?.callee),l}return a.value},Fe=di(ke),pi=(e)=>async(t,r,n,i)=>{let s=n?{...n,async:!0}:{async:!0},a=t._zod.run({value:r,issues:[]},s);if(a instanceof Promise)a=await a;if(a.issues.length){let l=new(i?.Err??e)(a.issues.map((d)=>ae(d,s,se())));throw dt(l,i?.callee),l}return a.value},Ue=pi(ke),hi=(e)=>(t,r,n)=>{let i=n?{...n,async:!1}:{async:!1},s=t._zod.run({value:r,issues:[]},i);if(s instanceof Promise)throw new U;return s.issues.length?{success:!1,error:new(e??Cr)(s.issues.map((a)=>ae(a,i,se())))}:{success:!0,data:s.value}},J=hi(ke),mi=(e)=>async(t,r,n)=>{let i=n?{...n,async:!0}:{async:!0},s=t._zod.run({value:r,issues:[]},i);if(s instanceof Promise)s=await s;return s.issues.length?{success:!1,error:new e(s.issues.map((a)=>ae(a,i,se())))}:{success:!0,data:s.value}},ze=mi(ke);var fi="(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))",gi=new RegExp(`^${fi}$`);var Zr=(e)=>{let t=e?`[\\s\\S]{${e?.minimum??0},${e?.maximum??""}}`:"[\\s\\S]*";return new RegExp(`^${t}$`)};var Ar=/^-?\d+(?:\.\d+)?$/;var le=_("$ZodCheck",(e,t)=>{var r;e._zod??(e._zod={}),e._zod.def=t,(r=e._zod).onattach??(r.onattach=[])});var Tr=_("$ZodCheckMinLength",(e,t)=>{var r;le.init(e,t),(r=e._zod.def).when??(r.when=(n)=>{let i=n.value;return!$r(i)&&i.length!==void 0}),e._zod.onattach.push((n)=>{let i=n._zod.bag.minimum??Number.NEGATIVE_INFINITY;if(t.minimum>i)n._zod.bag.minimum=t.minimum}),e._zod.check=(n)=>{let i=n.value;if(i.length>=t.minimum)return;let a=Pr(i);n.issues.push({origin:a,code:"too_small",minimum:t.minimum,inclusive:!0,input:i,inst:e,continue:!t.abort})}});var bi=_("$ZodCheckStringFormat",(e,t)=>{var r,n;if(le.init(e,t),e._zod.onattach.push((i)=>{let s=i._zod.bag;if(s.format=t.format,t.pattern)s.patterns??(s.patterns=new Set),s.patterns.add(t.pattern)}),t.pattern)(r=e._zod).check??(r.check=(i)=>{if(t.pattern.lastIndex=0,t.pattern.test(i.value))return;i.issues.push({origin:"string",code:"invalid_format",format:t.format,input:i.value,...t.pattern?{pattern:t.pattern.toString()}:{},inst:e,continue:!t.abort})});else(n=e._zod).check??(n.check=()=>{})}),Rr=_("$ZodCheckRegex",(e,t)=>{bi.init(e,t),e._zod.check=(r)=>{if(t.pattern.lastIndex=0,t.pattern.test(r.value))return;r.issues.push({origin:"string",code:"invalid_format",format:"regex",input:r.value,pattern:t.pattern.toString(),inst:e,continue:!t.abort})}});var Ir=_("$ZodCheckOverwrite",(e,t)=>{le.init(e,t),e._zod.check=(r)=>{r.value=t.tx(r.value)}});var Nr={major:4,minor:4,patch:3};var j=_("$ZodType",(e,t)=>{var r;e??(e={}),e._zod.def=t,e._zod.bag=e._zod.bag||{},e._zod.version=Nr;let n=[...e._zod.def.checks??[]];if(e._zod.traits.has("$ZodCheck"))n.unshift(e);for(let i of n)for(let s of i._zod.onattach)s(e);if(n.length===0)(r=e._zod).deferred??(r.deferred=[]),e._zod.deferred?.push(()=>{e._zod.run=e._zod.parse});else{let i=(a,l,d)=>{let u=we(a),p;for(let g of l){if(g._zod.def.when){if(Er(a))continue;if(!g._zod.def.when(a))continue}else if(u)continue;let b=a.issues.length,v=g._zod.check(a);if(v instanceof Promise&&d?.async===!1)throw new U;if(p||v instanceof Promise)p=(p??Promise.resolve()).then(async()=>{if(await v,a.issues.length===b)return;if(!u)u=we(a,b)});else{if(a.issues.length===b)continue;if(!u)u=we(a,b)}}if(p)return p.then(()=>a);return a},s=(a,l,d)=>{if(we(a))return a.aborted=!0,a;let u=i(l,n,d);if(u instanceof Promise){if(d.async===!1)throw new U;return u.then((p)=>e._zod.parse(p,d))}return e._zod.parse(u,d)};e._zod.run=(a,l)=>{if(l.skipChecks)return e._zod.parse(a,l);if(l.direction==="backward"){let u=e._zod.parse({value:a.value,issues:[]},{...l,skipChecks:!0});if(u instanceof Promise)return u.then((p)=>s(p,a,l));return s(u,a,l)}let d=e._zod.parse(a,l);if(d instanceof Promise){if(l.async===!1)throw new U;return d.then((u)=>i(u,n,l))}return i(d,n,l)}}I(e,"~standard",()=>({validate:(i)=>{try{let s=J(e,i);return s.success?{value:s.data}:{issues:s.error?.issues}}catch(s){return ze(e,i).then((a)=>a.success?{value:a.data}:{issues:a.error?.issues})}},vendor:"zod",version:1}))}),Lr=_("$ZodString",(e,t)=>{j.init(e,t),e._zod.pattern=[...e?._zod.bag?.patterns??[]].pop()??Zr(e._zod.bag),e._zod.parse=(r,n)=>{if(t.coerce)try{r.value=String(r.value)}catch(i){}if(typeof r.value==="string")return r;return r.issues.push({expected:"string",code:"invalid_type",input:r.value,inst:e}),r}});var Fr=_("$ZodNumber",(e,t)=>{j.init(e,t),e._zod.pattern=e._zod.bag.pattern??Ar,e._zod.parse=(r,n)=>{if(t.coerce)try{r.value=Number(r.value)}catch(a){}let i=r.value;if(typeof i==="number"&&!Number.isNaN(i)&&Number.isFinite(i))return r;let s=typeof i==="number"?Number.isNaN(i)?"NaN":!Number.isFinite(i)?"Infinity":void 0:void 0;return r.issues.push({expected:"number",code:"invalid_type",input:i,inst:e,...s?{received:s}:{}}),r}});function Or(e,t,r){if(e.issues.length)t.issues.push(...Le(r,e.issues));t.value[r]=e.value}var Ur=_("$ZodArray",(e,t)=>{j.init(e,t),e._zod.parse=(r,n)=>{let i=r.value;if(!Array.isArray(i))return r.issues.push({expected:"array",code:"invalid_type",input:i,inst:e}),r;r.value=Array(i.length);let s=[];for(let a=0;a<i.length;a++){let l=i[a],d=t.element._zod.run({value:l,issues:[]},n);if(d instanceof Promise)s.push(d.then((u)=>Or(u,r,a)));else Or(d,r,a)}if(s.length)return Promise.all(s).then(()=>r);return r}});function je(e,t,r,n,i,s){let a=r in n;if(e.issues.length){if(i&&s&&!a)return;t.issues.push(...Le(r,e.issues))}if(!a&&!i){if(!e.issues.length)t.issues.push({code:"invalid_type",expected:"nonoptional",input:void 0,path:[r]});return}if(e.value===void 0){if(a)t.value[r]=void 0}else t.value[r]=e.value}function _i(e){let t=Object.keys(e.shape);for(let n of t)if(!e.shape?.[n]?._zod?.traits?.has("$ZodType"))throw Error(`Invalid element at key "${n}": expected a Zod schema`);let r=zr(e.shape);return{...e,keys:t,keySet:new Set(t),numKeys:t.length,optionalKeys:new Set(r)}}function $i(e,t,r,n,i,s){let a=[],l=i.keySet,d=i.catchall._zod,u=d.def.type,p=d.optin==="optional",g=d.optout==="optional";for(let b in t){if(b==="__proto__")continue;if(l.has(b))continue;if(u==="never"){a.push(b);continue}let v=d.run({value:t[b],issues:[]},n);if(v instanceof Promise)e.push(v.then((w)=>je(w,r,b,t,p,g)));else je(v,r,b,t,p,g)}if(a.length)r.issues.push({code:"unrecognized_keys",keys:a,input:t,inst:s});if(!e.length)return r;return Promise.all(e).then(()=>r)}var Br=_("$ZodObject",(e,t)=>{if(j.init(e,t),!Object.getOwnPropertyDescriptor(t,"shape")?.get){let l=t.shape;Object.defineProperty(t,"shape",{get:()=>{let d={...l};return Object.defineProperty(t,"shape",{value:d}),d}})}let n=_r(()=>_i(t));I(e._zod,"propValues",()=>{let l=t.shape,d={};for(let u in l){let p=l[u]._zod;if(p.values){d[u]??(d[u]=new Set);for(let g of p.values)d[u].add(g)}}return d});let i=kr,s=t.catchall,a;e._zod.parse=(l,d)=>{a??(a=n.value);let u=l.value;if(!i(u))return l.issues.push({expected:"object",code:"invalid_type",input:u,inst:e}),l;l.value={};let p=[],g=a.shape;for(let b of a.keys){let v=g[b],w=v._zod.optin==="optional",y=v._zod.optout==="optional",N=v._zod.run({value:u[b],issues:[]},d);if(N instanceof Promise)p.push(N.then((q)=>je(q,l,b,u,w,y)));else je(N,l,b,u,w,y)}if(!s)return p.length?Promise.all(p).then(()=>l):l;return $i(p,u,l,d,n.value,e)}});var jr=_("$ZodTransform",(e,t)=>{j.init(e,t),e._zod.optin="optional",e._zod.parse=(r,n)=>{if(n.direction==="backward")throw new lt(e.constructor.name);let i=t.transform(r.value,r);if(n.async)return(i instanceof Promise?i:Promise.resolve(i)).then((a)=>(r.value=a,r.fallback=!0,r));if(i instanceof Promise)throw new U;return r.value=i,r.fallback=!0,r}});function Dr(e,t){if(t===void 0&&(e.issues.length||e.fallback))return{issues:[],value:void 0};return e}var Vr=_("$ZodOptional",(e,t)=>{j.init(e,t),e._zod.optin="optional",e._zod.optout="optional",I(e._zod,"values",()=>t.innerType._zod.values?new Set([...t.innerType._zod.values,void 0]):void 0),I(e._zod,"pattern",()=>{let r=t.innerType._zod.pattern;return r?new RegExp(`^(${wr(r.source)})?$`):void 0}),e._zod.parse=(r,n)=>{if(t.innerType._zod.optin==="optional"){let i=r.value,s=t.innerType._zod.run(r,n);if(s instanceof Promise)return s.then((a)=>Dr(a,i));return Dr(s,i)}if(r.value===void 0)return r;return t.innerType._zod.run(r,n)}});var Hr=_("$ZodPipe",(e,t)=>{j.init(e,t),I(e._zod,"values",()=>t.in._zod.values),I(e._zod,"optin",()=>t.in._zod.optin),I(e._zod,"optout",()=>t.out._zod.optout),I(e._zod,"propValues",()=>t.in._zod.propValues),e._zod.parse=(r,n)=>{if(n.direction==="backward"){let s=t.out._zod.run(r,n);if(s instanceof Promise)return s.then((a)=>Be(a,t.in,n));return Be(s,t.in,n)}let i=t.in._zod.run(r,n);if(i instanceof Promise)return i.then((s)=>Be(s,t.out,n));return Be(i,t.out,n)}});function Be(e,t,r){if(e.issues.length)return e.aborted=!0,e;return t._zod.run({value:e.value,issues:e.issues,fallback:e.fallback},r)}function qr(e,t){return new e({type:"string",...B(t)})}function Wr(e,t){return new e({type:"number",checks:[],...B(t)})}function Ee(e,t){return new Tr({check:"min_length",...B(t),minimum:e})}function Ve(e,t){return new Rr({check:"string_format",format:"regex",...B(t),pattern:e})}function Kr(e){return new Ir({check:"overwrite",tx:e})}function ht(){return Kr((e)=>e.trim())}var Y=_("ZodMiniType",(e,t)=>{if(!e._zod)throw Error("Uninitialized schema in ZodMiniType.");j.init(e,t),e.def=t,e.type=t.type,e.parse=(r,n)=>Fe(e,r,n,{callee:e.parse}),e.safeParse=(r,n)=>J(e,r,n),e.parseAsync=async(r,n)=>Ue(e,r,n,{callee:e.parseAsync}),e.safeParseAsync=async(r,n)=>ze(e,r,n),e.check=(...r)=>e.clone({...t,checks:[...t.checks??[],...r.map((n)=>typeof n==="function"?{_zod:{check:n,def:{check:"custom"},onattach:[]}}:n)]},{parent:!0}),e.with=e.check,e.clone=(r,n)=>pt(e,r,n),e.brand=()=>e,e.register=(r,n)=>(r.add(e,n),e),e.apply=(r)=>r(e)}),zi=_("ZodMiniString",(e,t)=>{Lr.init(e,t),Y.init(e,t)});function ue(e){return qr(zi,e)}var Ei=_("ZodMiniNumber",(e,t)=>{Fr.init(e,t),Y.init(e,t)});function Gr(e){return Wr(Ei,e)}var Pi=_("ZodMiniArray",(e,t)=>{Ur.init(e,t),Y.init(e,t)});function mt(e,t){return new Pi({type:"array",element:e,...B(t)})}var Si=_("ZodMiniObject",(e,t)=>{Br.init(e,t),Y.init(e,t),I(e,"shape",()=>t.shape)});function ft(e,t){let r={type:"object",shape:e??{},...B(t)};return new Si(r)}var Ci=_("ZodMiniTransform",(e,t)=>{jr.init(e,t),Y.init(e,t)});function Xr(e){return new Ci({type:"transform",transform:e})}var Zi=_("ZodMiniOptional",(e,t)=>{Vr.init(e,t),Y.init(e,t)});function gt(e){return new Zi({type:"optional",innerType:e})}var Ai=_("ZodMiniPipe",(e,t)=>{Hr.init(e,t),Y.init(e,t)});function Jr(e,t){return new Ai({type:"pipe",in:e,out:t})}function Yr(e,t){let r=new le({check:"custom",...B(t)});return r._zod.check=e,r}var Qr="invdriver.gridprofile/v1",Ri=ue().check(Ve(/^[A-Z]{2}$/,"must match ^[A-Z]{2}$")),Ii=ue().check(Ve(/^[0-9A-Fa-f]{12}$/,"must be 12 hex characters")),Ni=Jr(Xr((e)=>{if(e&&typeof e==="object"){let t=e,r="aps_code"in t||"value"in t,n="apply"in t||"native"in t;if(r)return{aps_code:t.aps_code,value:t.value,unit:t.unit};if(n){let i=t.apply??{},s=t.native??{};return{aps_code:i.aps_code,value:s.value,unit:s.unit}}}return e}),ft({aps_code:Ri,value:Gr(),unit:gt(ue())})),Oi=ft({schema:gt(ue()),id:ue().check(ht(),Ee(1,"must be a non-empty string")),uids:mt(Ii).check(Ee(1,"must contain at least one inverter UID")),points:mt(Ni).check(Ee(1,"must contain at least one parameter override"))}),Di=Oi.check(Yr((e)=>{let t=e.value,r=new Map;for(let i=0;i<t.points.length;i++){let s=t.points[i].aps_code,a=r.get(s);if(a!==void 0)e.issues.push({code:"custom",path:["points",i,"aps_code"],message:`duplicate aps_code "${s}" (also at points[${a}])`,input:t});else r.set(s,i)}let n=new Map;for(let i=0;i<t.uids.length;i++){let s=t.uids[i].toLowerCase(),a=n.get(s);if(a!==void 0)e.issues.push({code:"custom",path:["uids",i],message:`duplicate uid "${t.uids[i]}" (also at uids[${a}])`,input:t});else n.set(s,i)}}));function Li(e){let t="";for(let r of e)if(typeof r==="number")t+=`[${r}]`;else t+=t?`.${String(r)}`:String(r);return t||"(root)"}function en(e){let t=J(Di,e);if(!t.success)return{ok:!1,errors:t.error.issues.map((a)=>`${Li(a.path)}: ${a.message}`)};let r=[];if(t.data.schema!==void 0&&t.data.schema!==Qr)r.push(`schema tag "${t.data.schema}" does not match expected "${Qr}"`);let n=t.data.points.map((s)=>{let a={aps_code:s.aps_code,value:s.value};if(s.unit!==void 0&&s.unit!=="")a.unit=s.unit;return a});return{ok:!0,profile:{id:t.data.id.trim(),uids:t.data.uids,points:n},warnings:r}}class tn extends h{static properties={profiles:{attribute:!1},activeBase:{attribute:!1},reconcilerReady:{attribute:!1},busy:{attribute:!1},selected:{state:!0}};constructor(){super();this.onChange=(e)=>{this.selected=e.target.value};this.apply=()=>{let e=this.effectiveSelected();if(!e||e===this.activeBase)return;this.dispatchEvent(new CustomEvent("apply",{detail:e,bubbles:!0,composed:!0}))};this.profiles=[],this.activeBase="",this.reconcilerReady=!0,this.busy=!1,this.selected=""}static styles=m`
     :host { display: block; }
     .grid { display: grid; gap: 16px; max-width: 460px; }
     .active { font-size: 14px; color: var(--text); }
@@ -1330,29 +1601,29 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     button.apply:hover:not(:disabled) { filter: brightness(1.08); }
     button.apply:disabled { opacity: 0.45; cursor: not-allowed; }
     .hint { font-size: 12px; color: var(--muted); }
-  `;onChange=(Q)=>{this.selected=Q.target.value};apply=()=>{let Q=this.effectiveSelected();if(!Q||Q===this.activeBase)return;this.dispatchEvent(new CustomEvent("apply",{detail:Q,bubbles:!0,composed:!0}))};effectiveSelected(){return this.selected||this.activeBase}labelFor(Q){let Y=[`${Q.vnom_v} V`];if(Q.source_ref)Y.push(Q.source_ref);return Y.push(`${Q.point_count} pts`),`${Q.id} — ${Y.join(" · ")}`}render(){let Q=this.effectiveSelected(),Y=this.profiles.find((X)=>X.id===this.activeBase),G=!this.busy&&this.reconcilerReady&&Q!==""&&Q!==this.activeBase;return q`
+  `;effectiveSelected(){return this.selected||this.activeBase}labelFor(e){let t=[`${e.vnom_v} V`];if(e.source_ref)t.push(e.source_ref);return t.push(`${e.point_count} pts`),`${e.id} — ${t.join(" · ")}`}render(){let e=this.effectiveSelected(),t=this.profiles.find((n)=>n.id===this.activeBase),r=!this.busy&&this.reconcilerReady&&e!==""&&e!==this.activeBase;return o`
       <div class="grid">
         <div class="active">
           <span class="muted">Active profile:</span>
-          ${this.activeBase?q` <strong>${this.activeBase}</strong>${Y?q` <span class="muted">(${Y.vnom_v} V · ${Y.point_count} pts)</span>`:z}`:q` <span class="none">none selected</span>`}
+          ${this.activeBase?o` <strong>${this.activeBase}</strong>${t?o` <span class="muted">(${t.vnom_v} V · ${t.point_count} pts)</span>`:c}`:o` <span class="none">none selected</span>`}
         </div>
 
         <label>
           Base profile
-          <select id="profile" .value=${Q} @change=${this.onChange} ?disabled=${this.busy}>
-            ${this.activeBase?z:q`<option value="" disabled selected>Select a profile…</option>`}
-            ${this.profiles.map((X)=>q`<option value=${X.id} ?selected=${X.id===Q}>${this.labelFor(X)}</option>`)}
+          <select id="profile" .value=${e} @change=${this.onChange} ?disabled=${this.busy}>
+            ${this.activeBase?c:o`<option value="" disabled selected>Select a profile…</option>`}
+            ${this.profiles.map((n)=>o`<option value=${n.id} ?selected=${n.id===e}>${this.labelFor(n)}</option>`)}
           </select>
         </label>
 
         <div class="actions">
-          <button class="apply" @click=${this.apply} ?disabled=${!G}>
+          <button class="apply" @click=${this.apply} ?disabled=${!r}>
             ${this.busy?"Applying…":"Apply"}
           </button>
-          ${!this.reconcilerReady?q`<span class="hint">reconciler not ready</span>`:Q&&Q!==this.activeBase?q`<span class="hint">applies to all inverters</span>`:z}
+          ${!this.reconcilerReady?o`<span class="hint">reconciler not ready</span>`:e&&e!==this.activeBase?o`<span class="hint">applies to all inverters</span>`:c}
         </div>
       </div>
-    `}}customElements.define("grid-profile-form",a9);var e9={AC:{label:"Undervoltage trip — stage 2",desc:"Disconnect when AC voltage drops to this lower-stage level."},AQ:{label:"Undervoltage trip — deep",desc:"Disconnect quickly when voltage falls this far below nominal."},AH:{label:"Undervoltage trip — fast",desc:"Fast disconnect on a severe undervoltage."},AD:{label:"Overvoltage trip — slow",desc:"Disconnect when AC voltage rises above this (slower stage)."},AY:{label:"Overvoltage trip — slow (stage 2)",desc:"Second slower overvoltage disconnect threshold."},AB:{label:"10-minute mean overvoltage",desc:"Trips if the 10-minute average voltage exceeds this (EN 50549 sustained-overvoltage limit)."},AI:{label:"Overvoltage trip — fast",desc:"Fast disconnect on a severe overvoltage."},AE:{label:"Underfrequency trip — slow",desc:"Disconnect when grid frequency falls below this (slower stage)."},AJ:{label:"Underfrequency trip — fast",desc:"Fast disconnect on a severe underfrequency."},AF:{label:"Overfrequency trip — slow",desc:"Disconnect when grid frequency rises above this (slower stage)."},AK:{label:"Overfrequency trip — fast",desc:"Fast disconnect on a severe overfrequency."},BB:{label:"Undervoltage 1 — clearance time",desc:"How long the undervoltage condition must persist before tripping."},BD:{label:"Undervoltage 2 — clearance time",desc:"Clearance delay for the second undervoltage stage."},BC:{label:"Overvoltage 1 — clearance time",desc:"How long the overvoltage condition must persist before tripping."},BE:{label:"Overvoltage 2 — clearance time",desc:"Clearance delay for the second overvoltage stage."},BH:{label:"Underfrequency 1 — clearance time",desc:"Clearance delay for the first underfrequency stage."},BJ:{label:"Underfrequency 2 — clearance time",desc:"Clearance delay for the second underfrequency stage."},BI:{label:"Overfrequency 1 — clearance time",desc:"Clearance delay for the first overfrequency stage."},BK:{label:"Overfrequency 2 — clearance time",desc:"Clearance delay for the second overfrequency stage."},BN:{label:"Enter-service voltage — lower",desc:"Voltage must be above this before the inverter reconnects."},BO:{label:"Enter-service voltage — upper",desc:"Voltage must be below this before the inverter reconnects."},BP:{label:"Enter-service frequency — lower",desc:"Frequency must be above this before the inverter reconnects."},BQ:{label:"Enter-service frequency — upper",desc:"Frequency must be below this before the inverter reconnects."},AG:{label:"Grid-recovery delay",desc:"Wait time after the grid is healthy before reconnecting."},AS:{label:"Power ramp time",desc:"Time taken to ramp output back up after reconnecting."},CV:{label:"Curtailment enable (droop)",desc:"Enables the over-frequency droop power reduction (0 = off, 1 = on)."},CA:{label:"Curtailment start (droop deadband)",desc:"Over-frequency droop: power reduction begins at this frequency (deadband end)."},DD:{label:"Curtailment slope (droop)",desc:"Over-frequency droop gradient: % of rated power reduced per Hz above the start."},CG:{label:"Curtailment response time (droop)",desc:"Filter/response time of the droop control loop."},DH:{label:"Under-freq curve — low",desc:"Legacy frequency-Watt curve: lower frequency point of the under-frequency response."},DI:{label:"Under-freq curve — high",desc:"Legacy frequency-Watt curve: upper frequency point of the under-frequency response."},CB:{label:"Over-freq curve — start",desc:"Legacy frequency-Watt curve: over-frequency power reduction begins at this frequency."},CC:{label:"Over-freq curve — end",desc:"Legacy frequency-Watt curve: over-frequency reduction reaches its limit at this frequency."}},QQ={DERFreqDroop:{label:"Frequency-Watt droop",tip:"Linearly reduces active power as frequency rises above a deadband — over-frequency curtailment (SunSpec DERFreqDroop, model 711)."},CrvSet:{label:"Frequency-Watt curve",tip:"Legacy point-based power-versus-frequency response curve (model 134)."},MustTrip:{label:"Trip thresholds",tip:"Voltage and frequency limits that disconnect the inverter from the grid when crossed (protection trips)."},DEREnterService:{label:"Enter service",tip:"The voltage/frequency window and timing the inverter must satisfy before (re)connecting after a trip."}},L3=["DERFreqDroop","CrvSet","MustTrip","DEREnterService"],YQ=new Set(["MustTrip","DEREnterService"]);function v8(Q,Y){if(!Q)return Y;return Q.replace(/_/g," ").replace(/\b\w/g,(G)=>G.toUpperCase())}function GQ(Q,Y){return e9[Q]?.label??v8(Y??"",Q)}function XQ(Q){return e9[Q]?.desc??""}function F3(Q,Y){let G=[];for(let X of Q){let K=Y(X.left),B=Y(X.right);if(K!==void 0&&B!==void 0&&!(K<B))G.push(X.message)}return G}class KQ extends ${static properties={deadband:{type:Number},slope:{type:Number},trip:{type:Number},nominal:{type:Number}};constructor(){super();this.nominal=50}static styles=L`
+    `}}customElements.define("grid-profile-form",tn);var rn={AC:{label:"Undervoltage trip — stage 2",desc:"Disconnect when AC voltage drops to this lower-stage level."},AQ:{label:"Undervoltage trip — deep",desc:"Disconnect quickly when voltage falls this far below nominal."},AH:{label:"Undervoltage trip — fast",desc:"Fast disconnect on a severe undervoltage."},AD:{label:"Overvoltage trip — slow",desc:"Disconnect when AC voltage rises above this (slower stage)."},AY:{label:"Overvoltage trip — slow (stage 2)",desc:"Second slower overvoltage disconnect threshold."},AB:{label:"10-minute mean overvoltage",desc:"Trips if the 10-minute average voltage exceeds this (EN 50549 sustained-overvoltage limit)."},AI:{label:"Overvoltage trip — fast",desc:"Fast disconnect on a severe overvoltage."},AE:{label:"Underfrequency trip — slow",desc:"Disconnect when grid frequency falls below this (slower stage)."},AJ:{label:"Underfrequency trip — fast",desc:"Fast disconnect on a severe underfrequency."},AF:{label:"Overfrequency trip — slow",desc:"Disconnect when grid frequency rises above this (slower stage)."},AK:{label:"Overfrequency trip — fast",desc:"Fast disconnect on a severe overfrequency."},BB:{label:"Undervoltage 1 — clearance time",desc:"How long the undervoltage condition must persist before tripping."},BD:{label:"Undervoltage 2 — clearance time",desc:"Clearance delay for the second undervoltage stage."},BC:{label:"Overvoltage 1 — clearance time",desc:"How long the overvoltage condition must persist before tripping."},BE:{label:"Overvoltage 2 — clearance time",desc:"Clearance delay for the second overvoltage stage."},BH:{label:"Underfrequency 1 — clearance time",desc:"Clearance delay for the first underfrequency stage."},BJ:{label:"Underfrequency 2 — clearance time",desc:"Clearance delay for the second underfrequency stage."},BI:{label:"Overfrequency 1 — clearance time",desc:"Clearance delay for the first overfrequency stage."},BK:{label:"Overfrequency 2 — clearance time",desc:"Clearance delay for the second overfrequency stage."},BN:{label:"Enter-service voltage — lower",desc:"Voltage must be above this before the inverter reconnects."},BO:{label:"Enter-service voltage — upper",desc:"Voltage must be below this before the inverter reconnects."},BP:{label:"Enter-service frequency — lower",desc:"Frequency must be above this before the inverter reconnects."},BQ:{label:"Enter-service frequency — upper",desc:"Frequency must be below this before the inverter reconnects."},AG:{label:"Grid-recovery delay",desc:"Wait time after the grid is healthy before reconnecting."},AS:{label:"Power ramp time",desc:"Time taken to ramp output back up after reconnecting."},CV:{label:"Curtailment enable (droop)",desc:"Enables the over-frequency droop power reduction (0 = off, 1 = on)."},CA:{label:"Curtailment start (droop deadband)",desc:"Over-frequency droop: power reduction begins at this frequency (deadband end)."},DD:{label:"Curtailment slope (droop)",desc:"Over-frequency droop gradient: % of rated power reduced per Hz above the start."},CG:{label:"Curtailment response time (droop)",desc:"Filter/response time of the droop control loop."},DH:{label:"Under-freq curve — low",desc:"Legacy frequency-Watt curve: lower frequency point of the under-frequency response."},DI:{label:"Under-freq curve — high",desc:"Legacy frequency-Watt curve: upper frequency point of the under-frequency response."},CB:{label:"Over-freq curve — start",desc:"Legacy frequency-Watt curve: over-frequency power reduction begins at this frequency."},CC:{label:"Over-freq curve — end",desc:"Legacy frequency-Watt curve: over-frequency reduction reaches its limit at this frequency."}},nn={DERFreqDroop:{label:"Frequency-Watt droop",tip:"Linearly reduces active power as frequency rises above a deadband — over-frequency curtailment (SunSpec DERFreqDroop, model 711)."},CrvSet:{label:"Frequency-Watt curve",tip:"Legacy point-based power-versus-frequency response curve (model 134)."},MustTrip:{label:"Trip thresholds",tip:"Voltage and frequency limits that disconnect the inverter from the grid when crossed (protection trips)."},DEREnterService:{label:"Enter service",tip:"The voltage/frequency window and timing the inverter must satisfy before (re)connecting after a trip."}},vt=["DERFreqDroop","CrvSet","MustTrip","DEREnterService"],on=new Set(["MustTrip","DEREnterService"]);function Fi(e,t){if(!e)return t;return e.replace(/_/g," ").replace(/\b\w/g,(r)=>r.toUpperCase())}function sn(e,t){return rn[e]?.label??Fi(t??"",e)}function an(e){return rn[e]?.desc??""}function bt(e,t){let r=[];for(let n of e){let i=t(n.left),s=t(n.right);if(i!==void 0&&s!==void 0&&!(i<s))r.push(n.message)}return r}class cn extends h{static properties={deadband:{type:Number},slope:{type:Number},trip:{type:Number},nominal:{type:Number}};constructor(){super();this.nominal=50}static styles=m`
     :host { display: block; }
     svg { width: 100%; height: auto; }
     .frame { stroke: var(--border); fill: none; }
@@ -1363,23 +1634,23 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     text { fill: var(--muted); font-size: 9px; }
     .lbl { fill: var(--text); }
     .empty { color: var(--muted); font-size: 12px; padding: 8px 0; }
-  `;render(){let Q=this.deadband,Y=this.slope,G=this.trip,X=this.nominal;if(Q===void 0||Y===void 0||Y<=0)return q`<div class="empty">Set the curtailment start frequency and slope to preview the curve.</div>`;let K=Q+100/Y,B=X-0.3,J=Math.max(G??0,K,Q+1.5,X+1.5)+0.2,H=480,U=170,W=36,j=12,D=10,I=24,F=(E)=>W+(E-B)/(J-B)*(H-W-j),P=(E)=>D+(100-E)/100*(U-D-I),N=Math.min(K,J),g=Math.max(0,100-Y*(N-Q)),p=[[B,100],[Q,100],[N,g],...K<J?[[J,0]]:[]].map(([E,VQ])=>`${F(E).toFixed(1)},${P(VQ).toFixed(1)}`).join(" "),o=[];for(let E=Math.ceil(B*2)/2;E<=J;E+=0.5)o.push(E);return q`
-      <svg viewBox="0 0 ${H} ${U}" role="img" aria-label="Frequency-Watt curtailment curve">
-        ${[0,50,100].map((E)=>S`<line class="grid" x1=${W} y1=${P(E)} x2=${H-j} y2=${P(E)} />
-            <text x=${W-4} y=${P(E)+3} text-anchor="end">${E}%</text>`)}
-        ${o.map((E)=>S`<text x=${F(E)} y=${U-I+12} text-anchor="middle">${E.toFixed(1)}</text>`)}
-        <line class="frame" x1=${W} y1=${D} x2=${W} y2=${U-I} />
-        <line class="frame" x1=${W} y1=${U-I} x2=${H-j} y2=${U-I} />
-        <line class="dead" x1=${F(Q)} y1=${D} x2=${F(Q)} y2=${U-I} />
-        <text class="lbl" x=${F(Q)} y=${D+8} text-anchor="middle">start ${Z(Q)} Hz</text>
-        ${K<=J?S`<line class="dead" x1=${F(K)} y1=${D} x2=${F(K)} y2=${U-I} />
-              <text class="lbl" x=${F(K)} y=${D+8} text-anchor="middle">0% at ${Z(K)} Hz</text>`:z}
-        ${G!==void 0&&G>=B&&G<=J?S`<line class="trip" x1=${F(G)} y1=${D} x2=${F(G)} y2=${U-I} />
-              <text x=${F(G)} y=${U-I-4} text-anchor="middle" fill="var(--err)">trip ${Z(G)} Hz</text>`:z}
-        <polyline class="curve" points=${p} />
-        <text x=${H/2} y=${U-2} text-anchor="middle">Power vs frequency · slope ${Z(Y)} %Pref/Hz</text>
+  `;render(){let e=this.deadband,t=this.slope,r=this.trip,n=this.nominal;if(e===void 0||t===void 0||t<=0)return o`<div class="empty">Set the curtailment start frequency and slope to preview the curve.</div>`;let i=e+100/t,s=n-0.3,a=Math.max(r??0,i,e+1.5,n+1.5)+0.2,l=480,d=170,u=36,p=12,g=10,b=24,v=(k)=>u+(k-s)/(a-s)*(l-u-p),w=(k)=>g+(100-k)/100*(d-g-b),y=Math.min(i,a),N=Math.max(0,100-t*(y-e)),q=[[s,100],[e,100],[y,N],...i<a?[[a,0]]:[]].map(([k,wn])=>`${v(k).toFixed(1)},${w(wn).toFixed(1)}`).join(" "),V=[];for(let k=Math.ceil(s*2)/2;k<=a;k+=0.5)V.push(k);return o`
+      <svg viewBox="0 0 ${l} ${d}" role="img" aria-label="Frequency-Watt curtailment curve">
+        ${[0,50,100].map((k)=>A`<line class="grid" x1=${u} y1=${w(k)} x2=${l-p} y2=${w(k)} />
+            <text x=${u-4} y=${w(k)+3} text-anchor="end">${k}%</text>`)}
+        ${V.map((k)=>A`<text x=${v(k)} y=${d-b+12} text-anchor="middle">${k.toFixed(1)}</text>`)}
+        <line class="frame" x1=${u} y1=${g} x2=${u} y2=${d-b} />
+        <line class="frame" x1=${u} y1=${d-b} x2=${l-p} y2=${d-b} />
+        <line class="dead" x1=${v(e)} y1=${g} x2=${v(e)} y2=${d-b} />
+        <text class="lbl" x=${v(e)} y=${g+8} text-anchor="middle">start ${E(e)} Hz</text>
+        ${i<=a?A`<line class="dead" x1=${v(i)} y1=${g} x2=${v(i)} y2=${d-b} />
+              <text class="lbl" x=${v(i)} y=${g+8} text-anchor="middle">0% at ${E(i)} Hz</text>`:c}
+        ${r!==void 0&&r>=s&&r<=a?A`<line class="trip" x1=${v(r)} y1=${g} x2=${v(r)} y2=${d-b} />
+              <text x=${v(r)} y=${d-b-4} text-anchor="middle" fill="var(--err)">trip ${E(r)} Hz</text>`:c}
+        <polyline class="curve" points=${q} />
+        <text x=${l/2} y=${d-2} text-anchor="middle">Power vs frequency · slope ${E(t)} %Pref/Hz</text>
       </svg>
-    `}}customElements.define("freq-watt-chart",KQ);class qQ extends ${static properties={unit:{type:String},nominal:{type:Number},markers:{attribute:!1}};constructor(){super();this.unit="",this.markers=[]}static styles=L`
+    `}}customElements.define("freq-watt-chart",cn);class ln extends h{static properties={unit:{type:String},nominal:{type:Number},markers:{attribute:!1}};constructor(){super();this.unit="",this.markers=[]}static styles=m`
     :host { display: block; }
     svg { width: 100%; height: auto; }
     .axis { stroke: var(--border); }
@@ -1390,16 +1661,16 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     .nom { stroke: var(--ok); }
     text { font-size: 9px; fill: var(--muted); }
     .empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
-  `;render(){let Q=(this.markers??[]).filter((N)=>Number.isFinite(N.value));if(!Q.length)return q`<div class="empty">No thresholds set.</div>`;let Y=Q.map((N)=>N.value).concat(this.nominal!==void 0?[this.nominal]:[]),G=Math.min(...Y),X=Math.max(...Y),K=(X-G)*0.14||1;G-=K,X+=K;let B=480,J=70,H=10,U=10,W=34,j=(N)=>H+(N-G)/(X-G)*(B-H-U),D=Q.filter((N)=>N.kind==="under").map((N)=>N.value),I=Q.filter((N)=>N.kind==="over").map((N)=>N.value),F=D.length?Math.max(...D):G,P=I.length?Math.min(...I):X;return q`
-      <svg viewBox="0 0 ${B} ${J}" role="img" aria-label="Trip thresholds">
-        ${P>F?S`<rect class="band" x=${j(F)} y=${W-8} width=${j(P)-j(F)} height=16 />`:z}
-        <line class="axis" x1=${H} y1=${W} x2=${B-U} y2=${W} />
-        ${this.nominal!==void 0?S`<line class="nom" x1=${j(this.nominal)} y1=${W-9} x2=${j(this.nominal)} y2=${W+9} />
-              <text x=${j(this.nominal)} y=${W+20} text-anchor="middle" fill="var(--ok)">${Z(this.nominal)} ${this.unit}</text>`:z}
-        ${Q.map((N,g)=>{let p=N.kind,E=g%2===0?W-12:W+22;return S`<line class=${p} x1=${j(N.value)} y1=${W-7} x2=${j(N.value)} y2=${W+7} />
-            <text x=${j(N.value)} y=${E} text-anchor="middle">${N.label} ${Z(N.value)}</text>`})}
+  `;render(){let e=(this.markers??[]).filter((y)=>Number.isFinite(y.value));if(!e.length)return o`<div class="empty">No thresholds set.</div>`;let t=e.map((y)=>y.value).concat(this.nominal!==void 0?[this.nominal]:[]),r=Math.min(...t),n=Math.max(...t),i=(n-r)*0.14||1;r-=i,n+=i;let s=480,a=70,l=10,d=10,u=34,p=(y)=>l+(y-r)/(n-r)*(s-l-d),g=e.filter((y)=>y.kind==="under").map((y)=>y.value),b=e.filter((y)=>y.kind==="over").map((y)=>y.value),v=g.length?Math.max(...g):r,w=b.length?Math.min(...b):n;return o`
+      <svg viewBox="0 0 ${s} ${a}" role="img" aria-label="Trip thresholds">
+        ${w>v?A`<rect class="band" x=${p(v)} y=${u-8} width=${p(w)-p(v)} height=16 />`:c}
+        <line class="axis" x1=${l} y1=${u} x2=${s-d} y2=${u} />
+        ${this.nominal!==void 0?A`<line class="nom" x1=${p(this.nominal)} y1=${u-9} x2=${p(this.nominal)} y2=${u+9} />
+              <text x=${p(this.nominal)} y=${u+20} text-anchor="middle" fill="var(--ok)">${E(this.nominal)} ${this.unit}</text>`:c}
+        ${e.map((y,N)=>{let q=y.kind,k=N%2===0?u-12:u+22;return A`<line class=${q} x1=${p(y.value)} y1=${u-7} x2=${p(y.value)} y2=${u+7} />
+            <text x=${p(y.value)} y=${k} text-anchor="middle">${y.label} ${E(y.value)}</text>`})}
       </svg>
-    `}}customElements.define("trip-line",qQ);class BQ extends ${static properties={params:{attribute:!1},inverters:{attribute:!1},defaults:{attribute:!1},rules:{attribute:!1},profile:{attribute:!1},names:{attribute:!1},busy:{attribute:!1},editing:{attribute:!1},name:{state:!0},selectedUids:{state:!0},values:{state:!0},localError:{state:!0}};constructor(){super();this.params=[],this.inverters=[],this.defaults={},this.rules=[],this.profile=null,this.names={},this.busy=!1,this.editing=!1,this.name="",this.selectedUids=[],this.values={},this.localError=""}static styles=L`
+    `}}customElements.define("trip-line",ln);class un extends h{static properties={params:{attribute:!1},inverters:{attribute:!1},defaults:{attribute:!1},rules:{attribute:!1},profile:{attribute:!1},names:{attribute:!1},busy:{attribute:!1},editing:{attribute:!1},name:{state:!0},selectedUids:{state:!0},values:{state:!0},localError:{state:!0}};constructor(){super();this.save=()=>{let e=this.effectiveWritable(),t=this.params.filter((n)=>e.has(n.aps_code)&&this.isOverride(n.aps_code)).map((n)=>({aps_code:n.aps_code,value:Number(this.values[n.aps_code])}));if(!this.name.trim())return void(this.localError="Profile name is required.");if(!this.selectedUids.length)return void(this.localError="Select at least one target inverter.");if(!t.length)return void(this.localError="Change at least one parameter from its default.");if(bt(this.rules,(n)=>this.effectiveValue(n)).length)return void(this.localError="Resolve the conflicts before saving.");this.localError="";let r={id:this.name.trim(),uids:this.selectedUids,points:t};this.dispatchEvent(new CustomEvent("save",{detail:r,bubbles:!0,composed:!0}))};this.cancel=()=>this.dispatchEvent(new CustomEvent("cancel",{bubbles:!0,composed:!0}));this.params=[],this.inverters=[],this.defaults={},this.rules=[],this.profile=null,this.names={},this.busy=!1,this.editing=!1,this.name="",this.selectedUids=[],this.values={},this.localError=""}static styles=m`
     :host { display: block; }
     .grid { display: grid; gap: 18px; }
     label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
@@ -1463,90 +1734,90 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .err { color: var(--err); font-size: 13px; }
     .hint { color: var(--muted); font-size: 12px; }
-  `;willUpdate(Q){if(Q.has("profile")){let Y=this.profile;this.name=Y?.id??"",this.selectedUids=[...Y?.uids??[]];let G={};for(let X of Y?.points??[])G[X.aps_code]=String(X.value);this.values=G,this.localError=""}}effectiveWritable(){if(!this.selectedUids.length)return new Set;let Q=this.selectedUids.map((G)=>new Set(this.inverters.find((X)=>X.uid===G)?.writable_codes??[])),Y=Q[0];for(let G of Q.slice(1))Y=new Set([...Y].filter((X)=>G.has(X)));return Y}targetDefault(Q){let Y=this.defaults[Q];if(Y)return{value:Y.value,source:"base"};if(!this.selectedUids.length)return;let G;for(let X of this.selectedUids){let K=this.inverters.find((B)=>B.uid===X)?.current?.[Q];if(K===void 0)return;if(G===void 0)G=K;else if(Math.abs(K-G)>0.000001)return}return G===void 0?void 0:{value:G,source:"inverter"}}effectiveValue(Q){let Y=(this.values[Q]??"").trim();if(Y!==""&&!Number.isNaN(Number(Y)))return Number(Y);return this.targetDefault(Q)?.value}isOverride(Q){let Y=(this.values[Q]??"").trim();if(Y===""||Number.isNaN(Number(Y)))return!1;let G=this.targetDefault(Q);return!G||Number(Y)!==G.value}prefill(Q){if((this.values[Q]??"").trim()!=="")return;let Y=this.targetDefault(Q);if(Y)this.setValue(Q,Z(Y.value))}outOfRange(Q){let Y=(this.values[Q]??"").trim();if(Y===""||Number.isNaN(Number(Y)))return!1;let G=this.defaults[Q];if(!G)return!1;let X=Number(Y);return G.min!==void 0&&X<G.min||G.max!==void 0&&X>G.max}label(Q){return this.names[Q.uid]||Q.model||Q.uid}toggleTarget(Q,Y){this.selectedUids=Y?[...this.selectedUids,Q]:this.selectedUids.filter((G)=>G!==Q)}setValue(Q,Y){this.values={...this.values,[Q]:Y}}groups(){let Q={};for(let G of this.params)(Q[G.group]??=[]).push(G);return[...L3,...Object.keys(Q).filter((G)=>!L3.includes(G))].filter((G)=>Q[G]?.length).map((G)=>[G,Q[G]])}save=()=>{let Q=this.effectiveWritable(),Y=this.params.filter((X)=>Q.has(X.aps_code)&&this.isOverride(X.aps_code)).map((X)=>({aps_code:X.aps_code,value:Number(this.values[X.aps_code])}));if(!this.name.trim())return void(this.localError="Profile name is required.");if(!this.selectedUids.length)return void(this.localError="Select at least one target inverter.");if(!Y.length)return void(this.localError="Change at least one parameter from its default.");if(F3(this.rules,(X)=>this.effectiveValue(X)).length)return void(this.localError="Resolve the conflicts before saving.");this.localError="";let G={id:this.name.trim(),uids:this.selectedUids,points:Y};this.dispatchEvent(new CustomEvent("save",{detail:G,bubbles:!0,composed:!0}))};cancel=()=>this.dispatchEvent(new CustomEvent("cancel",{bubbles:!0,composed:!0}));markers(Q,Y){let G=[];for(let X of this.params){if(X.group!==Q||X.unit!==Y)continue;if(X.polarity!=="under"&&X.polarity!=="over")continue;let K=this.effectiveValue(X.aps_code);if(K!==void 0)G.push({value:K,label:X.aps_code,kind:X.polarity})}return G}vizFor(Q){if(Q==="DERFreqDroop")return q`<freq-watt-chart
+  `;willUpdate(e){if(e.has("profile")){let t=this.profile;this.name=t?.id??"",this.selectedUids=[...t?.uids??[]];let r={};for(let n of t?.points??[])r[n.aps_code]=String(n.value);this.values=r,this.localError=""}}effectiveWritable(){if(!this.selectedUids.length)return new Set;let e=this.selectedUids.map((r)=>new Set(this.inverters.find((n)=>n.uid===r)?.writable_codes??[])),t=e[0];for(let r of e.slice(1))t=new Set([...t].filter((n)=>r.has(n)));return t}targetDefault(e){let t=this.defaults[e];if(t)return{value:t.value,source:"base"};if(!this.selectedUids.length)return;let r;for(let n of this.selectedUids){let i=this.inverters.find((s)=>s.uid===n)?.current?.[e];if(i===void 0)return;if(r===void 0)r=i;else if(Math.abs(i-r)>0.000001)return}return r===void 0?void 0:{value:r,source:"inverter"}}effectiveValue(e){let t=(this.values[e]??"").trim();if(t!==""&&!Number.isNaN(Number(t)))return Number(t);return this.targetDefault(e)?.value}isOverride(e){let t=(this.values[e]??"").trim();if(t===""||Number.isNaN(Number(t)))return!1;let r=this.targetDefault(e);return!r||Number(t)!==r.value}prefill(e){if((this.values[e]??"").trim()!=="")return;let t=this.targetDefault(e);if(t)this.setValue(e,E(t.value))}outOfRange(e){let t=(this.values[e]??"").trim();if(t===""||Number.isNaN(Number(t)))return!1;let r=this.defaults[e];if(!r)return!1;let n=Number(t);return r.min!==void 0&&n<r.min||r.max!==void 0&&n>r.max}label(e){return this.names[e.uid]||e.model||e.uid}toggleTarget(e,t){this.selectedUids=t?[...this.selectedUids,e]:this.selectedUids.filter((r)=>r!==e)}setValue(e,t){this.values={...this.values,[e]:t}}groups(){let e={};for(let r of this.params)(e[r.group]??=[]).push(r);return[...vt,...Object.keys(e).filter((r)=>!vt.includes(r))].filter((r)=>e[r]?.length).map((r)=>[r,e[r]])}markers(e,t){let r=[];for(let n of this.params){if(n.group!==e||n.unit!==t)continue;if(n.polarity!=="under"&&n.polarity!=="over")continue;let i=this.effectiveValue(n.aps_code);if(i!==void 0)r.push({value:i,label:n.aps_code,kind:n.polarity})}return r}vizFor(e){if(e==="DERFreqDroop")return o`<freq-watt-chart
         .deadband=${this.effectiveValue("CA")}
         .slope=${this.effectiveValue("DD")}
         .trip=${this.effectiveValue("AF")}
         .nominal=${50}
-      ></freq-watt-chart>`;if(Q==="CrvSet"){let Y=this.markers(Q,"Hz");return Y.length?q`<trip-line unit="Hz" .nominal=${50} .markers=${Y}></trip-line>`:z}if(Q==="MustTrip"){let Y=this.markers(Q,"V"),G=this.markers(Q,"Hz");return q`
-        ${Y.length?q`<trip-line unit="V" .nominal=${230} .markers=${Y}></trip-line>`:z}
-        ${G.length?q`<trip-line unit="Hz" .nominal=${50} .markers=${G}></trip-line>`:z}
-      `}return z}renderRow(Q,Y){let G=Y.has(Q.aps_code),X=this.targetDefault(Q.aps_code),K=this.defaults[Q.aps_code],B=(this.values[Q.aps_code]??"").trim(),J=this.isOverride(Q.aps_code),H=G&&this.outOfRange(Q.aps_code),U=G?this.values[Q.aps_code]??"":X?Z(X.value):"";return q`<tr class="${G?"":"off"} ${J?"over":""}">
+      ></freq-watt-chart>`;if(e==="CrvSet"){let t=this.markers(e,"Hz");return t.length?o`<trip-line unit="Hz" .nominal=${50} .markers=${t}></trip-line>`:c}if(e==="MustTrip"){let t=this.markers(e,"V"),r=this.markers(e,"Hz");return o`
+        ${t.length?o`<trip-line unit="V" .nominal=${230} .markers=${t}></trip-line>`:c}
+        ${r.length?o`<trip-line unit="Hz" .nominal=${50} .markers=${r}></trip-line>`:c}
+      `}return c}renderRow(e,t){let r=t.has(e.aps_code),n=this.targetDefault(e.aps_code),i=this.defaults[e.aps_code],s=(this.values[e.aps_code]??"").trim(),a=this.isOverride(e.aps_code),l=r&&this.outOfRange(e.aps_code),d=r?this.values[e.aps_code]??"":n?E(n.value):"";return o`<tr class="${r?"":"off"} ${a?"over":""}">
       <td>
         <div class="plabel">
-          ${GQ(Q.aps_code,Q.long_name)}
-          ${J?q`<span class="otag">overridden</span>`:z}
-          ${!G&&X?q`<span class="rotag">read-only</span>`:z}
+          ${sn(e.aps_code,e.long_name)}
+          ${a?o`<span class="otag">overridden</span>`:c}
+          ${!r&&n?o`<span class="rotag">read-only</span>`:c}
         </div>
-        <div class="pdesc">${XQ(Q.aps_code)}</div>
+        <div class="pdesc">${an(e.aps_code)}</div>
       </td>
-      <td class="pcode">${Q.aps_code}</td>
+      <td class="pcode">${e.aps_code}</td>
       <td class="def">
-        ${X?q`${Z(X.value)} ${Q.unit}${X.source==="inverter"?q` <span class="src" title="from the inverter's current value">inv</span>`:z}`:"—"}
+        ${n?o`${E(n.value)} ${e.unit}${n.source==="inverter"?o` <span class="src" title="from the inverter's current value">inv</span>`:c}`:"—"}
       </td>
       <td class="val">
         <input
-          type="number" step="any" ?disabled=${!G}
-          .value=${U}
-          placeholder=${X?Z(X.value):G?"—":"n/a"}
-          @focus=${()=>this.prefill(Q.aps_code)}
-          @input=${(W)=>this.setValue(Q.aps_code,W.target.value)}
+          type="number" step="any" ?disabled=${!r}
+          .value=${d}
+          placeholder=${n?E(n.value):r?"—":"n/a"}
+          @focus=${()=>this.prefill(e.aps_code)}
+          @input=${(u)=>this.setValue(e.aps_code,u.target.value)}
         />
-        <span class="unit">${Q.unit}</span>
-        ${G&&B!==""?q`<button class="clear" title="Clear override" @click=${()=>this.setValue(Q.aps_code,"")}>↺</button>`:z}
-        ${H?q`<span class="warn">⚠ outside base range${K?.min!==void 0?` (${Z(K.min)}–${Z(K.max)} ${Q.unit})`:""}</span>`:z}
+        <span class="unit">${e.unit}</span>
+        ${r&&s!==""?o`<button class="clear" title="Clear override" @click=${()=>this.setValue(e.aps_code,"")}>↺</button>`:c}
+        ${l?o`<span class="warn">⚠ outside base range${i?.min!==void 0?` (${E(i.min)}–${E(i.max)} ${e.unit})`:""}</span>`:c}
       </td>
-    </tr>`}render(){let Q=this.effectiveWritable(),Y=this.selectedUids.length>0,G=Y?F3(this.rules,(X)=>this.effectiveValue(X)):[];return q`
+    </tr>`}render(){let e=this.effectiveWritable(),t=this.selectedUids.length>0,r=t?bt(this.rules,(n)=>this.effectiveValue(n)):[];return o`
       <div class="grid">
         <label class="field">
           Profile name
           <input type="text" .value=${this.name} ?disabled=${this.editing} placeholder="e.g. victron-shift"
-            @input=${(X)=>this.name=X.target.value} />
+            @input=${(n)=>this.name=n.target.value} />
         </label>
 
         <fieldset>
           <legend>Target inverters</legend>
           <div class="targets">
-            ${this.inverters.length===0?q`<span class="hint">No inverters seen yet.</span>`:this.inverters.map((X)=>q`<label class="target">
-                    <input type="checkbox" .checked=${this.selectedUids.includes(X.uid)}
-                      @change=${(K)=>this.toggleTarget(X.uid,K.target.checked)} />
-                    ${this.label(X)} <span class="pcode">${X.model}</span>
+            ${this.inverters.length===0?o`<span class="hint">No inverters seen yet.</span>`:this.inverters.map((n)=>o`<label class="target">
+                    <input type="checkbox" .checked=${this.selectedUids.includes(n.uid)}
+                      @change=${(i)=>this.toggleTarget(n.uid,i.target.checked)} />
+                    ${this.label(n)} <span class="pcode">${n.model}</span>
                   </label>`)}
           </div>
         </fieldset>
 
-        ${!Y?q`<span class="hint">Select a target to choose editable parameters.</span>`:q`
-              ${G.length?q`<div class="conflicts">⚠ Conflicting settings — resolve to save:
-                    <ul>${G.map((X)=>q`<li>${X}</li>`)}</ul>
-                  </div>`:z}
+        ${!t?o`<span class="hint">Select a target to choose editable parameters.</span>`:o`
+              ${r.length?o`<div class="conflicts">⚠ Conflicting settings — resolve to save:
+                    <ul>${r.map((n)=>o`<li>${n}</li>`)}</ul>
+                  </div>`:c}
 
-              ${this.groups().map(([X,K])=>{let B=QQ[X];return q`<details class="group" ?open=${!YQ.has(X)}>
+              ${this.groups().map(([n,i])=>{let s=nn[n];return o`<details class="group" ?open=${!on.has(n)}>
                   <summary>
-                    <span class="gname">${B?.label??X}</span>
-                    <span class="gcount">${K.length} setting${K.length===1?"":"s"}</span>
+                    <span class="gname">${s?.label??n}</span>
+                    <span class="gcount">${i.length} setting${i.length===1?"":"s"}</span>
                   </summary>
-                  ${B?.tip?q`<div class="gdesc">${B.tip}</div>`:z}
-                  <div class="viz">${this.vizFor(X)}</div>
+                  ${s?.tip?o`<div class="gdesc">${s.tip}</div>`:c}
+                  <div class="viz">${this.vizFor(n)}</div>
                   <table>
                     <thead><tr><th>Setting</th><th>Code</th><th>Default</th><th>Override</th></tr></thead>
-                    <tbody>${K.map((J)=>this.renderRow(J,Q))}</tbody>
+                    <tbody>${i.map((a)=>this.renderRow(a,e))}</tbody>
                   </table>
                 </details>`})}
 
-              ${this.selectedUids.length>1?q`<div class="hint">Greyed rows are not writable on every selected target.</div>`:z}
+              ${this.selectedUids.length>1?o`<div class="hint">Greyed rows are not writable on every selected target.</div>`:c}
             `}
 
-        ${this.localError?q`<div class="err">⚠ ${this.localError}</div>`:z}
+        ${this.localError?o`<div class="err">⚠ ${this.localError}</div>`:c}
 
         <div class="actions">
-          <button class="save" @click=${this.save} ?disabled=${this.busy||G.length>0}>
+          <button class="save" @click=${this.save} ?disabled=${this.busy||r.length>0}>
             ${this.busy?"Applying…":"Save & apply"}
           </button>
           <button class="cancel" @click=${this.cancel} ?disabled=${this.busy}>Cancel</button>
-          <span class="hint">${G.length?"resolve conflicts to save":"applies to the selected inverters"}</span>
+          <span class="hint">${r.length?"resolve conflicts to save":"applies to the selected inverters"}</span>
         </div>
       </div>
-    `}}customElements.define("local-site-profile-form",BQ);class JQ extends ${static properties={data:{state:!0},names:{state:!0},error:{state:!0},notice:{state:!0},baseBusy:{state:!0},overlayBusy:{state:!0},editing:{state:!0},editingExisting:{state:!0}};constructor(){super();this.data=null,this.names={},this.error="",this.notice="",this.baseBusy=!1,this.overlayBusy=!1,this.editing=null,this.editingExisting=!1}static styles=L`
+    `}}customElements.define("local-site-profile-form",un);class dn extends h{static properties={data:{state:!0},names:{state:!0},error:{state:!0},notice:{state:!0},baseBusy:{state:!0},overlayBusy:{state:!0},editing:{state:!0},editingExisting:{state:!0}};constructor(){super();this.onSelectBase=async(e)=>{let t=e.detail;if(!window.confirm(`Apply base grid profile "${t}" to every inverter? This writes grid-protection settings across the whole fleet.`))return;this.baseBusy=!0,this.notice="",this.error="";try{await f.selectBase(t),await this.load(),this.notice=`Base profile "${t}" selected — reconciling the fleet now. See Events for per-inverter progress and results.`}catch(r){this.error=r.message}finally{this.baseBusy=!1}};this.onCancelEdit=()=>{this.editing=null};this.triggerImport=()=>{this.shadowRoot?.querySelector("#importfile")?.click()};this.onImportFile=async(e)=>{let t=e.target,r=t.files?.[0];if(t.value="",!r)return;let n;try{n=JSON.parse(await r.text())}catch(l){this.error="Import failed: "+l.message;return}let i=en(n);if(!i.ok){let l=i.errors.slice(0,3).join("; "),d=i.errors.length>3?` (+${i.errors.length-3} more)`:"";this.error="Import failed: "+l+d;return}this.editing=i.profile,this.editingExisting=!1,this.error="";let s=`Imported "${i.profile.id}" — review the targets and values, then Save.`,a=i.warnings.length>0?` — Note: ${i.warnings.join("; ")}`:"";this.notice=s+a};this.onSaveOverlay=async(e)=>{let t=e.detail;if(!window.confirm(`Apply Local Site profile "${t.id}" to ${t.uids.length} inverter(s)? This writes grid-protection parameters to each.`))return;this.overlayBusy=!0,this.notice="",this.error="";try{let r=await f.saveOverlay(t);this.editing=null,await this.load();let n=r.uids.length;this.notice=`Overlay "${r.id}" queued for ${n} inverter${n===1?"":"s"} — see Events for application results.`}catch(r){this.error=r.message}finally{this.overlayBusy=!1}};this.deleteProfile=async(e)=>{if(!window.confirm(`Delete Local Site profile "${e.id}" and clear it from ${e.uids.length} inverter(s)?`))return;this.overlayBusy=!0,this.notice="",this.error="";try{let t=await f.deleteOverlay(e.id,e.uids);if(this.editing?.id===e.id)this.editing=null;await this.load();let r=t.uids.length,n=`Profile "${e.id}" cleared from ${r} inverter${r===1?"":"s"} — reconciling back to the base profile now. See Events for results.`;if(t.failed&&t.failed.length>0){let i=t.failed.map((s)=>`${this.invName(s.uid)}: ${s.error||"rejected"}`).join("; ");n+=` Not queued on ${t.failed.length} inverter(s): ${i}`}this.notice=n}catch(t){this.error=t.message}finally{this.overlayBusy=!1}};this.data=null,this.names={},this.error="",this.notice="",this.baseBusy=!1,this.overlayBusy=!1,this.editing=null,this.editingExisting=!1}static styles=m`
     :host { display: block; }
     .cols {
       display: grid;
@@ -1585,33 +1856,33 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     .cardactions button { font-size: 12px; border-radius: 6px; padding: 5px 12px; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text); }
     .cardactions button.del { color: var(--err); border-color: color-mix(in srgb, var(--err) 50%, var(--border)); }
     .empty { color: var(--muted); font-size: 13px; }
-  `;connectedCallback(){super.connectedCallback(),this.load()}async load(){try{let[Q,Y]=await Promise.all([A.profiles(),A.getSettings()]);this.data=Q,this.error=Q.error??"",this.names=Y.settings?.inverter_names??{}}catch(Q){this.error=Q.message}}invName(Q){if(this.names[Q])return this.names[Q];return this.data?.inverters.find((G)=>G.uid===Q)?.model||Q}onSelectBase=async(Q)=>{let Y=Q.detail;if(!window.confirm(`Apply base grid profile "${Y}" to every inverter? This writes grid-protection settings across the whole fleet.`))return;this.baseBusy=!0,this.notice="",this.error="";try{await A.selectBase(Y),await this.load(),this.notice=`Base profile "${Y}" selected — reconciling the fleet now. See Events for per-inverter progress and results.`}catch(G){this.error=G.message}finally{this.baseBusy=!1}};newProfile(){this.editing={id:"",uids:[],points:[]},this.editingExisting=!1,this.notice="",this.error=""}editProfile(Q){this.editing=Q,this.editingExisting=!0,this.notice="",this.error=""}onCancelEdit=()=>{this.editing=null};exportProfile(Q){let Y={id:Q.id,uids:Q.uids,points:Q.points.map((B)=>({aps_code:B.aps_code,value:B.value}))},G=new Blob([JSON.stringify(Y,null,2)],{type:"application/json"}),X=URL.createObjectURL(G),K=document.createElement("a");K.href=X,K.download=`${Q.id||"profile"}.json`,K.click(),URL.revokeObjectURL(X)}triggerImport=()=>{this.shadowRoot?.querySelector("#importfile")?.click()};onImportFile=async(Q)=>{let Y=Q.target,G=Y.files?.[0];if(Y.value="",!G)return;let X;try{X=JSON.parse(await G.text())}catch(H){this.error="Import failed: "+H.message;return}let K=t9(X);if(!K.ok){let H=K.errors.slice(0,3).join("; "),U=K.errors.length>3?` (+${K.errors.length-3} more)`:"";this.error="Import failed: "+H+U;return}this.editing=K.profile,this.editingExisting=!1,this.error="";let B=`Imported "${K.profile.id}" — review the targets and values, then Save.`,J=K.warnings.length>0?` — Note: ${K.warnings.join("; ")}`:"";this.notice=B+J};onSaveOverlay=async(Q)=>{let Y=Q.detail;if(!window.confirm(`Apply Local Site profile "${Y.id}" to ${Y.uids.length} inverter(s)? This writes grid-protection parameters to each.`))return;this.overlayBusy=!0,this.notice="",this.error="";try{let G=await A.saveOverlay(Y);this.editing=null,await this.load();let X=G.uids.length;this.notice=`Overlay "${G.id}" queued for ${X} inverter${X===1?"":"s"} — see Events for application results.`}catch(G){this.error=G.message}finally{this.overlayBusy=!1}};deleteProfile=async(Q)=>{if(!window.confirm(`Delete Local Site profile "${Q.id}" and clear it from ${Q.uids.length} inverter(s)?`))return;this.overlayBusy=!0,this.notice="",this.error="";try{let Y=await A.deleteOverlay(Q.id,Q.uids);if(this.editing?.id===Q.id)this.editing=null;await this.load();let G=Y.uids.length,X=`Profile "${Q.id}" cleared from ${G} inverter${G===1?"":"s"} — reconciling back to the base profile now. See Events for results.`;if(Y.failed&&Y.failed.length>0){let K=Y.failed.map((B)=>`${this.invName(B.uid)}: ${B.error||"rejected"}`).join("; ");X+=` Not queued on ${Y.failed.length} inverter(s): ${K}`}this.notice=X}catch(Y){this.error=Y.message}finally{this.overlayBusy=!1}};renderBase(){let Q=this.data?.base;return q`
+  `;connectedCallback(){super.connectedCallback(),this.load()}async load(){try{let[e,t]=await Promise.all([f.profiles(),f.getSettings()]);this.data=e,this.error=e.error??"",this.names=t.settings?.inverter_names??{}}catch(e){this.error=e.message}}invName(e){if(this.names[e])return this.names[e];return this.data?.inverters.find((r)=>r.uid===e)?.model||e}newProfile(){this.editing={id:"",uids:[],points:[]},this.editingExisting=!1,this.notice="",this.error=""}editProfile(e){this.editing=e,this.editingExisting=!0,this.notice="",this.error=""}exportProfile(e){let t={id:e.id,uids:e.uids,points:e.points.map((s)=>({aps_code:s.aps_code,value:s.value}))},r=new Blob([JSON.stringify(t,null,2)],{type:"application/json"}),n=URL.createObjectURL(r),i=document.createElement("a");i.href=n,i.download=`${e.id||"profile"}.json`,i.click(),URL.revokeObjectURL(n)}renderBase(){let e=this.data?.base;return o`
       <div class="panel">
         <h2>Base grid profile</h2>
         <grid-profile-form
-          .profiles=${Q?.profiles??[]}
-          .activeBase=${Q?.active_base??""}
-          .reconcilerReady=${Q?.reconciler_ready??!1}
+          .profiles=${e?.profiles??[]}
+          .activeBase=${e?.active_base??""}
+          .reconcilerReady=${e?.reconciler_ready??!1}
           .busy=${this.baseBusy}
           @apply=${this.onSelectBase}
         ></grid-profile-form>
       </div>
-    `}renderLocalSite(){let Q=this.data;return q`
+    `}renderLocalSite(){let e=this.data;return o`
       <div class="panel">
         <div class="row">
           <h2 style="margin:0">Local Site profiles</h2>
-          ${this.editing===null?q`<div class="hdr-actions">
+          ${this.editing===null?o`<div class="hdr-actions">
                 <button class="ghost" @click=${this.triggerImport}>Import</button>
                 <button class="primary" @click=${()=>this.newProfile()}>+ New profile</button>
-              </div>`:z}
+              </div>`:c}
         </div>
         <input id="importfile" type="file" accept=".json,application/json" hidden @change=${this.onImportFile} />
 
-        ${this.editing!==null?q`<local-site-profile-form
-              .params=${Q?.params??[]}
-              .inverters=${Q?.inverters??[]}
-              .defaults=${Q?.base_defaults??{}}
-              .rules=${Q?.conflict_rules??[]}
+        ${this.editing!==null?o`<local-site-profile-form
+              .params=${e?.params??[]}
+              .inverters=${e?.inverters??[]}
+              .defaults=${e?.base_defaults??{}}
+              .rules=${e?.conflict_rules??[]}
               .names=${this.names}
               .profile=${this.editing}
               .editing=${this.editingExisting}
@@ -1620,27 +1891,27 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
               @cancel=${this.onCancelEdit}
             ></local-site-profile-form>`:this.renderCards()}
       </div>
-    `}renderCards(){let Q=this.data?.overlays??[];if(Q.length===0)return q`<div class="empty">No Local Site profiles yet. Create one to override grid-protection parameters on specific inverters.</div>`;return q`<div class="cards">
-      ${Q.map((Y)=>q`<div class="card">
-          <div class="title">${Y.id}</div>
-          <div class="meta">Targets: ${Y.uids.map((G)=>this.invName(G)).join(", ")||"none"}</div>
+    `}renderCards(){let e=this.data?.overlays??[];if(e.length===0)return o`<div class="empty">No Local Site profiles yet. Create one to override grid-protection parameters on specific inverters.</div>`;return o`<div class="cards">
+      ${e.map((t)=>o`<div class="card">
+          <div class="title">${t.id}</div>
+          <div class="meta">Targets: ${t.uids.map((r)=>this.invName(r)).join(", ")||"none"}</div>
           <div class="chips">
-            ${Y.points.map((G)=>q`<span class="chip">${G.aps_code} = ${Z(G.value)}${G.unit?` ${G.unit}`:""}</span>`)}
+            ${t.points.map((r)=>o`<span class="chip">${r.aps_code} = ${E(r.value)}${r.unit?` ${r.unit}`:""}</span>`)}
           </div>
           <div class="cardactions">
-            <button @click=${()=>this.editProfile(Y)}>Edit</button>
-            <button @click=${()=>this.exportProfile(Y)}>Export</button>
-            <button class="del" @click=${()=>this.deleteProfile(Y)}>Delete</button>
+            <button @click=${()=>this.editProfile(t)}>Edit</button>
+            <button @click=${()=>this.exportProfile(t)}>Export</button>
+            <button class="del" @click=${()=>this.deleteProfile(t)}>Delete</button>
           </div>
         </div>`)}
-    </div>`}render(){return q`
-      ${this.notice?q`<div class="banner ok">${this.notice}</div>`:z}
-      ${this.error?q`<div class="banner err">⚠ ${this.error}</div>`:z}
-      ${this.data===null?q`<div class="panel"><div class="loading">Loading…</div></div>`:q`<div class="cols">
+    </div>`}render(){return o`
+      ${this.notice?o`<div class="banner ok">${this.notice}</div>`:c}
+      ${this.error?o`<div class="banner err">⚠ ${this.error}</div>`:c}
+      ${this.data===null?o`<div class="panel"><div class="loading">Loading…</div></div>`:o`<div class="cols">
             <div>${this.renderLocalSite()}</div>
             <div>${this.renderBase()}</div>
           </div>`}
-    `}}customElements.define("profiles-view",JQ);var zQ=16;class $Q extends ${static properties={settings:{attribute:!1},hostname:{attribute:!1},confirming:{state:!0},pendingDetail:{state:!0},pwdError:{state:!0},pwdBusy:{state:!0},typedMac:{state:!0},typedPan:{state:!0},typedChannel:{state:!0}};constructor(){super();this.settings={ecu_id:"",mac:"",pan_override:"",zigbee_type:"apsystems"},this.hostname="",this.confirming=!1,this.pendingDetail=null,this.pwdError="",this.pwdBusy=!1,this.typedMac="",this.typedPan="",this.typedChannel=""}willUpdate(Q){if(Q.has("settings"))this.typedMac=this.settings.mac??"",this.typedPan=this.settings.pan_override??"",this.typedChannel=UQ(this.settings.channel)}static styles=L`
+    `}}customElements.define("profiles-view",dn);var pn=16;class vn extends h{static properties={settings:{attribute:!1},hostname:{attribute:!1},confirming:{state:!0},pendingDetail:{state:!0},pwdError:{state:!0},pwdBusy:{state:!0},typedMac:{state:!0},typedPan:{state:!0},typedChannel:{state:!0}};constructor(){super();this.save=()=>{if(gn(this.typedChannel))return;let e=this.currentDetail(),t=this.sensitiveChange(e);if(t&&this.macInputInvalid(e))return;let r=this.effectivePAN(),n=this.computeEffectivePAN(e);if(t&&!n)return;if(r&&n&&n!==r){this.pendingDetail=e,this.pwdError="",this.confirming=!0,queueMicrotask(()=>{this.shadowRoot?.querySelector("#confirm_pwd")?.focus()});return}this.dispatchSave(e)};this.confirmCancel=()=>{this.confirming=!1,this.pendingDetail=null,this.pwdError="",this.pwdBusy=!1};this.confirmSubmit=async()=>{if(this.pwdBusy)return;let t=this.shadowRoot?.querySelector("#confirm_pwd")?.value??"";if(!t){this.pwdError="Password required.";return}this.pwdBusy=!0,this.pwdError="";try{if(!await f.verifyPassword(t)){this.pwdError="Wrong password.";return}let n=this.pendingDetail;if(this.confirming=!1,this.pendingDetail=null,n)this.dispatchSave(n)}catch(r){this.pwdError=r.message||"Verification failed."}finally{this.pwdBusy=!1}};this.onPwdKey=(e)=>{if(e.key==="Enter")e.preventDefault(),this.confirmSubmit()};this.onMacInput=(e)=>{this.typedMac=e.target.value.trim()};this.onPanInput=(e)=>{this.typedPan=e.target.value.trim()};this.onChannelInput=(e)=>{this.typedChannel=e.target.value.trim()};this.onBackdropClick=()=>this.confirmCancel();this.stop=(e)=>e.stopPropagation();this.settings={ecu_id:"",mac:"",pan_override:"",zigbee_type:"apsystems"},this.hostname="",this.confirming=!1,this.pendingDetail=null,this.pwdError="",this.pwdBusy=!1,this.typedMac="",this.typedPan="",this.typedChannel=""}willUpdate(e){if(e.has("settings"))this.typedMac=this.settings.mac??"",this.typedPan=this.settings.pan_override??"",this.typedChannel=fn(this.settings.channel)}static styles=m`
     :host { display: block; }
     .grid { display: grid; gap: 18px; max-width: 460px; }
     label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
@@ -1751,7 +2022,7 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     .dialog button.primary { background: var(--accent); color: #04121a; border: none; }
     .dialog button.secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); }
     .dialog button:disabled { opacity: 0.6; cursor: default; }
-  `;currentDetail(){let Q=this.shadowRoot,Y=(G)=>(Q?.querySelector(`#${G}`)?.value??"").trim();return{ecu_id:Y("ecu_id"),mac:Y("mac"),pan_override:Y("pan_override"),zigbee_type:Y("zigbee_type"),channel:h8(Y("channel"))}}computeEffectivePAN(Q){let Y=HQ(Q.pan_override);if(Y)return Y;return WQ(Q.mac||"")}effectivePAN(){return this.computeEffectivePAN(this.settings)}effectiveChannel(){let Q=this.settings.channel;return Q&&Q>0?Q:zQ}sensitiveChange(Q){return Q.mac!==(this.settings.mac??"")||Q.pan_override!==(this.settings.pan_override??"")}macInputInvalid(Q){if(Q.mac===(this.settings.mac??""))return!1;return Q.mac!==""&&!I3(Q.mac)}save=()=>{if(jQ(this.typedChannel))return;let Q=this.currentDetail(),Y=this.sensitiveChange(Q);if(Y&&this.macInputInvalid(Q))return;let G=this.effectivePAN(),X=this.computeEffectivePAN(Q);if(Y&&!X)return;if(G&&X&&X!==G){this.pendingDetail=Q,this.pwdError="",this.confirming=!0,queueMicrotask(()=>{this.shadowRoot?.querySelector("#confirm_pwd")?.focus()});return}this.dispatchSave(Q)};dispatchSave(Q){this.dispatchEvent(new CustomEvent("save",{detail:Q,bubbles:!0,composed:!0}))}confirmCancel=()=>{this.confirming=!1,this.pendingDetail=null,this.pwdError="",this.pwdBusy=!1};confirmSubmit=async()=>{if(this.pwdBusy)return;let Y=this.shadowRoot?.querySelector("#confirm_pwd")?.value??"";if(!Y){this.pwdError="Password required.";return}this.pwdBusy=!0,this.pwdError="";try{if(!await A.verifyPassword(Y)){this.pwdError="Wrong password.";return}let X=this.pendingDetail;if(this.confirming=!1,this.pendingDetail=null,X)this.dispatchSave(X)}catch(G){this.pwdError=G.message||"Verification failed."}finally{this.pwdBusy=!1}};onPwdKey=(Q)=>{if(Q.key==="Enter")Q.preventDefault(),this.confirmSubmit()};render(){let Q=this.settings,Y="e.g. the serial on the device label",G=Q.ecu_id??"",X=this.hostname||"",K=this.effectivePAN(),B=this.effectiveChannel(),J=Q.mac?`effective PAN source: ${Q.mac}`:"",H=Q.pan_override?K?`effective: ${K}`:"":K?`effective: ${K} (from MAC)`:"",U=Q.zigbee_type?"":"effective: apsystems (default)",W=`effective: ${B}`,j=this.typedMac!==(Q.mac??""),D=this.typedPan!==(Q.pan_override??""),I=j||D,F=j&&this.typedMac!==""&&!I3(this.typedMac),P=!!HQ(this.typedPan)||!!WQ(this.typedMac),N=I&&!P,g=jQ(this.typedChannel),p=g||I&&(F||N),o="";if(F)o="MAC must be 6 colon-separated hex octets (e.g. aa:bb:cc:dd:ee:ff).";else if(I&&N)o="Cannot resolve effective PAN; refusing to save MAC / PAN-override changes.";return q`
+  `;currentDetail(){let e=this.shadowRoot,t=(r)=>(e?.querySelector(`#${r}`)?.value??"").trim();return{ecu_id:t("ecu_id"),mac:t("mac"),pan_override:t("pan_override"),zigbee_type:t("zigbee_type"),channel:Ui(t("channel"))}}computeEffectivePAN(e){let t=hn(e.pan_override);if(t)return t;return mn(e.mac||"")}effectivePAN(){return this.computeEffectivePAN(this.settings)}effectiveChannel(){let e=this.settings.channel;return e&&e>0?e:pn}sensitiveChange(e){return e.mac!==(this.settings.mac??"")||e.pan_override!==(this.settings.pan_override??"")}macInputInvalid(e){if(e.mac===(this.settings.mac??""))return!1;return e.mac!==""&&!xt(e.mac)}dispatchSave(e){this.dispatchEvent(new CustomEvent("save",{detail:e,bubbles:!0,composed:!0}))}render(){let e=this.settings,t="e.g. the serial on the device label",r=e.ecu_id??"",n=this.hostname||"",i=this.effectivePAN(),s=this.effectiveChannel(),a=e.mac?`effective PAN source: ${e.mac}`:"",l=e.pan_override?i?`effective: ${i}`:"":i?`effective: ${i} (from MAC)`:"",d=e.zigbee_type?"":"effective: apsystems (default)",u=`effective: ${s}`,p=this.typedMac!==(e.mac??""),g=this.typedPan!==(e.pan_override??""),b=p||g,v=p&&this.typedMac!==""&&!xt(this.typedMac),w=!!hn(this.typedPan)||!!mn(this.typedMac),y=b&&!w,N=gn(this.typedChannel),q=N||b&&(v||y),V="";if(v)V="MAC must be 6 colon-separated hex octets (e.g. aa:bb:cc:dd:ee:ff).";else if(b&&y)V="Cannot resolve effective PAN; refusing to save MAC / PAN-override changes.";return o`
       <div class="grid">
         <label>
           ECU ID
@@ -1759,10 +2030,10 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
             id="ecu_id"
             type="text"
             placeholder=${"e.g. the serial on the device label"}
-            .value=${G}
+            .value=${r}
           />
           <div class="hint">
-            effective: ${Q.ecu_id||"(none — blank in Modbus)"}${X?q` · suggestion: ${X}`:z}
+            effective: ${e.ecu_id||"(none — blank in Modbus)"}${n?o` · suggestion: ${n}`:c}
           </div>
         </label>
         <label>
@@ -1772,11 +2043,11 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
             type="text"
             placeholder="aa:bb:cc:dd:ee:ff"
             pattern="^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$"
-            .value=${Q.mac??""}
+            .value=${e.mac??""}
             @input=${this.onMacInput}
           />
-          ${J?q`<div class="hint">${J}</div>`:z}
-          ${F?q`<div class="err-inline">Use colon-separated hex (e.g. aa:bb:cc:dd:ee:ff).</div>`:z}
+          ${a?o`<div class="hint">${a}</div>`:c}
+          ${v?o`<div class="err-inline">Use colon-separated hex (e.g. aa:bb:cc:dd:ee:ff).</div>`:c}
         </label>
         <label>
           PAN override
@@ -1784,10 +2055,10 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
             id="pan_override"
             type="text"
             placeholder="auto from MAC"
-            .value=${Q.pan_override??""}
+            .value=${e.pan_override??""}
             @input=${this.onPanInput}
           />
-          ${H?q`<div class="hint">${H}</div>`:z}
+          ${l?o`<div class="hint">${l}</div>`:c}
         </label>
         <label>
           ZigBee channel
@@ -1797,42 +2068,42 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
             min="11"
             max="26"
             step="1"
-            placeholder=${`auto (${zQ})`}
-            .value=${UQ(Q.channel)}
+            placeholder=${`auto (${pn})`}
+            .value=${fn(e.channel)}
             @input=${this.onChannelInput}
           />
-          ${W?q`<div class="hint">${W}</div>`:z}
-          ${g?q`<div class="err-inline">Channel must be empty (auto) or an integer 11–26.</div>`:z}
+          ${u?o`<div class="hint">${u}</div>`:c}
+          ${N?o`<div class="err-inline">Channel must be empty (auto) or an integer 11–26.</div>`:c}
         </label>
         <label>
           ZigBee type
-          <select id="zigbee_type" .value=${Q.zigbee_type||"apsystems"}>
+          <select id="zigbee_type" .value=${e.zigbee_type||"apsystems"}>
             <option value="apsystems">apsystems</option>
             <option value="general">general</option>
           </select>
-          ${U?q`<div class="hint">${U}</div>`:z}
+          ${d?o`<div class="hint">${d}</div>`:c}
         </label>
-        ${o?q`<div class="banner err">${o}</div>`:z}
+        ${V?o`<div class="banner err">${V}</div>`:c}
         <div class="actions">
-          <button class="save" ?disabled=${p} @click=${this.save}>
+          <button class="save" ?disabled=${q} @click=${this.save}>
             Save
           </button>
         </div>
       </div>
-      ${this.confirming?this.renderDialog():z}
-    `}onMacInput=(Q)=>{this.typedMac=Q.target.value.trim()};onPanInput=(Q)=>{this.typedPan=Q.target.value.trim()};onChannelInput=(Q)=>{this.typedChannel=Q.target.value.trim()};renderDialog(){let Q=this.effectivePAN(),Y=this.pendingDetail?this.computeEffectivePAN(this.pendingDetail):"",G=!!this.pendingDetail&&(this.pendingDetail.mac??"")!==(this.settings.mac??"");return q`
+      ${this.confirming?this.renderDialog():c}
+    `}renderDialog(){let e=this.effectivePAN(),t=this.pendingDetail?this.computeEffectivePAN(this.pendingDetail):"",r=!!this.pendingDetail&&(this.pendingDetail.mac??"")!==(this.settings.mac??"");return o`
       <div class="backdrop" @click=${this.onBackdropClick}>
         <div class="dialog" role="dialog" aria-modal="true" @click=${this.stop}>
           <h3>Confirm PAN change</h3>
           <p>
-            Effective PAN ${Q||"—"} → ${Y||"—"}. Inverters bonded to
-            ${Q||"the current PAN"} may stop responding.
+            Effective PAN ${e||"—"} → ${t||"—"}. Inverters bonded to
+            ${e||"the current PAN"} may stop responding.
           </p>
-          ${G?q`<p class="warn">
+          ${r?o`<p class="warn">
                 Applying a new MAC drops the network for a few seconds, up to
                 ~15 s if the kernel is slow. Your browser may reconnect
                 automatically; if not, refresh.
-              </p>`:z}
+              </p>`:c}
           <label for="confirm_pwd">Password</label>
           <input
             id="confirm_pwd"
@@ -1841,7 +2112,7 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
             @keydown=${this.onPwdKey}
             ?disabled=${this.pwdBusy}
           />
-          ${this.pwdError?q`<div class="err">${this.pwdError}</div>`:z}
+          ${this.pwdError?o`<div class="err">${this.pwdError}</div>`:c}
           <div class="row">
             <button class="secondary" @click=${this.confirmCancel} ?disabled=${this.pwdBusy}>
               Cancel
@@ -1852,7 +2123,7 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
           </div>
         </div>
       </div>
-    `}onBackdropClick=()=>this.confirmCancel();stop=(Q)=>Q.stopPropagation()}function HQ(Q){let Y=(Q||"").trim().replace(/^0x/i,"");if(!Y)return"";if(!/^[0-9a-fA-F]{1,4}$/.test(Y))return"";return Y.toUpperCase().padStart(4,"0")}function WQ(Q){let Y=(Q||"").trim();if(!Y||!I3(Y))return"";return Y.replace(/:/g,"").slice(-4).toUpperCase()}function I3(Q){return/^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$/.test(Q)}function UQ(Q){return Q&&Q>0?String(Q):""}function h8(Q){let Y=(Q||"").trim();if(!Y)return 0;let G=Number(Y);return Number.isInteger(G)?G:0}function jQ(Q){let Y=(Q||"").trim();if(!Y)return!1;let G=Number(Y);if(!Number.isInteger(G))return!0;return G<11||G>26}customElements.define("settings-form",$Q);class AQ extends ${static properties={pwError:{state:!0},pwNotice:{state:!0},pwBusy:{state:!0},recError:{state:!0},recBusy:{state:!0},newCode:{state:!0}};constructor(){super();this.pwError="",this.pwNotice="",this.pwBusy=!1,this.recError="",this.recBusy=!1,this.newCode=""}static styles=L`
+    `}}function hn(e){let t=(e||"").trim().replace(/^0x/i,"");if(!t)return"";if(!/^[0-9a-fA-F]{1,4}$/.test(t))return"";return t.toUpperCase().padStart(4,"0")}function mn(e){let t=(e||"").trim();if(!t||!xt(t))return"";return t.replace(/:/g,"").slice(-4).toUpperCase()}function xt(e){return/^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$/.test(e)}function fn(e){return e&&e>0?String(e):""}function Ui(e){let t=(e||"").trim();if(!t)return 0;let r=Number(t);return Number.isInteger(r)?r:0}function gn(e){let t=(e||"").trim();if(!t)return!1;let r=Number(t);if(!Number.isInteger(r))return!0;return r<11||r>26}customElements.define("settings-form",vn);class bn extends h{static properties={pwError:{state:!0},pwNotice:{state:!0},pwBusy:{state:!0},recError:{state:!0},recBusy:{state:!0},newCode:{state:!0}};constructor(){super();this.changePassword=async(e)=>{if(e.preventDefault(),this.pwBusy)return;if(this.pwError="",this.pwNotice="",this.val("new")!==this.val("new2")){this.pwError="New passwords do not match.";return}this.pwBusy=!0;try{await f.changePassword(this.val("cur"),this.val("new")),this.pwNotice="Password changed.",this.clear("cur"),this.clear("new"),this.clear("new2")}catch(t){this.pwError=t.message||"failed"}finally{this.pwBusy=!1}};this.regenerate=async()=>{if(this.recBusy)return;this.recError="",this.newCode="",this.recBusy=!0;try{let e=await f.regenerateRecovery();this.newCode=e.recovery_code}catch(e){this.recError=e.message||"failed"}finally{this.recBusy=!1}};this.pwError="",this.pwNotice="",this.pwBusy=!1,this.recError="",this.recBusy=!1,this.newCode=""}static styles=m`
     :host { display: block; }
     h3 { font-size: 13px; margin: 0 0 12px; color: var(--text); }
     .section + .section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
@@ -1897,7 +2168,7 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
       user-select: all;
       margin-top: 12px;
     }
-  `;val(Q){return this.renderRoot.querySelector(`#${Q}`)?.value??""}clear(Q){let Y=this.renderRoot.querySelector(`#${Q}`);if(Y)Y.value=""}changePassword=async(Q)=>{if(Q.preventDefault(),this.pwBusy)return;if(this.pwError="",this.pwNotice="",this.val("new")!==this.val("new2")){this.pwError="New passwords do not match.";return}this.pwBusy=!0;try{await A.changePassword(this.val("cur"),this.val("new")),this.pwNotice="Password changed.",this.clear("cur"),this.clear("new"),this.clear("new2")}catch(Y){this.pwError=Y.message||"failed"}finally{this.pwBusy=!1}};regenerate=async()=>{if(this.recBusy)return;this.recError="",this.newCode="",this.recBusy=!0;try{let Q=await A.regenerateRecovery();this.newCode=Q.recovery_code}catch(Q){this.recError=Q.message||"failed"}finally{this.recBusy=!1}};render(){return q`
+  `;val(e){return this.renderRoot.querySelector(`#${e}`)?.value??""}clear(e){let t=this.renderRoot.querySelector(`#${e}`);if(t)t.value=""}render(){return o`
       <div class="section">
         <h3>Change password</h3>
         <form @submit=${this.changePassword}>
@@ -1910,8 +2181,8 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
           <button class="primary" type="submit" ?disabled=${this.pwBusy}>
             ${this.pwBusy?"…":"Change password"}
           </button>
-          ${this.pwNotice?q`<div class="banner ok">${this.pwNotice}</div>`:z}
-          ${this.pwError?q`<div class="banner err">⚠ ${this.pwError}</div>`:z}
+          ${this.pwNotice?o`<div class="banner ok">${this.pwNotice}</div>`:c}
+          ${this.pwError?o`<div class="banner err">⚠ ${this.pwError}</div>`:c}
         </form>
       </div>
 
@@ -1924,11 +2195,11 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
         <button class="secondary" type="button" @click=${this.regenerate} ?disabled=${this.recBusy}>
           ${this.recBusy?"…":"Generate new recovery code"}
         </button>
-        ${this.newCode?q`<div class="code">${this.newCode}</div>
-              <p class="muted" style="margin-top:8px">Write this down now — it won't be shown again.</p>`:z}
-        ${this.recError?q`<div class="banner err">⚠ ${this.recError}</div>`:z}
+        ${this.newCode?o`<div class="code">${this.newCode}</div>
+              <p class="muted" style="margin-top:8px">Write this down now — it won't be shown again.</p>`:c}
+        ${this.recError?o`<div class="banner err">⚠ ${this.recError}</div>`:c}
       </div>
-    `}}customElements.define("account-security-form",AQ);class DQ extends ${static properties={settings:{state:!0},hostname:{state:!0},error:{state:!0},notice:{state:!0},loading:{state:!0},saving:{state:!0}};constructor(){super();this.settings=null,this.hostname="",this.error="",this.notice="",this.loading=!1,this.saving=!1}static styles=L`
+    `}}customElements.define("account-security-form",bn);class xn extends h{static properties={settings:{state:!0},hostname:{state:!0},error:{state:!0},notice:{state:!0},loading:{state:!0},saving:{state:!0}};constructor(){super();this.onSave=async(e)=>{this.saving=!0,this.notice="",this.error="";try{this.settings=await f.saveSettings(e.detail),this.notice="Settings saved."}catch(t){this.error=t.message}finally{this.saving=!1,await this.load()}};this.settings=null,this.hostname="",this.error="",this.notice="",this.loading=!1,this.saving=!1}static styles=m`
     :host { display: block; }
     .panel {
       background: var(--surface);
@@ -1943,12 +2214,12 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     .banner.ok { color: var(--ok); border: 1px solid var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
     .banner.err { color: var(--err); border: 1px solid var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
     .loading { color: var(--muted); font-size: 13px; }
-  `;connectedCallback(){super.connectedCallback(),this.load(),this.loadHostname()}async load(){this.loading=!0;try{let Q=await A.getSettings();this.settings=Q.settings??null,this.error=Q.error??""}catch(Q){this.error=Q.message}finally{this.loading=!1}}async loadHostname(){try{let Q=await A.system();this.hostname=Q?.ecu?.hostname??""}catch{this.hostname=""}}onSave=async(Q)=>{this.saving=!0,this.notice="",this.error="";try{this.settings=await A.saveSettings(Q.detail),this.notice="Settings saved."}catch(Y){this.error=Y.message}finally{this.saving=!1,await this.load()}};render(){return q`
+  `;connectedCallback(){super.connectedCallback(),this.load(),this.loadHostname()}async load(){this.loading=!0;try{let e=await f.getSettings();this.settings=e.settings??null,this.error=e.error??""}catch(e){this.error=e.message}finally{this.loading=!1}}async loadHostname(){try{let e=await f.system();this.hostname=e?.ecu?.hostname??""}catch{this.hostname=""}}render(){return o`
       <div class="panel">
         <h2>ECU settings</h2>
-        ${this.notice?q`<div class="banner ok">${this.notice}</div>`:z}
-        ${this.error?q`<div class="banner err">⚠ ${this.error}</div>`:z}
-        ${this.loading&&!this.settings?q`<div class="loading">Loading…</div>`:q`<settings-form
+        ${this.notice?o`<div class="banner ok">${this.notice}</div>`:c}
+        ${this.error?o`<div class="banner err">⚠ ${this.error}</div>`:c}
+        ${this.loading&&!this.settings?o`<div class="loading">Loading…</div>`:o`<settings-form
               .settings=${this.settings??{ecu_id:"",mac:"",pan_override:"",zigbee_type:"apsystems"}}
               .hostname=${this.hostname}
               @save=${this.onSave}
@@ -1958,7 +2229,7 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
         <h2>Account &amp; security</h2>
         <account-security-form></account-security-form>
       </div>
-    `}}customElements.define("settings-view",DQ);class LQ extends ${static properties={state:{state:!0},loading:{state:!0},error:{state:!0},notice:{state:!0},adding:{state:!0},addError:{state:!0},pendingFp:{state:!0},pwError:{state:!0},deleting:{state:!0}};constructor(){super();this.state=null,this.loading=!1,this.error="",this.notice="",this.adding=!1,this.addError="",this.pendingFp="",this.pwError="",this.deleting=!1}static styles=L`
+    `}}customElements.define("settings-view",xn);class yn extends h{static properties={state:{state:!0},loading:{state:!0},error:{state:!0},notice:{state:!0},adding:{state:!0},addError:{state:!0},pendingFp:{state:!0},pwError:{state:!0},deleting:{state:!0}};constructor(){super();this.onVisible=()=>{if(document.visibilityState==="visible")this.load()};this.addKey=async(e)=>{if(e.preventDefault(),this.adding)return;this.addError="",this.notice="";let t=this.val("pubkey").trim();if(!t){this.addError="Paste a public key.";return}this.adding=!0;try{this.state=await f.addSshKey(t,this.val("comment").trim()),this.error=this.state.error??"",this.notice="Key added.",this.clear("pubkey"),this.clear("comment")}catch(r){this.addError=r.message||"failed"}finally{this.adding=!1}};this.cancelDelete=()=>{if(this.deleting)return;this.pendingFp="",this.pwError=""};this.confirmDelete=async()=>{if(this.deleting)return;let e=this.val("delpw");if(!e){this.pwError="Password required.";return}this.deleting=!0,this.pwError="",this.notice="";try{if(!await f.verifyPassword(e)){this.pwError="Password is wrong.";return}this.state=await f.removeSshKey(this.pendingFp),this.error=this.state.error??"",this.notice="Key removed.",this.pendingFp=""}catch(t){this.pwError=t.message||"failed"}finally{this.deleting=!1}};this.onDialogKey=(e)=>{if(e.key==="Enter")e.preventDefault(),this.confirmDelete();else if(e.key==="Escape")e.preventDefault(),this.cancelDelete()};this.state=null,this.loading=!1,this.error="",this.notice="",this.adding=!1,this.addError="",this.pendingFp="",this.pwError="",this.deleting=!1}static styles=m`
     :host { display: block; }
     .panel {
       background: var(--surface);
@@ -2063,34 +2334,34 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
     .dialog button { margin-top: 0; }
     .dialog button.secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); }
     .dialog .err { color: var(--err); font-size: 12px; margin-top: 8px; }
-  `;onVisible=()=>{if(document.visibilityState==="visible")this.load()};connectedCallback(){super.connectedCallback(),this.load(),document.addEventListener("visibilitychange",this.onVisible)}disconnectedCallback(){document.removeEventListener("visibilitychange",this.onVisible),super.disconnectedCallback()}async load(){this.loading=!0;try{this.state=await A.sshKeys(),this.error=this.state.error??""}catch(Q){this.error=Q.message}finally{this.loading=!1}}val(Q){return this.renderRoot.querySelector(`#${Q}`)?.value??""}clear(Q){let Y=this.renderRoot.querySelector(`#${Q}`);if(Y)Y.value=""}addKey=async(Q)=>{if(Q.preventDefault(),this.adding)return;this.addError="",this.notice="";let Y=this.val("pubkey").trim();if(!Y){this.addError="Paste a public key.";return}this.adding=!0;try{this.state=await A.addSshKey(Y,this.val("comment").trim()),this.error=this.state.error??"",this.notice="Key added.",this.clear("pubkey"),this.clear("comment")}catch(G){this.addError=G.message||"failed"}finally{this.adding=!1}};askDelete(Q){this.pendingFp=Q,this.pwError="",queueMicrotask(()=>{this.renderRoot.querySelector("#delpw")?.focus()})}cancelDelete=()=>{if(this.deleting)return;this.pendingFp="",this.pwError=""};confirmDelete=async()=>{if(this.deleting)return;let Q=this.val("delpw");if(!Q){this.pwError="Password required.";return}this.deleting=!0,this.pwError="",this.notice="";try{if(!await A.verifyPassword(Q)){this.pwError="Password is wrong.";return}this.state=await A.removeSshKey(this.pendingFp),this.error=this.state.error??"",this.notice="Key removed.",this.pendingFp=""}catch(Y){this.pwError=Y.message||"failed"}finally{this.deleting=!1}};onDialogKey=(Q)=>{if(Q.key==="Enter")Q.preventDefault(),this.confirmDelete();else if(Q.key==="Escape")Q.preventDefault(),this.cancelDelete()};renderKey(Q){return q`
+  `;connectedCallback(){super.connectedCallback(),this.load(),document.addEventListener("visibilitychange",this.onVisible)}disconnectedCallback(){document.removeEventListener("visibilitychange",this.onVisible),super.disconnectedCallback()}async load(){this.loading=!0;try{this.state=await f.sshKeys(),this.error=this.state.error??""}catch(e){this.error=e.message}finally{this.loading=!1}}val(e){return this.renderRoot.querySelector(`#${e}`)?.value??""}clear(e){let t=this.renderRoot.querySelector(`#${e}`);if(t)t.value=""}askDelete(e){this.pendingFp=e,this.pwError="",queueMicrotask(()=>{this.renderRoot.querySelector("#delpw")?.focus()})}renderKey(e){return o`
       <li class="key">
         <div class="keymeta">
-          ${Q.comment?q`<div class="comment">${Q.comment}</div>`:q`<div class="comment none">(no comment)</div>`}
-          <div class="fp">${Q.fingerprint}</div>
-          <div class="added">Added ${G4(Q.added_ms)}</div>
+          ${e.comment?o`<div class="comment">${e.comment}</div>`:o`<div class="comment none">(no comment)</div>`}
+          <div class="fp">${e.fingerprint}</div>
+          <div class="added">Added ${ne(e.added_ms)}</div>
         </div>
         <button
           class="danger"
           type="button"
-          @click=${()=>this.askDelete(Q.fingerprint)}
+          @click=${()=>this.askDelete(e.fingerprint)}
           ?disabled=${this.deleting}
         >
           Remove
         </button>
       </li>
-    `}renderKeysPanel(){let Q=this.state?.keys??[],Y=this.state?.provider??"";return q`
+    `}renderKeysPanel(){let e=this.state?.keys??[],t=this.state?.provider??"";return o`
       <div class="panel">
         <h2>SSH keys</h2>
         <p class="sub">
-          Authorized keys for shell access${Y?q` · provider: ${Y}`:z}${this.state?.host_user?q` (${this.state.host_user})`:z}.
+          Authorized keys for shell access${t?o` · provider: ${t}`:c}${this.state?.host_user?o` (${this.state.host_user})`:c}.
         </p>
-        ${this.notice?q`<div class="banner ok">${this.notice}</div>`:z}
-        ${this.error?q`<div class="banner err">⚠ ${this.error}</div>`:z}
-        ${this.loading&&!this.state?q`<div class="loading">Loading…</div>`:Q.length===0?q`<div class="nudge">
+        ${this.notice?o`<div class="banner ok">${this.notice}</div>`:c}
+        ${this.error?o`<div class="banner err">⚠ ${this.error}</div>`:c}
+        ${this.loading&&!this.state?o`<div class="loading">Loading…</div>`:e.length===0?o`<div class="nudge">
                 No SSH keys — add one below for shell access.
-              </div>`:q`<ul class="keys">
-                ${Q.map((G)=>this.renderKey(G))}
+              </div>`:o`<ul class="keys">
+                ${e.map((r)=>this.renderKey(r))}
               </ul>`}
 
         <form class="addrow" @submit=${this.addKey}>
@@ -2106,11 +2377,11 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
           <button class="primary" type="submit" ?disabled=${this.adding}>
             ${this.adding?"…":"Add key"}
           </button>
-          ${this.addError?q`<div class="banner err" style="margin-top:12px">⚠ ${this.addError}</div>`:z}
+          ${this.addError?o`<div class="banner err" style="margin-top:12px">⚠ ${this.addError}</div>`:c}
         </form>
       </div>
-    `}renderDeleteDialog(){if(!this.pendingFp)return z;return q`
-      <div class="backdrop" @click=${(Q)=>{if(Q.target===Q.currentTarget)this.cancelDelete()}}>
+    `}renderDeleteDialog(){if(!this.pendingFp)return c;return o`
+      <div class="backdrop" @click=${(e)=>{if(e.target===e.currentTarget)this.cancelDelete()}}>
         <div class="dialog" role="dialog" aria-modal="true">
           <h3>Remove SSH key</h3>
           <p>
@@ -2126,7 +2397,7 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
             @keydown=${this.onDialogKey}
             ?disabled=${this.deleting}
           />
-          ${this.pwError?q`<div class="err">${this.pwError}</div>`:z}
+          ${this.pwError?o`<div class="err">${this.pwError}</div>`:c}
           <div class="row">
             <button class="secondary" type="button" @click=${this.cancelDelete} ?disabled=${this.deleting}>
               Cancel
@@ -2137,10 +2408,10 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
           </div>
         </div>
       </div>
-    `}render(){return q`
+    `}render(){return o`
       ${this.renderKeysPanel()}
       ${this.renderDeleteDialog()}
-    `}}customElements.define("security-view",LQ);class FQ extends ${static properties={items:{attribute:!1},route:{type:String},open:{type:Boolean},version:{type:String},commit:{type:String}};constructor(){super();this.items=[],this.route="dashboard",this.open=!1,this.version="",this.commit=""}close=()=>{this.dispatchEvent(new CustomEvent("close",{bubbles:!0,composed:!0}))};static styles=L`
+    `}}customElements.define("security-view",yn);class _n extends h{static properties={items:{attribute:!1},route:{type:String},open:{type:Boolean},version:{type:String},commit:{type:String}};constructor(){super();this.close=()=>{this.dispatchEvent(new CustomEvent("close",{bubbles:!0,composed:!0}))};this.items=[],this.route="dashboard",this.open=!1,this.version="",this.commit=""}static styles=m`
     :host { display: block; height: 100%; }
     nav {
       height: 100%;
@@ -2200,20 +2471,20 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
       nav.open { transform: translateX(0); box-shadow: 4px 0 32px rgba(0, 0, 0, 0.5); }
       .scrim { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 20; }
     }
-  `;render(){return q`
+  `;render(){return o`
       <nav class=${this.open?"open":""}>
         <div class="brand">ECU CONSOLE</div>
-        ${this.items.map((Q)=>q`<a
-            class="item ${this.route===Q.id?"active":""}"
-            href="#/${Q.id}"
+        ${this.items.map((e)=>o`<a
+            class="item ${this.route===e.id?"active":""}"
+            href="#/${e.id}"
             @click=${this.close}
-          ><span class="ic">${Q.icon}</span>${Q.label}</a>`)}
-        ${this.version||this.commit?q`<div class="foot" title="OpenAPS ecu-web ${this.version}${this.commit?` (${this.commit})`:""}">
-              ${this.version||"—"}${this.commit?q` · ${this.commit}`:z}
-            </div>`:z}
+          ><span class="ic">${e.icon}</span>${e.label}</a>`)}
+        ${this.version||this.commit?o`<div class="foot" title="OpenAPS ecu-web ${this.version}${this.commit?` (${this.commit})`:""}">
+              ${this.version||"—"}${this.commit?o` · ${this.commit}`:c}
+            </div>`:c}
       </nav>
-      ${this.open?q`<div class="scrim" @click=${this.close}></div>`:z}
-    `}}customElements.define("app-nav",FQ);var V3=[{id:"dashboard",label:"Dashboard",icon:"▮▮"},{id:"inverters",label:"Inverters",icon:"⌁"},{id:"alarms",label:"Alarms",icon:"!"},{id:"events",label:"Events",icon:"≣"},{id:"profiles",label:"Profiles",icon:"⛭"},{id:"settings",label:"Settings",icon:"⚙"},{id:"security",label:"Security",icon:"⚿"}];class IQ extends ${static properties={ready:{state:!0},authed:{state:!0},configured:{state:!0},route:{state:!0},fleet:{state:!0},system:{state:!0},names:{state:!0},customProfiles:{state:!0},navOpen:{state:!0}};closeSSE=null;sysTimer=null;settingsCache=null;constructor(){super();this.ready=!1,this.authed=!1,this.configured=!0,this.route="dashboard",this.fleet=null,this.system=null,this.names={},this.customProfiles={},this.navOpen=!1}static styles=L`
+      ${this.open?o`<div class="scrim" @click=${this.close}></div>`:c}
+    `}}customElements.define("app-nav",_n);var yt=[{id:"dashboard",label:"Dashboard",icon:"▮▮"},{id:"inverters",label:"Inverters",icon:"⌁"},{id:"alarms",label:"Alarms",icon:"!"},{id:"events",label:"Events",icon:"≣"},{id:"profiles",label:"Profiles",icon:"⛭"},{id:"settings",label:"Settings",icon:"⚙"},{id:"logs",label:"Logs",icon:"▤"},{id:"infos",label:"Infos",icon:"ⓘ"},{id:"security",label:"Security",icon:"⚿"}];class $n extends h{static properties={ready:{state:!0},authed:{state:!0},configured:{state:!0},route:{state:!0},fleet:{state:!0},system:{state:!0},names:{state:!0},customProfiles:{state:!0},navOpen:{state:!0}};constructor(){super();this.closeSSE=null;this.sysTimer=null;this.settingsCache=null;this.onUnauthorized=()=>{if(!this.authed)return;this.authed=!1,this.stopStreams(),this.fleet=null,this.system=null};this.onHash=()=>{let e=(location.hash.replace(/^#\/?/,"")||"dashboard").split("/")[0];if(this.route=yt.some((t)=>t.id===e)?e:"dashboard",this.navOpen=!1,this.route==="dashboard"&&this.authed)this.fetchOverlays()};this.onAuthed=async()=>{this.authed=!0,this.configured=!0,this.startStreams()};this.logout=async()=>{try{await f.logout()}catch{}this.authed=!1,this.stopStreams(),this.fleet=null,this.system=null};this.onRename=async(e)=>{let{uid:t,name:r}=e.detail,n=this.settingsCache??{ecu_id:"",mac:"",pan_override:"",zigbee_type:""},i={...n.inverter_names??{}};if(r.trim())i[t]=r.trim();else delete i[t];let s={...n,inverter_names:i};try{await f.saveSettings(s),this.settingsCache=s,this.names=i}catch{}};this.ready=!1,this.authed=!1,this.configured=!0,this.route="dashboard",this.fleet=null,this.system=null,this.names={},this.customProfiles={},this.navOpen=!1}static styles=m`
     :host { display: block; }
     .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
     main { padding: 24px 28px; }
@@ -2265,19 +2536,19 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
       button.hamburger { display: inline-flex; }
       main { padding: 18px 16px; }
     }
-  `;connectedCallback(){super.connectedCallback(),window.addEventListener("hashchange",this.onHash),q3(this.onUnauthorized),this.onHash(),this.init()}disconnectedCallback(){super.disconnectedCallback(),window.removeEventListener("hashchange",this.onHash),q3(null),this.stopStreams()}onUnauthorized=()=>{if(!this.authed)return;this.authed=!1,this.stopStreams(),this.fleet=null,this.system=null};onHash=()=>{let Q=(location.hash.replace(/^#\/?/,"")||"dashboard").split("/")[0];if(this.route=V3.some((Y)=>Y.id===Q)?Q:"dashboard",this.navOpen=!1,this.route==="dashboard"&&this.authed)this.fetchOverlays()};async init(){try{let Q=await A.authStatus();if(this.configured=Q.configured,this.authed=Q.authenticated,this.authed)this.startStreams()}catch{}finally{this.ready=!0}}onAuthed=async()=>{this.authed=!0,this.configured=!0,this.startStreams()};logout=async()=>{try{await A.logout()}catch{}this.authed=!1,this.stopStreams(),this.fleet=null,this.system=null};startStreams(){this.stopStreams(),this.closeSSE=n3((Y)=>{this.fleet=Y});let Q=()=>A.system().then((Y)=>this.system=Y).catch(()=>{});Q(),this.sysTimer=setInterval(Q,5000),this.fetchSettings(),this.fetchOverlays()}async fetchSettings(){try{let Q=await A.getSettings();if(Q.settings)this.settingsCache=Q.settings,this.names=Q.settings.inverter_names??{}}catch{}}async fetchOverlays(){try{let Q=await A.overlays(),Y={};for(let G of Q)for(let X of G.uids)Y[X]=G.id;this.customProfiles=Y}catch{}}onRename=async(Q)=>{let{uid:Y,name:G}=Q.detail,X=this.settingsCache??{ecu_id:"",mac:"",pan_override:"",zigbee_type:""},K={...X.inverter_names??{}};if(G.trim())K[Y]=G.trim();else delete K[Y];let B={...X,inverter_names:K};try{await A.saveSettings(B),this.settingsCache=B,this.names=K}catch{}};stopStreams(){if(this.closeSSE?.(),this.closeSSE=null,this.sysTimer)clearInterval(this.sysTimer);this.sysTimer=null}activeView(){switch(this.route){case"inverters":return q`<inverters-view
+  `;connectedCallback(){super.connectedCallback(),window.addEventListener("hashchange",this.onHash),st(this.onUnauthorized),this.onHash(),this.init()}disconnectedCallback(){super.disconnectedCallback(),window.removeEventListener("hashchange",this.onHash),st(null),this.stopStreams()}async init(){try{let e=await f.authStatus();if(this.configured=e.configured,this.authed=e.authenticated,this.authed)this.startStreams()}catch{}finally{this.ready=!0}}startStreams(){this.stopStreams(),this.closeSSE=Gt((t)=>{this.fleet=t});let e=()=>f.system().then((t)=>this.system=t).catch(()=>{});e(),this.sysTimer=setInterval(e,5000),this.fetchSettings(),this.fetchOverlays()}async fetchSettings(){try{let e=await f.getSettings();if(e.settings)this.settingsCache=e.settings,this.names=e.settings.inverter_names??{}}catch{}}async fetchOverlays(){try{let e=await f.overlays(),t={};for(let r of e)for(let n of r.uids)t[n]=r.id;this.customProfiles=t}catch{}}stopStreams(){if(this.closeSSE?.(),this.closeSSE=null,this.sysTimer)clearInterval(this.sysTimer);this.sysTimer=null}activeView(){switch(this.route){case"logs":return o`<logs-view></logs-view>`;case"infos":return o`<infos-view></infos-view>`;case"inverters":return o`<inverters-view
           .fleet=${this.fleet}
           .names=${this.names}
           @rename=${this.onRename}
-        ></inverters-view>`;case"alarms":return q`<alarms-view .fleet=${this.fleet}></alarms-view>`;case"events":return q`<events-view></events-view>`;case"profiles":return q`<profiles-view></profiles-view>`;case"settings":return q`<settings-view></settings-view>`;case"security":return q`<security-view></security-view>`;default:return q`<dashboard-view
+        ></inverters-view>`;case"alarms":return o`<alarms-view .fleet=${this.fleet}></alarms-view>`;case"events":return o`<events-view></events-view>`;case"profiles":return o`<profiles-view></profiles-view>`;case"settings":return o`<settings-view></settings-view>`;case"security":return o`<security-view></security-view>`;default:return o`<dashboard-view
           .fleet=${this.fleet}
           .system=${this.system}
           .names=${this.names}
           .profiles=${this.customProfiles}
-        ></dashboard-view>`}}render(){if(!this.ready)return z;if(!this.authed)return q`<login-view .configured=${this.configured} @authed=${this.onAuthed}></login-view>`;let Q=V3.find((G)=>G.id===this.route)?.label??"Dashboard",Y=this.system?.invdriver_connected??!1;return q`
+        ></dashboard-view>`}}render(){if(!this.ready)return c;if(!this.authed)return o`<login-view .configured=${this.configured} @authed=${this.onAuthed}></login-view>`;let e=yt.find((r)=>r.id===this.route)?.label??"Dashboard",t=this.system?.invdriver_connected??!1;return o`
       <div class="layout">
         <app-nav
-          .items=${V3}
+          .items=${yt}
           .route=${this.route}
           .open=${this.navOpen}
           .version=${this.system?.web_version??""}
@@ -2288,12 +2559,12 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
           <div class="topbar">
             <div class="titlewrap">
               <button class="hamburger" aria-label="Menu" aria-expanded=${this.navOpen} @click=${()=>this.navOpen=!this.navOpen}>☰</button>
-              <h1>${Q}</h1>
+              <h1>${e}</h1>
             </div>
             <div class="right">
               <span class="conn">
-                <span class="dot ${Y?"on":"off"}"></span>
-                inv-driver ${Y?"connected":"down"}
+                <span class="dot ${t?"on":"off"}"></span>
+                inv-driver ${t?"connected":"down"}
               </span>
               <button class="logout" @click=${this.logout}>Sign out</button>
             </div>
@@ -2301,4 +2572,4 @@ Enter the replacement's 12-digit serial, or leave blank to scan for it. The new 
           ${this.activeView()}
         </main>
       </div>
-    `}}customElements.define("ecu-app",IQ);
+    `}}customElements.define("ecu-app",$n);

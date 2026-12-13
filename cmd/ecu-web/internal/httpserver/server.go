@@ -86,6 +86,7 @@ type Server struct {
 	cfg  Config
 	hub  *Hub
 	hist *powerhistory.Ring
+	logsStore  *systemLogsStore
 
 	// sysCache coalesces /api/system fetches so many browser polls don't
 	// each open a controller connection to inv-driver.
@@ -116,6 +117,7 @@ func New(cfg Config) *Server {
 		path = filepath.Join(cfg.StateDir, "power-history.json")
 	}
 	s.hist = powerhistory.New(capacity, path)
+	s.logsStore = newSystemLogsStore(s)
 	return s
 }
 
@@ -162,6 +164,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/profiles/base", s.cfg.Auth.Require(http.HandlerFunc(s.handleSelectBase)))
 	mux.Handle("PUT /api/profiles/overlay", s.cfg.Auth.Require(http.HandlerFunc(s.handlePutOverlay)))
 	mux.Handle("DELETE /api/profiles/overlay", s.cfg.Auth.Require(http.HandlerFunc(s.handleDeleteOverlay)))
+	mux.Handle("GET /api/system-logs", s.cfg.Auth.Require(http.HandlerFunc(s.handleGetSystemLogs)))
+	mux.Handle("POST /api/system-logs", s.cfg.Auth.Require(http.HandlerFunc(s.handlePostSystemLogs)))
 	mux.Handle("GET /api/history", s.cfg.Auth.Require(http.HandlerFunc(s.handleHistory)))
 	mux.Handle("POST /api/power", s.cfg.Auth.Require(http.HandlerFunc(s.handleSetPower)))
 	mux.Handle("POST /api/pairing/scan", s.cfg.Auth.Require(http.HandlerFunc(s.handlePairingScan)))

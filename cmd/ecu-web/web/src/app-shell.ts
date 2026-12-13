@@ -2,6 +2,8 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, setUnauthorizedHandler, streamFleet, type Fleet, type SystemStatus, type Settings } from "./api.ts";
 import "./views/login-view.ts";
 import "./views/dashboard-view.ts";
+import "./views/logs-view.ts";
+import "./views/infos-view.ts";
 import "./views/inverters-view.ts";
 import "./views/alarms-view.ts";
 import "./views/events-view.ts";
@@ -18,6 +20,8 @@ const NAV: NavItem[] = [
   { id: "events", label: "Events", icon: "≣" },
   { id: "profiles", label: "Profiles", icon: "⛭" },
   { id: "settings", label: "Settings", icon: "⚙" },
+  { id: "logs", label: "Logs", icon: "▤" },
+  { id: "infos", label: "Infos", icon: "ⓘ" },
   { id: "security", label: "Security", icon: "⚿" },
 ];
 
@@ -252,6 +256,10 @@ export class EcuApp extends LitElement {
 
   private activeView() {
     switch (this.route) {
+      case "logs":
+        return html`<logs-view></logs-view>`;
+      case "infos":
+        return html`<infos-view></infos-view>`;
       case "inverters":
         return html`<inverters-view
           .fleet=${this.fleet}
