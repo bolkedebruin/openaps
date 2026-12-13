@@ -47,13 +47,20 @@ func TestDialLoop_DialSuccess(t *testing.T) {
 	defer cancel()
 
 	var connects atomic.Int32
+	connected := make(chan struct{}, 1)
 	done := make(chan error, 1)
 	go func() {
 		done <- DialLoop(ctx, DialLoopConfig{
 			SocketPath: path,
 			MinBackoff: 10 * time.Millisecond,
 			MaxBackoff: 50 * time.Millisecond,
-			OnConnect:  func() { connects.Add(1) },
+			OnConnect: func() {
+				connects.Add(1)
+				select {
+				case connected <- struct{}{}:
+				default:
+				}
+			},
 			Session: func(ctx context.Context, conn net.Conn) error {
 				// Session returns immediately; caller closes conn.
 				return io.EOF
@@ -65,6 +72,14 @@ func TestDialLoop_DialSuccess(t *testing.T) {
 	case <-accepted:
 	case <-time.After(2 * time.Second):
 		t.Fatal("server never accepted")
+	}
+	// The server can accept before the client's dial returns. Cancelling
+	// then makes the dial report the cancellation, and OnConnect never runs.
+	// Wait for the client side to see the connection first.
+	select {
+	case <-connected:
+	case <-time.After(2 * time.Second):
+		t.Fatal("OnConnect never fired")
 	}
 	cancel()
 	select {
