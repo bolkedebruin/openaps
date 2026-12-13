@@ -63,6 +63,17 @@ describe("<ecu-clients-card>", () => {
     expect(t).toContain("hub");
   });
 
+  test("shows ecu-zb for its backend id, with the id as tooltip", async () => {
+    const el = await mount({
+      invdriver_connected: true, sse_clients: 0,
+      peers: [{ backend: "apsystems-stock-zb", version: "v1.1.32", hostname: "ecu", role: "PUBLISHER", connected_at_ms: 1, peer_uid: 0, controller: false }],
+    });
+    const name = [...(el.shadowRoot?.querySelectorAll(".peer .name") ?? [])].find((n) => n.textContent === "ecu-zb");
+    expect(name).toBeDefined();
+    expect(name?.getAttribute("title")).toBe("apsystems-stock-zb");
+    expect(text(el)).not.toContain("apsystems-stock-zb");
+  });
+
   test("marks the hub offline when inv-driver is disconnected", async () => {
     const el = await mount({ invdriver_connected: false, sse_clients: 0, peers: [] });
     expect(text(el)).toContain("offline");
