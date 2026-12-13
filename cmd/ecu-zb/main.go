@@ -28,7 +28,8 @@ import (
 	"github.com/bolkedebruin/openaps/internal/zigbee/uart"
 )
 
-const version = "0.1.0"
+// version is stamped at build time via -ldflags '-X main.version=...'.
+var version = "dev"
 
 func main() {
 	cfg := parseFlags()
@@ -176,7 +177,7 @@ func run(cfg config) error {
 	br := tap.NewBroadcaster(tap.SectionInfo{
 		Hardware: "APsystems ECU-R-Pro",
 		OS:       unameString(),
-		UserAppl: "ecu-zb v" + version,
+		UserAppl: "ecu-zb " + version,
 	})
 	srv := tap.NewServer(br, cfg.tapSock, cfg.tapTCP)
 	if err := srv.Start(ctx); err != nil {
