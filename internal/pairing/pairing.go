@@ -300,7 +300,35 @@ func (m *Manager) settleDur() time.Duration {
 	return commitSettle
 }
 
-// verifyRetryDur is the wait between rebindVerify passes, overridable for
+// fleetVerifyAttempts is the number of verification passes over the fleet
+// after a rekey or channel change: one immediate pass, then two retries for
+// the units that rejoin late (QS1A can take 5-10 s to answer a directed
+// 0x0E). migrateVerifyAttempts is the same budget for one migrated unit,
+// which gets more attempts because a single query is all it has.
+const (
+	fleetVerifyAttempts   = 3
+	migrateVerifyAttempts = 6
+)
+
+// retryVerify runs pass up to attempts times, waiting verifyRetryDur between
+// attempts. It stops early when pass reports done or returns an error, and
+// returns ctx.Err() when the wait is cancelled. Exhausting the attempts is
+// not an error: the caller judges its own partial result.
+func (m *Manager) retryVerify(ctx context.Context, attempts int, pass func(attempt int) (done bool, err error)) error {
+	for attempt := 1; ; attempt++ {
+		done, err := pass(attempt)
+		if done || err != nil || attempt >= attempts {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(m.verifyRetryDur()):
+		}
+	}
+}
+
+// verifyRetryDur is the wait between verification attempts, overridable for
 // tests via Manager.VerifyRetrySleep.
 func (m *Manager) verifyRetryDur() time.Duration {
 	if m.VerifyRetrySleep > 0 {
@@ -382,18 +410,27 @@ func (m *Manager) rebindVerify(ctx context.Context, serials []string, t rebindTe
 	// works. Without the retry the op reported "1/3 verified" when the
 	// fleet was in fact fully converged, confusing the operator.
 	verified := map[string]uint16{}
-	m.verifyPass(ctx, serials, verified)
+	busErr := m.retryVerify(ctx, fleetVerifyAttempts, func(int) (bool, error) {
+		err := m.verifyPass(ctx, serials, verified)
+		return len(verified) == len(serials) || ctx.Err() != nil, err
+	})
+	if ctx.Err() != nil && errors.Is(busErr, ctx.Err()) {
+		// A cancelled wait is not a bus failure: report what was verified.
+		busErr = nil
+	}
 
-	const verifyRetries = 2
-	for retry := 0; retry < verifyRetries && len(verified) < len(serials); retry++ {
-		if ctx.Err() != nil {
-			break
-		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(m.verifyRetryDur()):
-		}
-		m.verifyPass(ctx, serials, verified)
+	if busErr != nil {
+		// Nobody asked the fleet. A report of stragglers here would send the
+		// operator after inverters that are almost certainly fine. It would
+		// also hide the one thing that is not.
+		msg := fmt.Sprintf("%v; %d of %d inverters verified before the bus went away", busErr, len(verified), len(serials))
+		m.status.update(func(st *PairingStatus) {
+			st.Stage = StageError
+			st.Error = msg
+			st.Done = len(verified)
+		})
+		m.milestone(context.Background(), "", t.errKind, "error", msg)
+		return len(verified)
 	}
 
 	for _, s := range serials {
@@ -421,20 +458,29 @@ func (m *Manager) rebindVerify(ctx context.Context, serials []string, t rebindTe
 
 // verifyPass runs one verification round over serials not yet present in
 // verified: per-serial getShortAddr, on success persist + mark verified +
-// record in the map. Failures are silent here — the caller decides whether
-// to retry or accept the partial result. The status update tracks progress
-// across passes so the UI shows the cumulative verified count.
-func (m *Manager) verifyPass(ctx context.Context, serials []string, verified map[string]uint16) {
+// record in the map. An inverter that does not answer stays silent here.
+// The caller decides whether to retry or to accept the partial result. A bus
+// failure comes back as an error. No number of retries reaches a fleet
+// through a radio path that is not there. A report of the units as
+// unverified would blame them for it. The status update tracks progress
+// across passes, so the UI shows the cumulative verified count.
+func (m *Manager) verifyPass(ctx context.Context, serials []string, verified map[string]uint16) error {
 	for _, s := range serials {
 		if _, ok := verified[s]; ok {
 			continue
 		}
 		if ctx.Err() != nil {
-			return
+			return nil
 		}
 		m.status.update(func(st *PairingStatus) { st.CurrentSerial = s; st.Substep = "verify " + s; st.Done = len(verified) })
 		sa, err := m.Transport.getShortAddr(ctx, s)
-		if err != nil || sa == 0 {
+		if err != nil {
+			if errors.Is(err, errBusUnavailable) {
+				return err
+			}
+			continue
+		}
+		if sa == 0 {
 			continue
 		}
 		if m.Store != nil {
@@ -444,6 +490,7 @@ func (m *Manager) verifyPass(ctx context.Context, serials []string, verified map
 		m.status.upsertInverter(PerInverter{Serial: s, ShortAddr: uint32(sa), State: "verified"})
 		verified[s] = sa
 	}
+	return nil
 }
 
 // errResp constructs a failure PairingResponse.

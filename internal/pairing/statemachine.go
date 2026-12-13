@@ -122,6 +122,45 @@ func (m *Manager) sweepScan(ctx context.Context, restoreCh, chLo, chHi, dwell ui
 	return out, heardOn, nil
 }
 
+// awaitShortAddr asks for a migrated unit's short address. It retries until
+// the unit answers or the attempts run out. A bus failure stops it at once.
+// No number of retries repairs a radio path that is not there.
+func (m *Manager) awaitShortAddr(ctx context.Context, serial string) (uint16, error) {
+	var sa uint16
+	var last error
+	err := m.retryVerify(ctx, migrateVerifyAttempts, func(attempt int) (bool, error) {
+		m.status.setStage(StageBind, fmt.Sprintf("re-query short address (%d/%d)", attempt, migrateVerifyAttempts))
+		got, err := m.Transport.getShortAddr(ctx, serial)
+		switch {
+		case ctx.Err() != nil:
+			// Cancellation wins over whatever the radio was about to say.
+			// An aborted op therefore reports as aborted, not as an inverter
+			// that failed to answer.
+			return false, ctx.Err()
+		case err == nil && got != 0:
+			sa = got
+			return true, nil
+		case err == nil:
+			// A short address of zero is the unit saying "not joined yet".
+			// That is the same transient that the retries exist for. That
+			// answer is not more final than silence.
+			last = fmt.Errorf("inverter %s reports short_addr 0 (not joined)", serial)
+		case errors.Is(err, errBusUnavailable):
+			return false, err
+		default:
+			last = err
+		}
+		return false, nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	if sa == 0 {
+		return 0, fmt.Errorf("inverter %s did not answer in %d attempts: %w", serial, migrateVerifyAttempts, last)
+	}
+	return sa, nil
+}
+
 // scanChannel parks the module on the rendezvous PAN at ch and runs one
 // report-id window. It records nothing: a listen hears every unit in range,
 // a neighbour's fleet included, so each caller records only what it owns.
@@ -332,6 +371,12 @@ func (m *Manager) bindAndMigrate(ctx context.Context, serial string) error {
 	m.status.setStage(StageBind, "query short address")
 	sa, err := m.Transport.getShortAddr(ctx, serial)
 	if err != nil {
+		if errors.Is(err, errBusUnavailable) {
+			// The path to the radio failed, not the inverter. A rendezvous
+			// would put a PAN-change broadcast on the air to answer a
+			// question that we never managed to ask.
+			return fmt.Errorf("query short address: %w", err)
+		}
 		// The unit is not reachable on our PAN. Try the channels it is
 		// most likely on, then sweep for it, and migrate from where it
 		// answers.
@@ -348,10 +393,9 @@ func (m *Manager) bindAndMigrate(ctx context.Context, serial string) error {
 			return fmt.Errorf("migrate from channel %d: %w", srcCh, migErr)
 		}
 		// Re-query after migration.
-		m.status.setStage(StageBind, "re-query short address")
-		sa, err = m.Transport.getShortAddr(ctx, serial)
+		sa, err = m.awaitShortAddr(ctx, serial)
 		if err != nil {
-			return fmt.Errorf("get short addr after migrate from channel %d: %w", srcCh, err)
+			return fmt.Errorf("after migrate from channel %d: %w", srcCh, err)
 		}
 	}
 	if sa == 0 {
