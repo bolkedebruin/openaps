@@ -83,10 +83,10 @@ type Config struct {
 
 // Server is the assembled HTTP service.
 type Server struct {
-	cfg  Config
-	hub  *Hub
-	hist *powerhistory.Ring
-	logsStore  *systemLogsStore
+	cfg       Config
+	hub       *Hub
+	hist      *powerhistory.Ring
+	logsStore *systemLogsStore
 
 	// sysCache coalesces /api/system fetches so many browser polls don't
 	// each open a controller connection to inv-driver.

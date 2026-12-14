@@ -229,17 +229,17 @@ export class LogsView extends LitElement {
       <div class="panel">
         <div class="head">
           <div>
-            <h2>Diagnostic &amp; Journaux système (Logs)</h2>
+            <h2>System Logs &amp; Diagnostics</h2>
             <p class="sub">
               ${this.enabled
-                ? "Collecte activée — analyse en direct des journaux de l'ECU-C."
-                : "Collecte désactivée (aucune lecture disque ni charge CPU en arrière-plan)."}
+                ? "Collection enabled — live analysis of ECU-C daemon logs."
+                : "Collection disabled (no disk reads or background CPU overhead)."}
             </p>
           </div>
           <div class="controls">
             ${this.enabled
-              ? html`<button class="btn off" @click=${() => void this.toggleEnabled(false)}>Désactiver les logs</button>`
-              : html`<button class="btn on" @click=${() => void this.toggleEnabled(true)}>Activer les logs</button>`}
+              ? html`<button class="btn off" @click=${() => void this.toggleEnabled(false)}>Disable logs</button>`
+              : html`<button class="btn on" @click=${() => void this.toggleEnabled(true)}>Enable logs</button>`}
           </div>
         </div>
         ${this.error ? html`<div class="err">⚠ ${this.error}</div>` : nothing}
@@ -249,9 +249,9 @@ export class LogsView extends LitElement {
         ? nothing
         : html`
             <div class="panel">
-              <h2>Diagnostic automatique des anomalies (${this.issues.length})</h2>
+              <h2>Automatic Issue Summary (${this.issues.length})</h2>
               ${this.issues.length === 0
-                ? html`<div class="ok-box">✓ Aucune erreur ou alerte récente détectée dans les journaux des services OpenAPS.</div>`
+                ? html`<div class="ok-box">✓ No recent errors or warnings detected across OpenAPS daemon logs.</div>`
                 : this.issues.map(
                     (iss) => html`
                       <div class="issue-card ${iss.severity}">
@@ -272,7 +272,7 @@ export class LogsView extends LitElement {
 
             <div class="panel">
               <div class="head" style="margin-bottom:12px;">
-                <h2>Flux des journaux (${this.entries.length} lignes)</h2>
+                <h2>Log Stream (${this.entries.length} lines)</h2>
                 <div class="controls">
                   <select
                     aria-label="Service"
@@ -282,11 +282,11 @@ export class LogsView extends LitElement {
                       void this.load();
                     }}
                   >
-                    <option value="all">Tous les services</option>
+                    <option value="all">All services</option>
                     <option value="inv-driver">inv-driver</option>
                     <option value="ecu-zb">ecu-zb (ZigBee)</option>
                     <option value="ecu-sunspec">ecu-sunspec (Modbus)</option>
-                    <option value="ecu-web">ecu-web (Interface)</option>
+                    <option value="ecu-web">ecu-web (Web UI)</option>
                     <option value="tls-proxy">tls-proxy</option>
                   </select>
                   <label class="chk">
@@ -298,7 +298,7 @@ export class LogsView extends LitElement {
                         void this.load();
                       }}
                     />
-                    Problèmes uniquement
+                    Issues only
                   </label>
                   <label class="chk">
                     <input
@@ -308,12 +308,12 @@ export class LogsView extends LitElement {
                     />
                     Auto (5 s)
                   </label>
-                  <button class="btn" @click=${() => void this.load()}>Actualiser</button>
+                  <button class="btn" @click=${() => void this.load()}>Refresh</button>
                 </div>
               </div>
 
               ${this.entries.length === 0
-                ? html`<div class="empty">Aucune ligne de log correspondant aux filtres.</div>`
+                ? html`<div class="empty">No log lines matching the active filters.</div>`
                 : html`<div class="log-box">
                     ${this.entries.map(
                       (l) => html`<div class="log-line ${l.level}">

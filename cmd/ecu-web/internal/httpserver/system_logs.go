@@ -26,12 +26,12 @@ var defaultLogSources = []logSourceDef{
 }
 
 type logEntryDTO struct {
-	Service  string `json:"service"`
-	Time     string `json:"time"`
-	Level    string `json:"level"`
-	Message  string `json:"message"`
-	Raw      string `json:"raw"`
-	IsIssue  bool   `json:"is_issue"`
+	Service string `json:"service"`
+	Time    string `json:"time"`
+	Level   string `json:"level"`
+	Message string `json:"message"`
+	Raw     string `json:"raw"`
+	IsIssue bool   `json:"is_issue"`
 }
 
 type logIssueSummaryDTO struct {
@@ -171,33 +171,33 @@ func classifyIssue(service, level, msg, raw string) (bool, string, string, strin
 	switch {
 	case strings.Contains(low, "illegaldataaddress"):
 		return true, "sunspec_illegal_addr",
-			"Lecture Modbus hors plage (IllegalDataAddress)",
-			"Un équipement réseau interroge un registre SunSpec inexistant sur le port 502. Bénin si les capteurs utiles remontent bien."
+			"Out-of-range Modbus read (IllegalDataAddress)",
+			"A network client queried an unsupported SunSpec register on TCP port 502. Benign if expected sensors report normally."
 	case strings.Contains(low, "tls handshake error"):
 		return true, "web_tls_handshake",
-			"Certificat TLS auto-signé refusé par un client",
-			"Un navigateur ou script tente d'accéder en HTTPS sans accepter le certificat local de l'ECU-C."
+			"Self-signed TLS certificate rejected by client",
+			"A browser or script attempted an HTTPS request without trusting the ECU-C local certificate."
 	case strings.Contains(low, "panic") || strings.Contains(low, "fatal") || strings.Contains(low, "exited"):
 		return true, service + "_crash",
-			"Arrêt ou redémarrage inattendu du service " + service,
-			"Le processus s'est interrompu puis a été relancé. Vérifiez l'alimentation et la mémoire libre."
+			"Unexpected stop or restart of service " + service,
+			"The process exited and was restarted. Check power supply stability and available memory."
 	case strings.Contains(low, "offline") || strings.Contains(low, "timeout") || strings.Contains(low, "no response"):
 		return true, service + "_radio_timeout",
-			"Délai de réponse radio / onduleur dépassé",
-			"Un ou plusieurs DS3 n'ont pas répondu à temps (faible luminosité, canal ZigBee 16 encombré par le Wi-Fi, ou portée limite)."
+			"Radio / inverter response timeout",
+			"One or more inverters did not respond in time (low irradiance, ZigBee channel congestion, or marginal RF range)."
 	case strings.Contains(low, "disconnected") || strings.Contains(low, "connection refused") || strings.Contains(low, "broken pipe"):
 		return true, service + "_ipc_disconnect",
-			"Perte temporaire de liaison interne entre services",
-			"Un module (ecu-web, ecu-zb ou ecu-sunspec) a perdu la connexion avec inv-driver et tente une reconnexion."
+			"Temporary internal IPC disconnect between services",
+			"A daemon (ecu-web, ecu-zb, or ecu-sunspec) lost its connection to inv-driver and is reconnecting."
 	case strings.Contains(low, "loadoverlaysfromdir"):
 		return false, "", "", ""
 	case level == "error":
 		return true, service + "_error",
-			"Erreur signalée par " + service,
+			"Error reported by " + service,
 			msg
 	case level == "warn":
 		return true, service + "_warn",
-			"Avertissement signalé par " + service,
+			"Warning reported by " + service,
 			msg
 	default:
 		return false, "", "", ""

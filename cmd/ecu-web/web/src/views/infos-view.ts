@@ -20,86 +20,86 @@ export class InfosView extends LitElement {
   render() {
     return html`
       <div class="panel">
-        <h2>Guide des mesures électriques, thermiques et radio (APsystems DS3)</h2>
+        <h2>Electrical, Thermal &amp; Radio Reference Guide (APsystems DS3)</h2>
         <table>
           <thead>
             <tr>
-              <th>Mesure</th>
-              <th>Plage normale</th>
-              <th>Signification &amp; diagnostic</th>
+              <th>Metric</th>
+              <th>Normal Range</th>
+              <th>Meaning &amp; Diagnostics</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="mono">Puissance AC (W)</td>
+              <td class="mono">AC Power (W)</td>
               <td>0 – 880 W</td>
-              <td>Puissance active injectée sur le réseau 230 V par le micro-onduleur. Légèrement inférieure à P1 + P2 (~96 % de rendement).</td>
+              <td>Active power fed into the 230 V grid by the microinverter. Slightly lower than P1 + P2 (~96% conversion efficiency).</td>
             </tr>
             <tr>
-              <td class="mono">Puissance P1 / P2 (W)</td>
-              <td>0 – 450 W / entrée</td>
-              <td>Production instantanée de chacun des deux panneaux solaires connectés au DS3. Permet d'isoler un panneau ombragé ou défectueux.</td>
+              <td class="mono">P1 / P2 Power (W)</td>
+              <td>0 – 450 W / input</td>
+              <td>Instantaneous DC power from each of the two solar modules connected to the DS3. Useful for spotting a shaded or failing panel.</td>
             </tr>
             <tr>
-              <td class="mono">Tension DC P1 / P2 (V)</td>
+              <td class="mono">P1 / P2 DC Voltage (V)</td>
               <td>26 – 45 V DC</td>
-              <td>Tension aux bornes de chaque panneau régulée par le MPPT. En dessous de 22 V, le micro-onduleur ne démarre pas.</td>
+              <td>MPPT-regulated voltage at each module input. Below 22 V, the microinverter will not start up.</td>
             </tr>
             <tr>
-              <td class="mono">Courant DC P1 / P2 (A)</td>
+              <td class="mono">P1 / P2 DC Current (A)</td>
               <td>0 – 18 A</td>
-              <td>Intensité continue délivrée par chaque panneau solaire (directement proportionnelle à l'ensoleillement).</td>
+              <td>Direct current delivered by each solar module (roughly proportional to solar irradiance).</td>
             </tr>
             <tr>
-              <td class="mono">Tension AC (V)</td>
+              <td class="mono">AC Voltage (V)</td>
               <td>207 – 253 V AC</td>
-              <td>Tension du réseau électrique domestique mesurée au point d'injection du DS3. Au-delà de 253 V, l'onduleur découple par sécurité.</td>
+              <td>Grid voltage measured at the DS3 injection point. Above 253 V, the inverter disconnects for overvoltage protection.</td>
             </tr>
             <tr>
-              <td class="mono">Tension Bus (V)</td>
+              <td class="mono">Bus Voltage (V)</td>
               <td>370 – 410 V DC</td>
-              <td>Tension du bus capacitif interne du DS3 qui convertit le continu des panneaux en sinusoïde 230 V.</td>
+              <td>Internal DC capacitor bus voltage converting panel DC into the 230 V AC sine wave.</td>
             </tr>
             <tr>
-              <td class="mono">Température (°C)</td>
-              <td>-10 à +65 °C</td>
-              <td>Température interne du micro-onduleur sous les panneaux. Au-delà de 75 °C, le DS3 réduit automatiquement sa puissance (derating).</td>
+              <td class="mono">Temperature (°C)</td>
+              <td>-10 to +65 °C</td>
+              <td>Internal microinverter temperature beneath the modules. Above 75 °C, the DS3 automatically throttles output (thermal derating).</td>
             </tr>
             <tr>
-              <td class="mono">Fréquence (Hz)</td>
-              <td>49,8 – 50,2 Hz</td>
-              <td>Fréquence du réseau électrique européen.</td>
+              <td class="mono">Frequency (Hz)</td>
+              <td>49.8 – 50.2 Hz</td>
+              <td>European mains grid frequency.</td>
             </tr>
             <tr>
               <td class="mono">RSSI / LQI</td>
-              <td>140 – 255 (bon)</td>
-              <td>Force (RSSI) et qualité (LQI) du signal radio ZigBee (canal 16) entre le DS3 et l'ECU-C. En dessous de 90, des décrochages <em>offline</em> peuvent survenir.</td>
+              <td>140 – 255 (good)</td>
+              <td>ZigBee radio signal strength (RSSI) and link quality (LQI) between the DS3 and ECU-C. Below 90, intermittent <em>offline</em> drops can occur.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="panel">
-        <h2>Fonctions avancées de l'ECU-C OpenAPS</h2>
+        <h2>ECU-C OpenAPS Core Capabilities</h2>
         <table>
           <thead>
             <tr>
-              <th>Fonction</th>
-              <th>Rôle</th>
+              <th>Feature</th>
+              <th>Description</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="mono">Zéro Export / Limite</td>
-              <td>Mesure en temps réel la puissance réseau via les pinces CT (<code>grid_w</code>) et ajuste dynamiquement le plafond de puissance des DS3 pour éviter ou limiter l'injection vers le réseau.</td>
+              <td class="mono">Zero Export / Limit</td>
+              <td>Monitors live grid power via CT clamps (<code>grid_w</code>) and dynamically adjusts the DS3 output cap to prevent or limit grid export.</td>
             </tr>
             <tr>
               <td class="mono">SunSpec Modbus (:502)</td>
-              <td>Expose les registres standard SunSpec sur TCP port 502 pour l'intégration directe avec Home Assistant ou un gestionnaire d'énergie local.</td>
+              <td>Exposes standard SunSpec registers over TCP port 502 for direct integration with Home Assistant or a local energy manager.</td>
             </tr>
             <tr>
-              <td class="mono">Polling ZigBee</td>
-              <td>Cadence d'interrogation radio des onduleurs réglable dans <strong>Settings</strong> (15 s par défaut).</td>
+              <td class="mono">ZigBee Polling</td>
+              <td>Radio telemetry poll cadence across paired inverters (1 s by default in <code>inv-driver</code>).</td>
             </tr>
           </tbody>
         </table>
