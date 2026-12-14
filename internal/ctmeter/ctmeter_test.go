@@ -8,7 +8,7 @@ import (
 
 func buildTestFrame(ch Channel, freqRaw uint32, vA uint32, pA []byte, pfA int32, eA uint32, iA uint32) []byte {
 	frame := make([]byte, FrameSize)
-	// En-tête
+	// Header
 	frame[0] = 0xfb
 	frame[1] = 0xfb
 	frame[2] = 0x55
@@ -16,7 +16,7 @@ func buildTestFrame(ch Channel, freqRaw uint32, vA uint32, pA []byte, pfA int32,
 	frame[5] = 0x01
 	frame[6] = byte(ch)
 
-	// Fréquence (24 bits BE)
+	// Frequency (24-bit BE)
 	frame[8] = byte(freqRaw >> 16)
 	frame[9] = byte(freqRaw >> 8)
 	frame[10] = byte(freqRaw)
@@ -44,11 +44,11 @@ func buildTestFrame(ch Channel, freqRaw uint32, vA uint32, pA []byte, pfA int32,
 }
 
 func TestParseFramePVPositive(t *testing.T) {
-	// Fréquence ~50.00 Hz -> 65536000 / 50 = 1310720
+	// Frequency ~50.00 Hz -> 65536000 / 50 = 1310720
 	// Tension ~225.00 V -> 225 * 84012 = 18902700
-	// Puissance ~1000.00 W -> 1000 / (5/13) * 1680.24 = 4368624
+	// Power ~1000.00 W -> 1000 / (5/13) * 1680.24 = 4368624
 	// PF = 0.99 -> 0.99 * 8388608 = 8304722
-	// Énergie = 12.5 kWh -> 12.5 * 3200 = 40000
+	// Energy = 12.5 kWh -> 12.5 * 3200 = 40000
 	// Courant ~4.44 A -> 4.44 * 10 / (5/13) * 16777.2 = 1936760
 	pA := make([]byte, 4)
 	binary.BigEndian.PutUint32(pA, 4368624)
@@ -60,31 +60,31 @@ func TestParseFramePVPositive(t *testing.T) {
 		t.Fatalf("ParseFrame erreur inattendue: %v", err)
 	}
 	if !got.CRCOK || got.Channel != "pv" {
-		t.Fatalf("métadonnées invalides: crc=%v channel=%s", got.CRCOK, got.Channel)
+		t.Fatalf("invalid metadata: crc=%v channel=%s", got.CRCOK, got.Channel)
 	}
 	if math.Abs(got.FrequencyHz-50.0) > 0.01 {
-		t.Errorf("fréquence attendue ~50.0, reçu %.2f", got.FrequencyHz)
+		t.Errorf("expected frequency ~50.0, got %.2f", got.FrequencyHz)
 	}
 	phA := got.Phases["A"]
 	if math.Abs(phA.VoltageV-225.0) > 0.05 {
-		t.Errorf("tension attendue ~225.0, reçu %.2f", phA.VoltageV)
+		t.Errorf("expected voltage ~225.0, got %.2f", phA.VoltageV)
 	}
 	if math.Abs(phA.PowerW-1000.0) > 0.5 {
-		t.Errorf("puissance attendue ~1000.0, reçu %.2f", phA.PowerW)
+		t.Errorf("expected power ~1000.0, got %.2f", phA.PowerW)
 	}
 	if math.Abs(phA.PowerFactor-0.99) > 0.001 {
-		t.Errorf("PF attendu ~0.99, reçu %.4f", phA.PowerFactor)
+		t.Errorf("expected PF ~0.99, got %.4f", phA.PowerFactor)
 	}
 	if math.Abs(phA.EnergyKWh-12.5) > 0.001 {
-		t.Errorf("énergie attendue 12.5, reçu %.4f", phA.EnergyKWh)
+		t.Errorf("expected energy 12.5, got %.4f", phA.EnergyKWh)
 	}
 	if math.Abs(phA.CurrentA-4.44) > 0.02 {
-		t.Errorf("courant attendu ~4.44, reçu %.3f", phA.CurrentA)
+		t.Errorf("expected current ~4.44, got %.3f", phA.CurrentA)
 	}
 }
 
 func TestParseFrameGridNegativeExport(t *testing.T) {
-	// Puissance négative (export -500 W) encodée en complément à 1 (MSB >= 0x80)
+	// Negative power (export -500 W) encoded as one's complement (MSB >= 0x80)
 	rawPos := uint32(2184312) // ~500 W
 	pA := make([]byte, 4)
 	binary.BigEndian.PutUint32(pA, ^rawPos)
@@ -96,13 +96,13 @@ func TestParseFrameGridNegativeExport(t *testing.T) {
 		t.Fatalf("ParseFrame erreur inattendue: %v", err)
 	}
 	if got.Channel != "grid" {
-		t.Fatalf("canal attendu grid, reçu %s", got.Channel)
+		t.Fatalf("expected channel grid, got %s", got.Channel)
 	}
 	if math.Abs(got.TotalPowerW-(-500.0)) > 0.5 {
-		t.Errorf("puissance attendue ~-500.0 W, reçu %.2f W", got.TotalPowerW)
+		t.Errorf("expected power ~-500.0 W, got %.2f W", got.TotalPowerW)
 	}
 	if math.Abs(got.Phases["A"].PowerFactor-(-0.99)) > 0.001 {
-		t.Errorf("PF attendu ~-0.99, reçu %.4f", got.Phases["A"].PowerFactor)
+		t.Errorf("expected PF ~-0.99, got %.4f", got.Phases["A"].PowerFactor)
 	}
 }
 
@@ -112,12 +112,12 @@ func TestParseFrameRejectsBadCRC(t *testing.T) {
 	frame[20] ^= 0xFF // corrompt un octet
 
 	if _, err := ParseFrame(frame, 1.0); err == nil {
-		t.Fatal("attendait une erreur CRC16, mais ParseFrame a réussi")
+		t.Fatal("expected CRC16 error, but ParseFrame succeeded")
 	}
 }
 
 func TestParseFrameRejectsBadLength(t *testing.T) {
 	if _, err := ParseFrame([]byte{0xfb, 0xfb}, 1.0); err == nil {
-		t.Fatal("attendait une erreur de longueur, mais ParseFrame a réussi")
+		t.Fatal("expected length error, but ParseFrame succeeded")
 	}
 }

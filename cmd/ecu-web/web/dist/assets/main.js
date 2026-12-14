@@ -482,7 +482,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
         <span>now <span class="cur">${k(i)}</span></span>
         <span>peak ${k(n)}</span>
       </div>
-    `}}customElements.define("power-chart",or);class sr extends h{static properties={fleet:{attribute:!1},system:{attribute:!1},names:{attribute:!1},profiles:{attribute:!1},history:{state:!0},ct:{state:!0},exportLimit:{state:!0},elEnabled:{state:!0},elMaxExportW:{state:!0},elHysteresisW:{state:!0},elIntervalSec:{state:!0},elDirty:{state:!0},elBusy:{state:!0},elError:{state:!0},elNotice:{state:!0},arrayPendingCap:{state:!0},arrayBusy:{state:!0},arrayError:{state:!0}};constructor(){super();this.timer=null;this.ctTimer=null;this.setArrayCap=async(e)=>{let t=Math.round(Number(e.target.value));if(!Number.isFinite(t)||t<=0)return;this.arrayPendingCap=t,this.arrayBusy=!0,this.arrayError="";try{let r=await m.setPower({array:!0,watts:t}),n=(r.results??[]).filter((i)=>!i.ok);if(n.length)this.arrayError=`${n.length} inverter(s) failed`;else{let i=(r.results??[]).reduce((s,a)=>s+a.applied_watts,0);if(i)this.arrayPendingCap=i}}catch(r){this.arrayError=r.message||"failed"}finally{this.arrayBusy=!1}};this.saveExportLimit=async(e)=>{let t={enabled:e?.enabled??this.elEnabled,max_export_w:Math.max(0,Math.round(e?.max_export_w??this.elMaxExportW)),hysteresis_w:Math.max(10,Math.round(e?.hysteresis_w??this.elHysteresisW)),interval_sec:Math.max(10,Math.round(e?.interval_sec??this.elIntervalSec))};this.elBusy=!0,this.elError="",this.elNotice="";try{let r=await fetch("/api/export-limit",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});if(!r.ok){let i=await r.text();throw Error(i||`HTTP ${r.status}`)}let n=await r.json();this.exportLimit=n,this.elEnabled=n.config.enabled,this.elMaxExportW=n.config.max_export_w,this.elHysteresisW=n.config.hysteresis_w,this.elIntervalSec=n.config.interval_sec,this.elDirty=!1,this.elNotice=n.config.enabled?n.config.max_export_w===0?"Zéro Export activé":`Export limité à ${n.config.max_export_w} W`:"Régulation désactivée (100 % libéré)"}catch(r){this.elError=r.message||"Erreur lors de l'enregistrement"}finally{this.elBusy=!1}};this.applyPreset=(e)=>{this.elMaxExportW=e,this.elEnabled=!0,this.elDirty=!0,this.saveExportLimit({enabled:!0,max_export_w:e})};this.fleet=null,this.system=null,this.names={},this.profiles={},this.history=[],this.ct=null,this.exportLimit=null,this.elEnabled=!1,this.elMaxExportW=0,this.elHysteresisW=50,this.elIntervalSec=15,this.elDirty=!1,this.elBusy=!1,this.elError="",this.elNotice="",this.arrayPendingCap=null,this.arrayBusy=!1,this.arrayError=""}connectedCallback(){super.connectedCallback(),this.loadHistory(),this.loadCT(),this.loadExportLimit(),this.timer=setInterval(()=>void this.loadHistory(),60000),this.ctTimer=setInterval(()=>{this.loadCT(),this.loadExportLimit()},1e4)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer);if(this.ctTimer)clearInterval(this.ctTimer);this.timer=null,this.ctTimer=null}async loadHistory(){try{this.history=await m.history()}catch{}}async loadExportLimit(){try{let e=await fetch("/api/export-limit",{cache:"no-store"});if(!e.ok)return;let t=await e.json();if(this.exportLimit=t,!this.elDirty&&t.config)this.elEnabled=t.config.enabled,this.elMaxExportW=t.config.max_export_w,this.elHysteresisW=t.config.hysteresis_w,this.elIntervalSec=t.config.interval_sec}catch{}}connectedCallback(){super.connectedCallback(),this.loadHistory(),this.loadCT(),this.loadExportLimit(),this.timer=setInterval(()=>void this.loadHistory(),60000),this.ctTimer=setInterval(()=>{this.loadCT(),this.loadExportLimit()},1e4)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer);if(this.ctTimer)clearInterval(this.ctTimer);this.timer=null,this.ctTimer=null}async loadHistory(){try{this.history=await m.history()}catch{}}async loadCT(){try{let e=await fetch("/api/ct",{cache:"no-store"});if(!e.ok)return;this.ct=await e.json()}catch{}}async loadCT(){try{let e=await fetch("/api/ct",{cache:"no-store"});if(!e.ok)return;this.ct=await e.json()}catch{}}chartPoints(){if(!this.fleet)return this.history;return[...this.history,{t:Date.now(),w:this.fleet.active_power_w}]}static styles=g`
+    `}}customElements.define("power-chart",or);class sr extends h{static properties={fleet:{attribute:!1},system:{attribute:!1},names:{attribute:!1},profiles:{attribute:!1},history:{state:!0},ct:{state:!0},exportLimit:{state:!0},elEnabled:{state:!0},elMaxExportW:{state:!0},elHysteresisW:{state:!0},elIntervalSec:{state:!0},elDirty:{state:!0},elBusy:{state:!0},elError:{state:!0},elNotice:{state:!0},arrayPendingCap:{state:!0},arrayBusy:{state:!0},arrayError:{state:!0}};constructor(){super();this.timer=null;this.ctTimer=null;this.setArrayCap=async(e)=>{let t=Math.round(Number(e.target.value));if(!Number.isFinite(t)||t<=0)return;this.arrayPendingCap=t,this.arrayBusy=!0,this.arrayError="";try{let r=await m.setPower({array:!0,watts:t}),n=(r.results??[]).filter((i)=>!i.ok);if(n.length)this.arrayError=`${n.length} inverter(s) failed`;else{let i=(r.results??[]).reduce((s,a)=>s+a.applied_watts,0);if(i)this.arrayPendingCap=i}}catch(r){this.arrayError=r.message||"failed"}finally{this.arrayBusy=!1}};this.saveExportLimit=async(e)=>{let t={enabled:e?.enabled??this.elEnabled,max_export_w:Math.max(0,Math.round(e?.max_export_w??this.elMaxExportW)),hysteresis_w:Math.max(10,Math.round(e?.hysteresis_w??this.elHysteresisW)),interval_sec:Math.max(10,Math.round(e?.interval_sec??this.elIntervalSec))};this.elBusy=!0,this.elError="",this.elNotice="";try{let r=await fetch("/api/export-limit",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});if(!r.ok){let i=await r.text();throw Error(i||`HTTP ${r.status}`)}let n=await r.json();this.exportLimit=n,this.elEnabled=n.config.enabled,this.elMaxExportW=n.config.max_export_w,this.elHysteresisW=n.config.hysteresis_w,this.elIntervalSec=n.config.interval_sec,this.elDirty=!1,this.elNotice=n.config.enabled?n.config.max_export_w===0?"Zero Export enabled":`Export limited to ${n.config.max_export_w} W`:"Export limit disabled (100% released)"}catch(r){this.elError=r.message||"Failed to save export limit"}finally{this.elBusy=!1}};this.applyPreset=(e)=>{this.elMaxExportW=e,this.elEnabled=!0,this.elDirty=!0,this.saveExportLimit({enabled:!0,max_export_w:e})};this.fleet=null,this.system=null,this.names={},this.profiles={},this.history=[],this.ct=null,this.exportLimit=null,this.elEnabled=!1,this.elMaxExportW=0,this.elHysteresisW=50,this.elIntervalSec=15,this.elDirty=!1,this.elBusy=!1,this.elError="",this.elNotice="",this.arrayPendingCap=null,this.arrayBusy=!1,this.arrayError=""}connectedCallback(){super.connectedCallback(),this.loadHistory(),this.loadCT(),this.loadExportLimit(),this.timer=setInterval(()=>void this.loadHistory(),60000),this.ctTimer=setInterval(()=>{this.loadCT(),this.loadExportLimit()},1e4)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer);if(this.ctTimer)clearInterval(this.ctTimer);this.timer=null,this.ctTimer=null}async loadHistory(){try{this.history=await m.history()}catch{}}async loadExportLimit(){try{let e=await fetch("/api/export-limit",{cache:"no-store"});if(!e.ok)return;let t=await e.json();if(this.exportLimit=t,!this.elDirty&&t.config)this.elEnabled=t.config.enabled,this.elMaxExportW=t.config.max_export_w,this.elHysteresisW=t.config.hysteresis_w,this.elIntervalSec=t.config.interval_sec}catch{}}connectedCallback(){super.connectedCallback(),this.loadHistory(),this.loadCT(),this.loadExportLimit(),this.timer=setInterval(()=>void this.loadHistory(),60000),this.ctTimer=setInterval(()=>{this.loadCT(),this.loadExportLimit()},1e4)}disconnectedCallback(){if(super.disconnectedCallback(),this.timer)clearInterval(this.timer);if(this.ctTimer)clearInterval(this.ctTimer);this.timer=null,this.ctTimer=null}async loadHistory(){try{this.history=await m.history()}catch{}}async loadCT(){try{let e=await fetch("/api/ct",{cache:"no-store"});if(!e.ok)return;this.ct=await e.json()}catch{}}async loadCT(){try{let e=await fetch("/api/ct",{cache:"no-store"});if(!e.ok)return;this.ct=await e.json()}catch{}}chartPoints(){if(!this.fleet)return this.history;return[...this.history,{t:Date.now(),w:this.fleet.active_power_w}]}static styles=g`
     :host { display: block; }
     .grid {
       display: grid;
@@ -578,8 +578,8 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
     `}renderExportLimit(){let e=this.exportLimit,t=e?.state??"disabled";return o`
       <div class="panel el-panel">
         <div class="el-head">
-          <h2>Zéro Export / Limite d'injection</h2>
-          <span class="el-badge ${t==="regulating"||t==="holding"?"ok":t==="ct_unavailable"||t==="no_inverters"?"warn":t==="error"?"err":""}">${{disabled:"Désactivé",holding:"Actif (maintien)",regulating:"Actif (régulation)",ct_unavailable:"CT indisponible",no_inverters:"Aucun onduleur",error:"Erreur"}[t]??t}</span>
+          <h2>Zero Export / Grid Export Limit</h2>
+          <span class="el-badge ${t==="regulating"||t==="holding"?"ok":t==="ct_unavailable"||t==="no_inverters"?"warn":t==="error"?"err":""}">${{disabled:"Disabled",holding:"Active (holding)",regulating:"Active (regulating)",ct_unavailable:"CT unavailable",no_inverters:"No inverters",error:"Error"}[t]??t}</span>
         </div>
 
         <div class="el-controls">
@@ -590,11 +590,11 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
               ?disabled=${this.elBusy}
               @change=${(i)=>{this.elEnabled=i.target.checked,this.elDirty=!0}}
             />
-            <span>Activer la limite</span>
+            <span>Enable limit</span>
           </label>
 
           <div class="el-field">
-            <label for="el-max">Export max (W)</label>
+            <label for="el-max">Max export (W)</label>
             <input
               id="el-max"
               type="number"
@@ -607,7 +607,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
           </div>
 
           <div class="el-field">
-            <label for="el-hyst">Hystérésis (W)</label>
+            <label for="el-hyst">Hysteresis (W)</label>
             <input
               id="el-hyst"
               type="number"
@@ -620,7 +620,7 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
           </div>
 
           <div class="el-field">
-            <label for="el-int">Intervalle (s)</label>
+            <label for="el-int">Interval (s)</label>
             <input
               id="el-int"
               type="number"
@@ -637,13 +637,13 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
             ?disabled=${this.elBusy}
             @click=${()=>void this.saveExportLimit()}
           >
-            ${this.elBusy?"Enregistrement…":"Appliquer"}
+            ${this.elBusy?"Saving…":"Apply"}
           </button>
         </div>
 
         <div class="el-presets">
           <button class="el-btn" ?disabled=${this.elBusy} @click=${()=>this.applyPreset(0)}>
-            Zéro Export (0 W)
+            Zero Export (0 W)
           </button>
           <button class="el-btn" ?disabled=${this.elBusy} @click=${()=>this.applyPreset(500)}>
             Max 500 W
@@ -656,13 +656,13 @@ Please use the static 'html' tag function. See https://lit.dev/docs/templates/ex
                 ?disabled=${this.elBusy}
                 @click=${()=>void this.saveExportLimit({enabled:!1})}
               >
-                Désactiver (100 %)
+                Disable (100%)
               </button>`:c}
         </div>
 
         ${e?o`<div class="el-meta">
-              <span>Consigne flotte : <strong>${e.target_array_w>0?k(e.target_array_w):"—"}</strong>${e.total_nameplate_w>0?` / ${k(e.total_nameplate_w)}`:""}</span>
-              ${e.last_action?o`<span>Dernière action : <strong>${e.last_action}</strong></span>`:c}
+              <span>Fleet target: <strong>${e.target_array_w>0?k(e.target_array_w):"—"}</strong>${e.total_nameplate_w>0?` / ${k(e.total_nameplate_w)}`:""}</span>
+              ${e.last_action?o`<span>Last action: <strong>${e.last_action}</strong></span>`:c}
             </div>`:c}
         ${this.elNotice?o`<div class="el-notice">✓ ${this.elNotice}</div>`:c}
         ${this.elError?o`<div class="caperr">⚠ ${this.elError}</div>`:c}

@@ -22,7 +22,7 @@ const (
 	DefaultTimeout  = 2 * time.Second
 	DefaultInterval = 10 * time.Second
 
-	// Masque CBAUD Linux (non exposé dans syscall sur linux/arm64).
+	// Linux CBAUD mask (not exposed in syscall on linux/arm64).
 	linuxCBAUD uint32 = 0o010017
 
 	divFreq    = 65536000.0
@@ -34,7 +34,7 @@ const (
 	ratioCTHW  = 5.0 / 13.0
 )
 
-// Channel identifie le canal de mesure CT sur l'ECU-C.
+// Channel identifies the CT measurement channel on the ECU-C.
 type Channel uint8
 
 const (
@@ -58,7 +58,7 @@ var (
 	reqGrid = [RequestSize]byte{0xfb, 0xfb, 0x09, 0xe4, 0x00, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00, 0xf0, 0xfe, 0xfe}
 )
 
-// PhaseData regroupe les mesures décodées pour une phase (A, B ou C).
+// PhaseData holds the decoded measurements for a single phase (A, B, or C).
 type PhaseData struct {
 	VoltageV    float64 `json:"voltage_v"`
 	CurrentA    float64 `json:"current_a"`
@@ -67,7 +67,7 @@ type PhaseData struct {
 	EnergyKWh   float64 `json:"energy_kwh"`
 }
 
-// ChannelReading représente une trame CT de 90 octets décodée et validée.
+// ChannelReading represents a decoded and validated 90-byte CT frame.
 type ChannelReading struct {
 	Channel     string               `json:"channel"`
 	CRCOK       bool                 `json:"crc_ok"`
@@ -77,7 +77,7 @@ type ChannelReading struct {
 	Timestamp   time.Time            `json:"timestamp"`
 }
 
-// Snapshot regroupe les dernières lectures PV et Réseau avec la consommation calculée.
+// Snapshot holds the latest PV and Grid readings along with calculated consumption.
 type Snapshot struct {
 	Status            string          `json:"status"`
 	UpdatedAt         time.Time       `json:"updated_at"`
@@ -87,7 +87,7 @@ type Snapshot struct {
 	LastError         string          `json:"last_error,omitempty"`
 }
 
-// CRC16CCITTFALSE calcule le CRC16-CCITT-FALSE (poly=0x1021, init=0xFFFF).
+// CRC16CCITTFALSE computes CRC16-CCITT-FALSE (poly=0x1021, init=0xFFFF).
 func CRC16CCITTFALSE(data []byte) uint16 {
 	var crc uint16 = 0xFFFF
 	for _, b := range data {
@@ -124,22 +124,22 @@ func decodePF(b []byte) float64 {
 	return roundTo(float64(raw)/divPF, 4)
 }
 
-// ParseFrame valide (en-tête, fin, CRC16) et décode une trame CT de 90 octets.
+// ParseFrame validates (header, footer, CRC16) and decodes a 90-byte CT frame.
 func ParseFrame(frame []byte, coefCT float64) (*ChannelReading, error) {
 	if len(frame) != FrameSize {
-		return nil, fmt.Errorf("ctmeter: longueur invalide %d (attendu %d)", len(frame), FrameSize)
+		return nil, fmt.Errorf("ctmeter: invalid frame length %d (expected %d)", len(frame), FrameSize)
 	}
 	if frame[0] != 0xfb || frame[1] != 0xfb || frame[2] != 0x55 || frame[3] != 0xd4 {
-		return nil, errors.New("ctmeter: en-tête de trame invalide")
+		return nil, errors.New("ctmeter: invalid frame header")
 	}
 	if frame[88] != 0xfe || frame[89] != 0xfe {
-		return nil, errors.New("ctmeter: fin de trame invalide")
+		return nil, errors.New("ctmeter: invalid frame footer")
 	}
 
 	expectedCRC := binary.BigEndian.Uint16(frame[86:88])
 	computedCRC := CRC16CCITTFALSE(frame[2:86])
 	if computedCRC != expectedCRC {
-		return nil, fmt.Errorf("ctmeter: CRC16 invalide (calculé=0x%04x, reçu=0x%04x)", computedCRC, expectedCRC)
+		return nil, fmt.Errorf("ctmeter: invalid CRC16 (computed=0x%04x, got=0x%04x)", computedCRC, expectedCRC)
 	}
 
 	if coefCT <= 0 {
@@ -186,7 +186,7 @@ func ParseFrame(frame []byte, coefCT float64) (*ChannelReading, error) {
 	}, nil
 }
 
-// Client gère la communication série avec la carte CT sur /dev/ttyO3.
+// Client manages serial communication with the CT board on /dev/ttyO3.
 type Client struct {
 	portPath string
 	coefCT   float64
@@ -195,7 +195,7 @@ type Client struct {
 	file     *os.File
 }
 
-// NewClient crée un client série CT.
+// NewClient creates a serial CT client.
 func NewClient(portPath string, coefCT float64) *Client {
 	if portPath == "" {
 		portPath = DefaultPort
@@ -210,7 +210,7 @@ func NewClient(portPath string, coefCT float64) *Client {
 	}
 }
 
-// Open ouvre et configure le port série en 57600 8N1 mode raw.
+// Open opens and configures the serial port at 57600 8N1 raw mode.
 func (c *Client) Open() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -221,15 +221,15 @@ func (c *Client) Open() error {
 
 	f, err := os.OpenFile(c.portPath, os.O_RDWR|syscall.O_NOCTTY|syscall.O_NONBLOCK, 0666)
 	if err != nil {
-		return fmt.Errorf("ctmeter: ouverture %s: %w", c.portPath, err)
+		return fmt.Errorf("ctmeter: open %s: %w", c.portPath, err)
 	}
 
 	if err := configureSerial57600Raw(f.Fd()); err != nil {
 		_ = f.Close()
-		return fmt.Errorf("ctmeter: config termios %s: %w", c.portPath, err)
+		return fmt.Errorf("ctmeter: configure termios %s: %w", c.portPath, err)
 	}
 
-	// Repasse en mode bloquant (le timeout est géré par VTIME/VMIN).
+	// Switch back to blocking mode (timeout is handled via VTIME/VMIN).
 	if err := syscall.SetNonblock(int(f.Fd()), false); err != nil {
 		_ = f.Close()
 		return fmt.Errorf("ctmeter: set blocking %s: %w", c.portPath, err)
@@ -239,7 +239,7 @@ func (c *Client) Open() error {
 	return nil
 }
 
-// Close ferme le port série.
+// Close closes the serial port.
 func (c *Client) Close() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -263,7 +263,7 @@ func configureSerial57600Raw(fd uintptr) error {
 		return errno
 	}
 
-	// Mode raw : désactive le traitement canonique, l'écho et les contrôles de flux.
+	// Raw mode: disable canonical processing, echo, and flow control.
 	t.Iflag &^= syscall.IGNBRK | syscall.BRKINT | syscall.PARMRK | syscall.ISTRIP |
 		syscall.INLCR | syscall.IGNCR | syscall.ICRNL | syscall.IXON
 	t.Oflag &^= syscall.OPOST
@@ -273,7 +273,7 @@ func configureSerial57600Raw(fd uintptr) error {
 	t.Ispeed = syscall.B57600
 	t.Ospeed = syscall.B57600
 
-	// Lecture bloquante avec timeout inter-caractère de 1 seconde (10 dixièmes de s).
+	// Blocking read with 1-second inter-character timeout (10 tenths of a second).
 	t.Cc[syscall.VMIN] = 0
 	t.Cc[syscall.VTIME] = 10
 
@@ -289,13 +289,13 @@ func configureSerial57600Raw(fd uintptr) error {
 	return nil
 }
 
-// ReadChannel interroge un canal (PV ou Grid) et retourne la mesure décodée.
+// ReadChannel queries a channel (PV or Grid) and returns the decoded reading.
 func (c *Client) ReadChannel(ch Channel) (*ChannelReading, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	if c.file == nil {
-		return nil, errors.New("ctmeter: port série non ouvert")
+		return nil, errors.New("ctmeter: serial port not open")
 	}
 
 	var req []byte
@@ -305,16 +305,16 @@ func (c *Client) ReadChannel(ch Channel) (*ChannelReading, error) {
 	case ChannelGrid:
 		req = reqGrid[:]
 	default:
-		return nil, fmt.Errorf("ctmeter: canal non supporté %d", ch)
+		return nil, fmt.Errorf("ctmeter: unsupported channel %d", ch)
 	}
 
 	if _, err := c.file.Write(req); err != nil {
-		return nil, fmt.Errorf("ctmeter: écriture requête %s: %w", ch, err)
+		return nil, fmt.Errorf("ctmeter: write request %s: %w", ch, err)
 	}
 
 	frame, err := readExactFrame(c.file, c.timeout)
 	if err != nil {
-		return nil, fmt.Errorf("ctmeter: lecture %s: %w", ch, err)
+		return nil, fmt.Errorf("ctmeter: read %s: %w", ch, err)
 	}
 
 	return ParseFrame(frame, c.coefCT)
@@ -327,7 +327,7 @@ func readExactFrame(r io.Reader, timeout time.Duration) ([]byte, error) {
 
 	for readTotal < FrameSize {
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("timeout après %d/%d octets", readTotal, FrameSize)
+			return nil, fmt.Errorf("timeout after %d/%d bytes", readTotal, FrameSize)
 		}
 		n, err := r.Read(buf[readTotal:])
 		if n > 0 {
@@ -340,7 +340,7 @@ func readExactFrame(r io.Reader, timeout time.Duration) ([]byte, error) {
 	return buf, nil
 }
 
-// Poller interroge périodiquement les canaux PV et Grid en arrière-plan.
+// Poller periodically queries the PV and Grid channels in the background.
 type Poller struct {
 	client   *Client
 	interval time.Duration
@@ -348,7 +348,7 @@ type Poller struct {
 	snapshot Snapshot
 }
 
-// NewPoller crée un poller périodique prêt à être lancé dans une goroutine.
+// NewPoller creates a periodic poller ready to run in a goroutine.
 func NewPoller(client *Client, interval time.Duration) *Poller {
 	if interval <= 0 {
 		interval = DefaultInterval
@@ -360,7 +360,7 @@ func NewPoller(client *Client, interval time.Duration) *Poller {
 	}
 }
 
-// Run démarre la boucle de polling jusqu'à annulation du contexte.
+// Run starts the polling loop until the context is canceled.
 func (p *Poller) Run(ctx context.Context) error {
 	if err := p.client.Open(); err != nil {
 		p.setError(err)
@@ -426,7 +426,7 @@ func (p *Poller) setError(err error) {
 	p.snapshot.UpdatedAt = time.Now().UTC()
 }
 
-// Snapshot retourne une copie thread-safe de la dernière mesure.
+// Snapshot returns a thread-safe copy of the latest reading.
 func (p *Poller) Snapshot() Snapshot {
 	p.mu.RLock()
 	defer p.mu.RUnlock()

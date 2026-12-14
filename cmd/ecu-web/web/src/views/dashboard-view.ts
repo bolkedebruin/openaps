@@ -228,11 +228,11 @@ export class DashboardView extends LitElement {
       this.elDirty = false;
       this.elNotice = st.config.enabled
         ? st.config.max_export_w === 0
-          ? "Zéro Export activé"
-          : `Export limité à ${st.config.max_export_w} W`
-        : "Régulation désactivée (100 % libéré)";
+          ? "Zero Export enabled"
+          : `Export limited to ${st.config.max_export_w} W`
+        : "Export limit disabled (100% released)";
     } catch (err) {
-      this.elError = (err as Error).message || "Erreur lors de l'enregistrement";
+      this.elError = (err as Error).message || "Failed to save export limit";
     } finally {
       this.elBusy = false;
     }
@@ -423,18 +423,18 @@ export class DashboardView extends LitElement {
             : "";
 
     const stateLabel: Record<string, string> = {
-      disabled: "Désactivé",
-      holding: "Actif (maintien)",
-      regulating: "Actif (régulation)",
-      ct_unavailable: "CT indisponible",
-      no_inverters: "Aucun onduleur",
-      error: "Erreur",
+      disabled: "Disabled",
+      holding: "Active (holding)",
+      regulating: "Active (regulating)",
+      ct_unavailable: "CT unavailable",
+      no_inverters: "No inverters",
+      error: "Error",
     };
 
     return html`
       <div class="panel el-panel">
         <div class="el-head">
-          <h2>Zéro Export / Limite d'injection</h2>
+          <h2>Zero Export / Grid Export Limit</h2>
           <span class="el-badge ${badgeClass}">${stateLabel[state] ?? state}</span>
         </div>
 
@@ -449,11 +449,11 @@ export class DashboardView extends LitElement {
                 this.elDirty = true;
               }}
             />
-            <span>Activer la limite</span>
+            <span>Enable limit</span>
           </label>
 
           <div class="el-field">
-            <label for="el-max">Export max (W)</label>
+            <label for="el-max">Max export (W)</label>
             <input
               id="el-max"
               type="number"
@@ -469,7 +469,7 @@ export class DashboardView extends LitElement {
           </div>
 
           <div class="el-field">
-            <label for="el-hyst">Hystérésis (W)</label>
+            <label for="el-hyst">Hysteresis (W)</label>
             <input
               id="el-hyst"
               type="number"
@@ -485,7 +485,7 @@ export class DashboardView extends LitElement {
           </div>
 
           <div class="el-field">
-            <label for="el-int">Intervalle (s)</label>
+            <label for="el-int">Interval (s)</label>
             <input
               id="el-int"
               type="number"
@@ -505,13 +505,13 @@ export class DashboardView extends LitElement {
             ?disabled=${this.elBusy}
             @click=${() => void this.saveExportLimit()}
           >
-            ${this.elBusy ? "Enregistrement…" : "Appliquer"}
+            ${this.elBusy ? "Saving…" : "Apply"}
           </button>
         </div>
 
         <div class="el-presets">
           <button class="el-btn" ?disabled=${this.elBusy} @click=${() => this.applyPreset(0)}>
-            Zéro Export (0 W)
+            Zero Export (0 W)
           </button>
           <button class="el-btn" ?disabled=${this.elBusy} @click=${() => this.applyPreset(500)}>
             Max 500 W
@@ -525,15 +525,15 @@ export class DashboardView extends LitElement {
                 ?disabled=${this.elBusy}
                 @click=${() => void this.saveExportLimit({ enabled: false })}
               >
-                Désactiver (100 %)
+                Disable (100%)
               </button>`
             : nothing}
         </div>
 
         ${st
           ? html`<div class="el-meta">
-              <span>Consigne flotte : <strong>${st.target_array_w > 0 ? fmtW(st.target_array_w) : "—"}</strong>${st.total_nameplate_w > 0 ? ` / ${fmtW(st.total_nameplate_w)}` : ""}</span>
-              ${st.last_action ? html`<span>Dernière action : <strong>${st.last_action}</strong></span>` : nothing}
+              <span>Fleet target: <strong>${st.target_array_w > 0 ? fmtW(st.target_array_w) : "—"}</strong>${st.total_nameplate_w > 0 ? ` / ${fmtW(st.total_nameplate_w)}` : ""}</span>
+              ${st.last_action ? html`<span>Last action: <strong>${st.last_action}</strong></span>` : nothing}
             </div>`
           : nothing}
         ${this.elNotice ? html`<div class="el-notice">✓ ${this.elNotice}</div>` : nothing}

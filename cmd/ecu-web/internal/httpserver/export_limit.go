@@ -15,15 +15,15 @@ import (
 	"github.com/bolkedebruin/openaps/cmd/ecu-web/internal/snapshot"
 )
 
-// ExportLimitConfig représente la configuration persistante du bridage dynamique.
+// ExportLimitConfig holds the persisted configuration for dynamic export limiting.
 type ExportLimitConfig struct {
 	Enabled     bool `json:"enabled"`
-	MaxExportW  int  `json:"max_export_w"` // 0 = Zéro Export, >0 = export max autorisé en W
-	HysteresisW int  `json:"hysteresis_w"` // Zone morte en W (défaut 50 W)
-	IntervalSec int  `json:"interval_sec"` // Cadence de régulation en s (min 10s, défaut 15s)
+	MaxExportW  int  `json:"max_export_w"` // 0 = Zero Export, >0 = maximum allowed grid export in W
+	HysteresisW int  `json:"hysteresis_w"` // Deadband in W (default 50 W)
+	IntervalSec int  `json:"interval_sec"` // Control loop interval in seconds (min 10s, default 15s)
 }
 
-// ExportLimitStatus représente l'état temps réel renvoyé par GET /api/export-limit.
+// ExportLimitStatus represents the live status returned by GET /api/export-limit.
 type ExportLimitStatus struct {
 	Config          ExportLimitConfig `json:"config"`
 	State           string            `json:"state"` // disabled | regulating | holding | ct_unavailable | no_inverters | error
@@ -37,7 +37,7 @@ type ExportLimitStatus struct {
 	LastError       string            `json:"last_error,omitempty"`
 }
 
-// ctReadingDTO extrait les champs utiles du snapshot CT sans couplage de type.
+// ctReadingDTO extracts the required fields from a CT snapshot without tight coupling.
 type ctReadingDTO struct {
 	Status            string  `json:"status"`
 	HouseConsumptionW float64 `json:"house_consumption_w"`
@@ -53,12 +53,12 @@ type exportLimitController struct {
 	srv      *Server
 	filePath string
 
-	mu               sync.Mutex
-	cfg              ExportLimitConfig
-	status           ExportLimitStatus
-	lastCommandedW   int
-	hasCommanded     bool
-	wakeCh           chan struct{}
+	mu             sync.Mutex
+	cfg            ExportLimitConfig
+	status         ExportLimitStatus
+	lastCommandedW int
+	hasCommanded   bool
+	wakeCh         chan struct{}
 }
 
 func defaultExportLimitConfig() ExportLimitConfig {
@@ -102,7 +102,7 @@ func (c *exportLimitController) load() {
 	}
 	var cfg ExportLimitConfig
 	if err := json.Unmarshal(b, &cfg); err != nil {
-		slog.Warn("export-limit: impossible de lire la config", "err", err)
+		slog.Warn("export-limit: failed to read config", "err", err)
 		return
 	}
 	c.cfg = sanitizeExportLimitConfig(cfg)
@@ -161,12 +161,12 @@ func (c *exportLimitController) Update(ctx context.Context, next ExportLimitConf
 	}
 	c.mu.Unlock()
 
-	// Si on vient de désactiver la régulation, on libère les DS3 à 100 %.
+	// When regulation is disabled, release all inverters back to 100%.
 	if wasEnabled && !next.Enabled {
 		c.releaseToFullPower(ctx)
 	}
 
-	// Réveille la boucle immédiatement si activé.
+	// Wake up the control loop immediately when enabled.
 	select {
 	case c.wakeCh <- struct{}{}:
 	default:
@@ -277,12 +277,12 @@ func (c *exportLimitController) step(ctx context.Context) {
 		lastCmd = totalNameplate
 	}
 
-	// grid_w > 0 = soutirage, grid_w < 0 = injection.
-	// export_w > 0 signifie qu'on injecte vers le réseau.
+	// grid_w > 0 = grid import, grid_w < 0 = grid export.
+	// export_w > 0 means power is exported to the grid.
 	exportW := -ct.Grid.TotalPowerW
 	excessExportW := exportW - float64(cfg.MaxExportW)
 
-	// Puissance PV actuelle (CT PV prioritaire, sinon somme flotte).
+	// Current PV power (PV CT preferred, otherwise fleet sum).
 	currentPVW := ct.PV.TotalPowerW
 	if currentPVW < 0 {
 		currentPVW = 0
@@ -292,17 +292,17 @@ func (c *exportLimitController) step(ctx context.Context) {
 	action := "maintien"
 
 	if excessExportW > float64(cfg.HysteresisW) {
-		// On injecte trop : on réduit la consigne à partir de la production réelle actuelle.
+		// Exporting above limit: reduce target cap based on actual PV production.
 		newTargetW = int(math.Round(currentPVW - excessExportW))
-		action = fmt.Sprintf("réduction (-%d W)", int(math.Round(excessExportW)))
+		action = fmt.Sprintf("curtail (-%d W)", int(math.Round(excessExportW)))
 	} else if excessExportW < -float64(cfg.HysteresisW) && lastCmd < totalNameplate {
-		// On a de la marge (soutirage ou export inférieur à la limite) : on remonte progressivement.
+		// Headroom available (importing or exporting below limit): ramp cap back up gradually.
 		marginW := -excessExportW
 		newTargetW = int(math.Round(float64(lastCmd) + marginW))
 		action = fmt.Sprintf("augmentation (+%d W)", int(math.Round(marginW)))
 	}
 
-	// Bornage entre un plancher minimal (ex. 50 W) et la puissance nominale totale.
+	// Clamp between a minimum floor (e.g. 50 W) and total nameplate capacity.
 	minFloorW := 50
 	if newTargetW < minFloorW {
 		newTargetW = minFloorW
@@ -311,7 +311,7 @@ func (c *exportLimitController) step(ctx context.Context) {
 		newTargetW = totalNameplate
 	}
 
-	// On n'envoie sur le bus ZigBee que si l'écart dépasse l'hystérésis (ou 1er ordre).
+	// Only send over ZigBee if the delta exceeds hysteresis (or on first command).
 	diff := int(math.Abs(float64(newTargetW - lastCmd)))
 	needSend := (!hasCmd && newTargetW < totalNameplate) || (hasCmd && diff >= cfg.HysteresisW) || (hasCmd && newTargetW == totalNameplate && lastCmd != totalNameplate)
 
@@ -352,13 +352,13 @@ func (c *exportLimitController) releaseToFullPower(ctx context.Context) {
 		return
 	}
 	if err := c.applyArrayCap(ctx, online, totalNameplate, totalNameplate); err != nil {
-		slog.Warn("export-limit: échec libération 100%", "err", err)
+		slog.Warn("export-limit: failed to release 100% cap", "err", err)
 		return
 	}
 	c.mu.Lock()
 	c.status.TargetArrayW = totalNameplate
 	c.status.TotalNameplateW = totalNameplate
-	c.status.LastAction = fmt.Sprintf("libération 100%% (%d W)", totalNameplate)
+	c.status.LastAction = fmt.Sprintf("released 100%% (%d W)", totalNameplate)
 	c.status.LastUpdated = time.Now().Format(time.RFC3339)
 	c.mu.Unlock()
 }
