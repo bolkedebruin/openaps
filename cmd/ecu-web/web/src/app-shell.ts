@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { api, setUnauthorizedHandler, streamFleet, type Fleet, type SystemStatus, type Settings } from "./api.ts";
 import "./views/login-view.ts";
 import "./views/dashboard-view.ts";
+import "./views/logs-view.ts";
 import "./views/inverters-view.ts";
 import "./views/alarms-view.ts";
 import "./views/events-view.ts";
@@ -262,6 +263,8 @@ export class EcuApp extends LitElement {
         return html`<alarms-view .fleet=${this.fleet}></alarms-view>`;
       case "events":
         return html`<events-view></events-view>`;
+      case "logs":
+        return html`<logs-view></logs-view>`;
       case "profiles":
         return html`<profiles-view></profiles-view>`;
       case "settings":
