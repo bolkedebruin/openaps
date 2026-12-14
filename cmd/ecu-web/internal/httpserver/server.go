@@ -486,6 +486,10 @@ func (s *Server) handleSetInverterPhase(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleSetPower(w http.ResponseWriter, r *http.Request) {
+	if s.exportCtrl != nil && s.exportCtrl.IsEnabled() {
+		http.Error(w, "manual power cap disabled while auto export-limit is active", http.StatusConflict)
+		return
+	}
 	if s.cfg.SendFrame == nil {
 		http.Error(w, "power control unavailable", http.StatusServiceUnavailable)
 		return

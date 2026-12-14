@@ -15,18 +15,26 @@ import (
 	"github.com/bolkedebruin/openaps/cmd/ecu-web/internal/snapshot"
 )
 
-// ExportLimitConfig holds the persisted configuration for dynamic export limiting.
+// ExportLimitConfig holds persistent dynamic export-limit settings.
 type ExportLimitConfig struct {
 	Enabled     bool `json:"enabled"`
-	MaxExportW  int  `json:"max_export_w"` // 0 = Zero Export, >0 = maximum allowed grid export in W
+	MaxExportW  int  `json:"max_export_w"` // 0 = Zero Export, >0 = max allowed export in W
 	HysteresisW int  `json:"hysteresis_w"` // Deadband in W (default 50 W)
-	IntervalSec int  `json:"interval_sec"` // Control loop interval in seconds (min 10s, default 15s)
+	IntervalSec int  `json:"interval_sec"` // Control loop period in s (min 10s, default 15s)
 }
 
-// ExportLimitStatus represents the live status returned by GET /api/export-limit.
+// exportLimitPersistedState persists both the configuration and the last commanded
+// array cap to avoid unnecessary inverter Flash writes across restarts.
+type exportLimitPersistedState struct {
+	ExportLimitConfig
+	LastCommandedW int  `json:"last_commanded_w,omitempty"`
+	HasCommanded   bool `json:"has_commanded,omitempty"`
+}
+
+// ExportLimitStatus is the live telemetry payload returned by GET /api/export-limit.
 type ExportLimitStatus struct {
 	Config          ExportLimitConfig `json:"config"`
-	State           string            `json:"state"` // disabled | regulating | holding | ct_unavailable | no_inverters | error
+	State           string            `json:"state"` // disabled | regulating | holding | ct_unavailable | ct_reversed | no_inverters | error
 	GridW           float64           `json:"grid_w"`
 	PVW             float64           `json:"pv_w"`
 	HouseW          float64           `json:"house_w"`
@@ -37,7 +45,7 @@ type ExportLimitStatus struct {
 	LastError       string            `json:"last_error,omitempty"`
 }
 
-// ctReadingDTO extracts the required fields from a CT snapshot without tight coupling.
+// ctReadingDTO extracts the needed fields from the CT snapshot without type coupling.
 type ctReadingDTO struct {
 	Status            string  `json:"status"`
 	HouseConsumptionW float64 `json:"house_consumption_w"`
@@ -88,6 +96,9 @@ func newExportLimitController(srv *Server) *exportLimitController {
 	}
 	if c.cfg.Enabled {
 		c.status.State = "holding"
+		if c.hasCommanded && c.lastCommandedW > 0 {
+			c.status.TargetArrayW = c.lastCommandedW
+		}
 	}
 	return c
 }
@@ -100,19 +111,28 @@ func (c *exportLimitController) load() {
 	if err != nil {
 		return
 	}
-	var cfg ExportLimitConfig
-	if err := json.Unmarshal(b, &cfg); err != nil {
-		slog.Warn("export-limit: failed to read config", "err", err)
+	var st exportLimitPersistedState
+	if err := json.Unmarshal(b, &st); err != nil {
+		slog.Warn("export-limit: failed to parse config", "err", err)
 		return
 	}
-	c.cfg = sanitizeExportLimitConfig(cfg)
+	c.cfg = sanitizeExportLimitConfig(st.ExportLimitConfig)
+	if st.HasCommanded && st.LastCommandedW > 0 {
+		c.lastCommandedW = st.LastCommandedW
+		c.hasCommanded = true
+	}
 }
 
 func (c *exportLimitController) saveLocked() error {
 	if c.filePath == "" {
 		return nil
 	}
-	b, err := json.MarshalIndent(c.cfg, "", "  ")
+	st := exportLimitPersistedState{
+		ExportLimitConfig: c.cfg,
+		LastCommandedW:    c.lastCommandedW,
+		HasCommanded:      c.hasCommanded,
+	}
+	b, err := json.MarshalIndent(st, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -136,6 +156,12 @@ func sanitizeExportLimitConfig(cfg ExportLimitConfig) ExportLimitConfig {
 	return cfg
 }
 
+func (c *exportLimitController) IsEnabled() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.cfg.Enabled
+}
+
 func (c *exportLimitController) Status() ExportLimitStatus {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -150,23 +176,24 @@ func (c *exportLimitController) Update(ctx context.Context, next ExportLimitConf
 	c.mu.Lock()
 	wasEnabled := c.cfg.Enabled
 	c.cfg = next
-	if err := c.saveLocked(); err != nil {
-		c.mu.Unlock()
-		return ExportLimitStatus{}, err
-	}
 	if !next.Enabled {
 		c.status.State = "disabled"
 		c.status.LastError = ""
 		c.hasCommanded = false
+		c.lastCommandedW = 0
+	}
+	if err := c.saveLocked(); err != nil {
+		c.mu.Unlock()
+		return ExportLimitStatus{}, err
 	}
 	c.mu.Unlock()
 
-	// When regulation is disabled, release all inverters back to 100%.
+	// Release inverters back to 100% when regulation is turned off.
 	if wasEnabled && !next.Enabled {
 		c.releaseToFullPower(ctx)
 	}
 
-	// Wake up the control loop immediately when enabled.
+	// Wake the control loop immediately when enabled.
 	select {
 	case c.wakeCh <- struct{}{}:
 	default:
@@ -228,7 +255,7 @@ func (c *exportLimitController) readCT() (*ctReadingDTO, error) {
 	return &ct, nil
 }
 
-func (c *exportLimitController) onlineInverters() ([]snapshot.InverterDTO, int) {
+func (c *exportLimitController) onlineInverters() ([]snapshot.InverterDTO, int, float64) {
 	fleet := c.srv.cfg.Snap.Fleet(time.Now())
 	var online []snapshot.InverterDTO
 	totalNameplate := 0
@@ -238,7 +265,7 @@ func (c *exportLimitController) onlineInverters() ([]snapshot.InverterDTO, int) 
 			totalNameplate += int(inv.NameplateW)
 		}
 	}
-	return online, totalNameplate
+	return online, totalNameplate, fleet.ActivePowerW
 }
 
 func (c *exportLimitController) step(ctx context.Context) {
@@ -254,7 +281,7 @@ func (c *exportLimitController) step(ctx context.Context) {
 		return
 	}
 
-	online, totalNameplate := c.onlineInverters()
+	online, totalNameplate, fleetActiveW := c.onlineInverters()
 	if len(online) == 0 || totalNameplate == 0 {
 		c.mu.Lock()
 		c.status.State = "no_inverters"
@@ -267,42 +294,58 @@ func (c *exportLimitController) step(ctx context.Context) {
 		return
 	}
 
+	// Current PV generation: prefer PV CT meter, fall back to fleet telemetry if PV CT reads 0 while inverters produce.
+	currentPVW := ct.PV.TotalPowerW
+	if currentPVW < 20 && fleetActiveW > 50 {
+		currentPVW = fleetActiveW
+	}
+	if currentPVW < 0 {
+		currentPVW = 0
+	}
+
+	// Guard against reversed grid CT clamp: suspend auto-capping if house load goes negative while PV produces.
+	if ct.HouseConsumptionW < -100 && currentPVW > 200 {
+		c.mu.Lock()
+		c.status.State = "ct_reversed"
+		c.status.GridW = math.Round(ct.Grid.TotalPowerW*10) / 10
+		c.status.PVW = math.Round(currentPVW*10) / 10
+		c.status.HouseW = math.Round(ct.HouseConsumptionW*10) / 10
+		c.status.TotalNameplateW = totalNameplate
+		c.status.LastError = "inconsistent CT reading (check grid CT clamp orientation)"
+		c.status.LastUpdated = nowStr
+		c.mu.Unlock()
+		return
+	}
+
 	c.mu.Lock()
 	cfg := c.cfg
 	lastCmd := c.lastCommandedW
 	hasCmd := c.hasCommanded
 	c.mu.Unlock()
 
-	if !hasCmd {
+	if !hasCmd || lastCmd <= 0 || lastCmd > totalNameplate {
 		lastCmd = totalNameplate
 	}
 
-	// grid_w > 0 = grid import, grid_w < 0 = grid export.
-	// export_w > 0 means power is exported to the grid.
+	// grid_w > 0 = importing from grid, grid_w < 0 = exporting to grid.
 	exportW := -ct.Grid.TotalPowerW
 	excessExportW := exportW - float64(cfg.MaxExportW)
 
-	// Current PV power (PV CT preferred, otherwise fleet sum).
-	currentPVW := ct.PV.TotalPowerW
-	if currentPVW < 0 {
-		currentPVW = 0
-	}
-
 	newTargetW := lastCmd
-	action := "maintien"
+	action := "hold"
 
 	if excessExportW > float64(cfg.HysteresisW) {
-		// Exporting above limit: reduce target cap based on actual PV production.
+		// Fast attack (100% of excess) to curb export immediately.
 		newTargetW = int(math.Round(currentPVW - excessExportW))
-		action = fmt.Sprintf("curtail (-%d W)", int(math.Round(excessExportW)))
+		action = fmt.Sprintf("reduce (-%d W)", int(math.Round(excessExportW)))
 	} else if excessExportW < -float64(cfg.HysteresisW) && lastCmd < totalNameplate {
-		// Headroom available (importing or exporting below limit): ramp cap back up gradually.
-		marginW := -excessExportW
+		// Damped release (70% of headroom) to prevent hunting/oscillation.
+		marginW := -excessExportW * 0.70
 		newTargetW = int(math.Round(float64(lastCmd) + marginW))
-		action = fmt.Sprintf("augmentation (+%d W)", int(math.Round(marginW)))
+		action = fmt.Sprintf("increase (+%d W)", int(math.Round(marginW)))
 	}
 
-	// Clamp between a minimum floor (e.g. 50 W) and total nameplate capacity.
+	// Clamp between a 50 W floor and total array nameplate rating.
 	minFloorW := 50
 	if newTargetW < minFloorW {
 		newTargetW = minFloorW
@@ -311,9 +354,9 @@ func (c *exportLimitController) step(ctx context.Context) {
 		newTargetW = totalNameplate
 	}
 
-	// Only send over ZigBee if the delta exceeds hysteresis (or on first command).
+	// Transmit over ZigBee only when delta exceeds hysteresis (or initial cap) and differs from last command.
 	diff := int(math.Abs(float64(newTargetW - lastCmd)))
-	needSend := (!hasCmd && newTargetW < totalNameplate) || (hasCmd && diff >= cfg.HysteresisW) || (hasCmd && newTargetW == totalNameplate && lastCmd != totalNameplate)
+	needSend := newTargetW != lastCmd && ((!hasCmd && newTargetW < totalNameplate) || (hasCmd && diff >= cfg.HysteresisW) || (hasCmd && newTargetW == totalNameplate))
 
 	var sendErr error
 	state := "holding"
@@ -324,7 +367,7 @@ func (c *exportLimitController) step(ctx context.Context) {
 
 	c.mu.Lock()
 	c.status.GridW = math.Round(ct.Grid.TotalPowerW*10) / 10
-	c.status.PVW = math.Round(ct.PV.TotalPowerW*10) / 10
+	c.status.PVW = math.Round(currentPVW*10) / 10
 	c.status.HouseW = math.Round(ct.HouseConsumptionW*10) / 10
 	c.status.TotalNameplateW = totalNameplate
 	c.status.LastUpdated = nowStr
@@ -338,7 +381,8 @@ func (c *exportLimitController) step(ctx context.Context) {
 			c.lastCommandedW = newTargetW
 			c.hasCommanded = true
 			c.status.TargetArrayW = newTargetW
-			c.status.LastAction = fmt.Sprintf("%s → %d W", action, newTargetW)
+			c.status.LastAction = fmt.Sprintf("%s -> %d W", action, newTargetW)
+			_ = c.saveLocked()
 		} else {
 			c.status.TargetArrayW = lastCmd
 		}
@@ -347,18 +391,18 @@ func (c *exportLimitController) step(ctx context.Context) {
 }
 
 func (c *exportLimitController) releaseToFullPower(ctx context.Context) {
-	online, totalNameplate := c.onlineInverters()
+	online, totalNameplate, _ := c.onlineInverters()
 	if len(online) == 0 || totalNameplate == 0 {
 		return
 	}
 	if err := c.applyArrayCap(ctx, online, totalNameplate, totalNameplate); err != nil {
-		slog.Warn("export-limit: failed to release 100% cap", "err", err)
+		slog.Warn("export-limit: failed to release to 100%", "err", err)
 		return
 	}
 	c.mu.Lock()
 	c.status.TargetArrayW = totalNameplate
 	c.status.TotalNameplateW = totalNameplate
-	c.status.LastAction = fmt.Sprintf("released 100%% (%d W)", totalNameplate)
+	c.status.LastAction = fmt.Sprintf("release 100%% (%d W)", totalNameplate)
 	c.status.LastUpdated = time.Now().Format(time.RFC3339)
 	c.mu.Unlock()
 }
