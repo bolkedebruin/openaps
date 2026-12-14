@@ -83,17 +83,17 @@ interface SeriesSpec {
 const DS3_COLORS = ["#38bdf8", "#22c55e", "#f59e0b", "#c084fc", "#f87171", "#2dd4bf", "#fb923c", "#a3e635"];
 
 const ALL_SERIES: SeriesSpec[] = [
-  { id: "ac_w", label: "Puissance AC", shortLabel: "AC", color: "#38bdf8", unit: "W", zeroBase: true, get: (p) => p.ac_w },
-  { id: "p1_w", label: "Puissance P1", shortLabel: "P1", color: "#22c55e", unit: "W", zeroBase: true, get: (p) => p.p1_w },
-  { id: "p2_w", label: "Puissance P2", shortLabel: "P2", color: "#f59e0b", unit: "W", zeroBase: true, get: (p) => p.p2_w },
-  { id: "p1_v", label: "Tension DC P1", shortLabel: "V DC1", color: "#4ade80", unit: "V", get: (p) => p.p1_v },
-  { id: "p2_v", label: "Tension DC P2", shortLabel: "V DC2", color: "#fbbf24", unit: "V", get: (p) => p.p2_v },
-  { id: "p1_a", label: "Courant DC P1", shortLabel: "I DC1", color: "#10b981", unit: "A", zeroBase: true, get: (p) => p.p1_a },
-  { id: "p2_a", label: "Courant DC P2", shortLabel: "I DC2", color: "#f97316", unit: "A", zeroBase: true, get: (p) => p.p2_a },
-  { id: "grid_v", label: "Tension AC", shortLabel: "V AC", color: "#60a5fa", unit: "V", get: (p) => p.grid_v },
-  { id: "bus_v", label: "Tension Bus", shortLabel: "V Bus", color: "#c084fc", unit: "V", get: (p) => p.bus_v },
-  { id: "temp_c", label: "Température", shortLabel: "Temp", color: "#f87171", unit: "°C", get: (p) => (p.temp_c !== undefined ? p.temp_c : null) },
-  { id: "freq_hz", label: "Fréquence", shortLabel: "Hz", color: "#2dd4bf", unit: "Hz", get: (p) => p.freq_hz },
+  { id: "ac_w", label: "AC Power", shortLabel: "AC", color: "#38bdf8", unit: "W", zeroBase: true, get: (p) => p.ac_w },
+  { id: "p1_w", label: "P1 Power", shortLabel: "P1", color: "#22c55e", unit: "W", zeroBase: true, get: (p) => p.p1_w },
+  { id: "p2_w", label: "P2 Power", shortLabel: "P2", color: "#f59e0b", unit: "W", zeroBase: true, get: (p) => p.p2_w },
+  { id: "p1_v", label: "DC Voltage P1", shortLabel: "V DC1", color: "#4ade80", unit: "V", get: (p) => p.p1_v },
+  { id: "p2_v", label: "DC Voltage P2", shortLabel: "V DC2", color: "#fbbf24", unit: "V", get: (p) => p.p2_v },
+  { id: "p1_a", label: "DC Current P1", shortLabel: "I DC1", color: "#10b981", unit: "A", zeroBase: true, get: (p) => p.p1_a },
+  { id: "p2_a", label: "DC Current P2", shortLabel: "I DC2", color: "#f97316", unit: "A", zeroBase: true, get: (p) => p.p2_a },
+  { id: "grid_v", label: "AC Voltage", shortLabel: "V AC", color: "#60a5fa", unit: "V", get: (p) => p.grid_v },
+  { id: "bus_v", label: "Bus Voltage", shortLabel: "V Bus", color: "#c084fc", unit: "V", get: (p) => p.bus_v },
+  { id: "temp_c", label: "Temperature", shortLabel: "Temp", color: "#f87171", unit: "°C", get: (p) => (p.temp_c !== undefined ? p.temp_c : null) },
+  { id: "freq_hz", label: "Frequency", shortLabel: "Hz", color: "#2dd4bf", unit: "Hz", get: (p) => p.freq_hz },
   { id: "rssi", label: "RSSI", shortLabel: "RSSI", color: "#818cf8", unit: "", get: (p) => p.rssi },
   { id: "lqi", label: "LQI", shortLabel: "LQI", color: "#a3e635", unit: "", get: (p) => p.lqi },
 ];
@@ -299,7 +299,7 @@ export class HistoryView extends LitElement {
         }
       }
     } catch (err) {
-      this.error = (err as Error).message || "Erreur de chargement";
+      this.error = (err as Error).message || "Failed to load history";
     } finally {
       this.loading = false;
     }
@@ -309,7 +309,7 @@ export class HistoryView extends LitElement {
     let lines: string[] = [];
     const scope =
       this.selectedUIDs.length === 0
-        ? "flotte"
+        ? "fleet"
         : this.selectedUIDs.length === 1
           ? `ds3-${this.selectedUIDs[0]}`
           : `multi-${this.selectedUIDs.length}ds3`;
@@ -320,7 +320,7 @@ export class HistoryView extends LitElement {
 
     if (this.tab === "day" || (this.tab === "custom" && this.chartStyle === "detail")) {
       if (activeUIDs.length > 0) {
-        lines = ["uid;horodatage;ac_w;p1_w;p2_w;p1_v;p2_v;p1_a;p2_a;grid_v;bus_v;freq_hz;temp_c;rssi;lqi"];
+        lines = ["uid;timestamp;ac_w;p1_w;p2_w;p1_v;p2_v;p1_a;p2_a;grid_v;bus_v;freq_hz;temp_c;rssi;lqi"];
         for (const uid of activeUIDs) {
           for (const p of this.invSeries[uid] ?? []) {
             lines.push(
@@ -345,14 +345,14 @@ export class HistoryView extends LitElement {
           }
         }
       } else {
-        lines = ["horodatage;puissance_w"];
+        lines = ["timestamp;power_w"];
         for (const p of this.powerPoints) {
           lines.push(`${new Date(p.t).toISOString()};${Math.round(p.w)}`);
         }
       }
     } else {
       const bars = this.data?.bars ?? [];
-      lines = ["periode;total_wh;total_kwh"];
+      lines = ["period;total_wh;total_kwh"];
       for (const b of bars) {
         lines.push(`${b.key};${b.wh.toFixed(1)};${(b.wh / 1000).toFixed(3)}`);
       }
@@ -666,7 +666,7 @@ export class HistoryView extends LitElement {
   private renderFleetDayChart() {
     const pts = this.powerPoints;
     if (pts.length < 2) {
-      return html`<div class="empty">En attente de points de puissance pour la flotte aujourd'hui…</div>`;
+      return html`<div class="empty">Waiting for fleet power samples today…</div>`;
     }
 
     const W = 800;
@@ -776,11 +776,11 @@ export class HistoryView extends LitElement {
     return html`
       <div class="presets">
         <span>Mesures :</span>
-        <button class="mini-btn" @click=${() => this.setPresetGroup(["ac_w"])}>Puissance AC</button>
+        <button class="mini-btn" @click=${() => this.setPresetGroup(["ac_w"])}>AC Power</button>
         <button class="mini-btn" @click=${() => this.setPresetGroup(["ac_w", "p1_w", "p2_w"])}>AC + P1 + P2</button>
         <button class="mini-btn" @click=${() => this.setPresetGroup(["p1_v", "p2_v"])}>Tension DC</button>
-        <button class="mini-btn" @click=${() => this.setPresetGroup(["grid_v"])}>Tension AC</button>
-        <button class="mini-btn" @click=${() => this.setPresetGroup(["temp_c"])}>Température</button>
+        <button class="mini-btn" @click=${() => this.setPresetGroup(["grid_v"])}>AC Voltage</button>
+        <button class="mini-btn" @click=${() => this.setPresetGroup(["temp_c"])}>Temperature</button>
         <button class="mini-btn" @click=${() => this.setPresetGroup(["rssi", "lqi"])}>RSSI / LQI</button>
       </div>
 
@@ -798,7 +798,7 @@ export class HistoryView extends LitElement {
       </div>
 
       ${lines.length === 0 || lines.every((l) => l.pts.length < 2)
-        ? html`<div class="empty">Aucun point détaillé disponible sur cette plage (collecte en direct 1 pt/min conservée sur 7 jours).</div>`
+        ? html`<div class="empty">No detailed samples available for this range (live 1 pt/min collection retained for 7 days).</div>`
         : this.renderPlottedLinesSVG(lines)}
     `;
   }
@@ -959,7 +959,7 @@ export class HistoryView extends LitElement {
   private renderPeriodEnergyChart() {
     const bars = this.data?.bars ?? [];
     if (!bars.length) {
-      return html`<div class="empty">Aucune donnée d'énergie enregistrée pour cette période.</div>`;
+      return html`<div class="empty">No energy data recorded for this period.</div>`;
     }
 
     const totalWh = this.data?.total_wh ?? 0;
@@ -968,7 +968,7 @@ export class HistoryView extends LitElement {
 
     const statsBlock = html`
       <div class="stats">
-        <stat-card label="Total période" value=${fmtWh(totalWh)}></stat-card>
+        <stat-card label="Period total" value=${fmtWh(totalWh)}></stat-card>
         <stat-card label="Moyenne" value=${fmtWh(avgWh)}></stat-card>
         <stat-card label="Maximum" value=${fmtWh(maxBarWh)}></stat-card>
       </div>
@@ -994,14 +994,14 @@ export class HistoryView extends LitElement {
       `;
     }
 
-    // Mode Courbe (Wh) : une courbe par DS3 sélectionné, ou la courbe cumulée
+    // Line mode (Wh): one curve per selected DS3, or cumulative fleet curve
     const byUID = this.data?.series_by_uid ?? {};
-    const curveKeys = this.selectedUIDs.length > 0 ? this.selectedUIDs : ["flotte"];
+    const curveKeys = this.selectedUIDs.length > 0 ? this.selectedUIDs : ["fleet"];
     const allKeys = bars.map((b) => b.key);
 
     let maxY = 10;
     for (const ck of curveKeys) {
-      const arr = ck === "flotte" ? bars : byUID[ck] ?? [];
+      const arr = ck === "fleet" ? bars : byUID[ck] ?? [];
       for (const item of arr) {
         if (item.wh > maxY) maxY = item.wh;
       }
@@ -1022,8 +1022,8 @@ export class HistoryView extends LitElement {
       ${statsBlock}
       <div class="legend">
         ${curveKeys.map((ck) => {
-          const color = ck === "flotte" ? "#38bdf8" : this.colorForUID(ck);
-          const label = ck === "flotte" ? "Flotte totale" : `DS3 ${this.shortUID(ck)}`;
+          const color = ck === "fleet" ? "#38bdf8" : this.colorForUID(ck);
+          const label = ck === "fleet" ? "Total fleet" : `DS3 ${this.shortUID(ck)}`;
           return html`<span class="legend-item">
             <span class="swatch" style="background:${color}"></span>
             <span>${label}</span>
@@ -1052,8 +1052,8 @@ export class HistoryView extends LitElement {
                 return svg`<line x1="0" y1=${y} x2=${W} y2=${y} stroke="rgba(148,163,184,0.18)" stroke-width="1" />`;
               })}
               ${curveKeys.map((ck) => {
-                const color = ck === "flotte" ? "#38bdf8" : this.colorForUID(ck);
-                const arr = ck === "flotte" ? bars : byUID[ck] ?? [];
+                const color = ck === "fleet" ? "#38bdf8" : this.colorForUID(ck);
+                const arr = ck === "fleet" ? bars : byUID[ck] ?? [];
                 const mapWh = new Map(arr.map((a) => [a.key, a.wh]));
                 const pts = allKeys.map((k, idx) => ({
                   x: xOf(idx),
@@ -1077,9 +1077,9 @@ export class HistoryView extends LitElement {
                 >
                   <div class="tip-time">${allKeys[hIdx]}</div>
                   ${curveKeys.map((ck) => {
-                    const color = ck === "flotte" ? "#38bdf8" : this.colorForUID(ck);
-                    const label = ck === "flotte" ? "Flotte" : this.shortUID(ck);
-                    const arr = ck === "flotte" ? bars : byUID[ck] ?? [];
+                    const color = ck === "fleet" ? "#38bdf8" : this.colorForUID(ck);
+                    const label = ck === "fleet" ? "Fleet" : this.shortUID(ck);
+                    const arr = ck === "fleet" ? bars : byUID[ck] ?? [];
                     const found = arr.find((a) => a.key === allKeys[hIdx]);
                     return html`<div class="tip-row">
                       <span class="tip-lbl"><span class="dot-chip" style="background:${color}"></span>${label}</span>
@@ -1101,27 +1101,27 @@ export class HistoryView extends LitElement {
     if (!this.showGuide) return nothing;
     return html`
       <div class="panel">
-        <h2>Comprendre les valeurs affichées</h2>
+        <h2>Understanding the displayed metrics</h2>
         <div class="guide-grid">
           <div class="guide-item">
-            <strong>Puissance AC (W)</strong>
-            <span>Puissance active injectée sur le réseau 230 V par l'onduleur (~96 % de P1 + P2).</span>
+            <strong>AC Power (W)</strong>
+            <span>Active power fed into the 230 V grid by the microinverter (~96% of P1 + P2).</span>
           </div>
           <div class="guide-item">
-            <strong>Puissance P1 / P2 (W)</strong>
-            <span>Production individuelle de chacun des deux panneaux solaires raccordés au DS3.</span>
+            <strong>P1 / P2 Power (W)</strong>
+            <span>Individual power output of each of the two solar panels connected to the DS3.</span>
           </div>
           <div class="guide-item">
             <strong>Tension DC P1 / P2 (V)</strong>
-            <span>Tension continue régulée par le MPPT (26 V à 45 V en fonctionnement ; arrêt sous ~22 V).</span>
+            <span>DC voltage regulated by the MPPT (26 V to 45 V during operation; shutdown below ~22 V).</span>
           </div>
           <div class="guide-item">
-            <strong>Température (°C) &amp; Tension AC (V)</strong>
-            <span>Température interne du boîtier DS3 (-10 à +65 °C) et tension réseau EDF (~230 V).</span>
+            <strong>Temperature (°C) &amp; AC Voltage (V)</strong>
+            <span>Internal DS3 enclosure temperature (-10 to +65 °C) and utility grid voltage (~230 V).</span>
           </div>
           <div class="guide-item">
             <strong>RSSI &amp; LQI (Signal ZigBee)</strong>
-            <span>Qualité de la liaison radio sur canal 16 (0 à 255 ; stable au-dessus de 140).</span>
+            <span>ZigBee radio link quality on channel 16 (0 to 255; stable above 140).</span>
           </div>
         </div>
       </div>
@@ -1135,13 +1135,13 @@ export class HistoryView extends LitElement {
 
     return html`
       <div class="panel">
-        <h2>Production cumulée par onduleur (cliquez pour ajouter/retirer du graphique)</h2>
+        <h2>Cumulative production by inverter (click to add/remove from chart)</h2>
         <table>
           <thead>
             <tr>
               <th>UID</th>
-              <th>Modèle</th>
-              <th>Détail panneaux</th>
+              <th>Model</th>
+              <th>Channel breakdown</th>
               <th class="num">Total</th>
               <th class="num">Part</th>
             </tr>
@@ -1182,12 +1182,12 @@ export class HistoryView extends LitElement {
     return html`
       <div class="panel">
         <div class="head">
-          <h2>Historique de production</h2>
+          <h2>Production history</h2>
           <div class="head-actions">
             <button class="btn secondary" @click=${() => (this.showGuide = !this.showGuide)}>
               ${this.showGuide ? "Masquer infos" : "ⓘ Infos valeurs"}
             </button>
-            <button class="btn secondary" @click=${this.exportCSV}>Exporter CSV</button>
+            <button class="btn secondary" @click=${this.exportCSV}>Export CSV</button>
           </div>
         </div>
 
@@ -1196,7 +1196,7 @@ export class HistoryView extends LitElement {
           <button
             class="ds3-chip ${this.selectedUIDs.length === 0 ? "active" : ""}"
             @click=${() => this.selectFleetOnly()}
-          >Toute la flotte</button>
+          >Entire fleet</button>
           <button
             class="ds3-chip ${invs.length > 0 && this.selectedUIDs.length === invs.length ? "active" : ""}"
             @click=${() => this.selectAllDS3()}
@@ -1215,10 +1215,10 @@ export class HistoryView extends LitElement {
 
         <div class="tabs">
           <button class="tab ${this.tab === "day" ? "active" : ""}" @click=${() => this.selectTab("day")}>Jour (courbe)</button>
-          <button class="tab ${this.tab === "month" ? "active" : ""}" @click=${() => this.selectTab("month")}>Mois</button>
-          <button class="tab ${this.tab === "year" ? "active" : ""}" @click=${() => this.selectTab("year")}>Année</button>
-          <button class="tab ${this.tab === "all" ? "active" : ""}" @click=${() => this.selectTab("all")}>Toutes années</button>
-          <button class="tab ${this.tab === "custom" ? "active" : ""}" @click=${() => this.selectTab("custom")}>Période libre</button>
+          <button class="tab ${this.tab === "month" ? "active" : ""}" @click=${() => this.selectTab("month")}>Month</button>
+          <button class="tab ${this.tab === "year" ? "active" : ""}" @click=${() => this.selectTab("year")}>Year</button>
+          <button class="tab ${this.tab === "all" ? "active" : ""}" @click=${() => this.selectTab("all")}>All years</button>
+          <button class="tab ${this.tab === "custom" ? "active" : ""}" @click=${() => this.selectTab("custom")}>Custom range</button>
         </div>
 
         ${this.tab !== "day"
@@ -1226,7 +1226,7 @@ export class HistoryView extends LitElement {
               <div class="filters-left">
                 ${this.tab === "month"
                   ? html`<div class="field">
-                      <label for="h-ym">Mois</label>
+                      <label for="h-ym">Month</label>
                       <select
                         id="h-ym"
                         .value=${this.ym}
@@ -1242,7 +1242,7 @@ export class HistoryView extends LitElement {
 
                 ${this.tab === "year"
                   ? html`<div class="field">
-                      <label for="h-yr">Année</label>
+                      <label for="h-yr">Year</label>
                       <select
                         id="h-yr"
                         .value=${this.year}
@@ -1259,7 +1259,7 @@ export class HistoryView extends LitElement {
                 ${this.tab === "custom"
                   ? html`
                       <div class="field">
-                        <label for="h-from">Du</label>
+                        <label for="h-from">From</label>
                         <input
                           id="h-from"
                           type="date"
@@ -1268,7 +1268,7 @@ export class HistoryView extends LitElement {
                         />
                       </div>
                       <div class="field">
-                        <label for="h-to">Au</label>
+                        <label for="h-to">To</label>
                         <input
                           id="h-to"
                           type="date"
@@ -1286,12 +1286,12 @@ export class HistoryView extends LitElement {
                   ? html`<button
                       class="tab ${this.chartStyle === "detail" ? "active" : ""}"
                       @click=${() => (this.chartStyle = "detail")}
-                    >Courbe détaillée</button>`
+                    >Detailed chart</button>`
                   : nothing}
                 <button
                   class="tab ${this.chartStyle === "line" ? "active" : ""}"
                   @click=${() => (this.chartStyle = "line")}
-                >Courbe énergie (Wh)</button>
+                >Energy line (Wh)</button>
                 <button
                   class="tab ${this.chartStyle === "bar" ? "active" : ""}"
                   @click=${() => (this.chartStyle = "bar")}
@@ -1306,9 +1306,9 @@ export class HistoryView extends LitElement {
         ${!this.loading && this.tab === "day" && this.selectedUIDs.length === 0
           ? html`
               <div class="stats">
-                <stat-card label="Aujourd'hui" value=${fmtWh(this.fleet?.today_wh ?? 0)}></stat-card>
-                <stat-card label="Ce mois" value=${fmtWh(this.fleet?.month_wh ?? 0)}></stat-card>
-                <stat-card label="Cette année" value=${fmtWh(this.fleet?.year_wh ?? 0)}></stat-card>
+                <stat-card label="Today" value=${fmtWh(this.fleet?.today_wh ?? 0)}></stat-card>
+                <stat-card label="This month" value=${fmtWh(this.fleet?.month_wh ?? 0)}></stat-card>
+                <stat-card label="This year" value=${fmtWh(this.fleet?.year_wh ?? 0)}></stat-card>
               </div>
               ${this.renderFleetDayChart()}
             `

@@ -112,10 +112,10 @@ func (st *inverterHistoryStore) save() {
 	st.mu.RUnlock()
 
 	if err := writeAtomicJSON(st.histPath, hCopy); err != nil {
-		slog.Warn("inverter-history: échec sauvegarde historique", "err", err)
+		slog.Warn("inverter-history: failed to save history", "err", err)
 	}
 	if err := writeAtomicJSON(st.anchorsPath, aCopy); err != nil {
-		slog.Warn("inverter-history: échec sauvegarde ancres", "err", err)
+		slog.Warn("inverter-history: failed to save anchors", "err", err)
 	}
 }
 
@@ -143,7 +143,7 @@ func (st *inverterHistoryStore) sampleTelemetry(now time.Time) {
 		return
 	}
 	fleet := st.srv.cfg.Snap.Fleet(now)
-	// Conservation sur 7 jours (168h) pour les courbes détaillées en période libre
+	// Keep 7 days (168h) of samples for detailed charts over custom periods
 	cutoff := now.Add(-168 * time.Hour).UnixMilli()
 	ts := now.UnixMilli()
 

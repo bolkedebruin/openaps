@@ -83,8 +83,8 @@ type Config struct {
 
 // Server is the assembled HTTP service.
 type Server struct {
-	cfg  Config
-	hub  *Hub
+	cfg     Config
+	hub     *Hub
 	hist    *powerhistory.Ring
 	invHist *inverterHistoryStore
 
