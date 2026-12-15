@@ -118,3 +118,29 @@ func TestModelCacheUpdatedByInverterInfo(t *testing.T) {
 		t.Fatalf("rejected update changed cached model: %#x", got)
 	}
 }
+
+func TestProtectionModelFamily(t *testing.T) {
+	for _, tc := range []struct {
+		model string
+		ds3   bool
+	}{
+		{"DS3", true},
+		{"DS3H", true},
+		{"DS3L", true},
+		{"QS2", true},
+		{"QS1", false},
+		{"QS1A", false},
+		{"YC600", false},
+	} {
+		t.Run(tc.model, func(t *testing.T) {
+			in := &Ingestor{}
+			uid := "821000000001"
+			in.noteProtFamily(uid, tc.model)
+			got, ok := in.protFamily[uid]
+			if !ok || got != tc.ds3 {
+				t.Errorf("model %s: DS3 family = %v, want %v",
+					tc.model, got, tc.ds3)
+			}
+		})
+	}
+}
