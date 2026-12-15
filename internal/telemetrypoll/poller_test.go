@@ -112,6 +112,68 @@ func TestPoller_OneBBSendPerInverterPerRound(t *testing.T) {
 	}
 }
 
+// timedRouter records when each SendToBackend call happened.
+type timedRouter struct {
+	mu    sync.Mutex
+	times []time.Time
+}
+
+func (f *timedRouter) SendToBackend(_ string, _ *wire.Envelope) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.times = append(f.times, time.Now())
+	return true
+}
+
+func (f *timedRouter) snap() []time.Time {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]time.Time(nil), f.times...)
+}
+
+// TestPoller_SpacesSendsAcrossRounds verifies that every two consecutive
+// Sends are at least SendInterval apart, also when the second one is the
+// first Send of the next round.
+func TestPoller_SpacesSendsAcrossRounds(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := openStore(t)
+	for _, inv := range []struct {
+		uid string
+		sa  uint16
+	}{{"aaa111", 0x1234}, {"bbb222", 0x5678}} {
+		if err := s.UpsertInverterFromTelemetry(ctx, inv.uid, inv.sa, "", "", 1); err != nil {
+			t.Fatalf("seed: %v", err)
+		}
+	}
+
+	const spacing = 50 * time.Millisecond
+	fr := &timedRouter{}
+	p := &Poller{
+		Store:        NewStoreAdapter(s),
+		Server:       fr,
+		Backend:      "test-backend",
+		SendInterval: spacing,
+	}
+
+	// Two rounds back to back, as Run does when a round outlasts Interval.
+	for round := 0; round < 2; round++ {
+		if err := p.poll(ctx); err != nil {
+			t.Fatalf("poll round %d: %v", round, err)
+		}
+	}
+
+	got := fr.snap()
+	if len(got) != 4 {
+		t.Fatalf("expected 4 sends, got %d", len(got))
+	}
+	for i := 1; i < len(got); i++ {
+		if gap := got[i].Sub(got[i-1]); gap < spacing {
+			t.Errorf("send %d came %v after send %d, want at least %v", i, gap, i-1, spacing)
+		}
+	}
+}
+
 // TestPoller_EmptyInventory sends nothing and does not error.
 func TestPoller_EmptyInventory(t *testing.T) {
 	t.Parallel()
