@@ -218,33 +218,39 @@ func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
 // The vendor name lives in `Mn`, so don't repeat it here — Venus and HA
 // combine Mn + Md when displaying.
 func inverterModelLabel(inv source.Inverter) string {
+	var code uint8
 	if inv.Model > 0 && inv.Model <= 0xff {
-		code := uint8(inv.Model)
+		code = uint8(inv.Model)
 		if codec.IsKnownModel(code) {
 			return codec.ModelLabelForCode(code)
 		}
-		// An unknown model code may still come with a useful TypeCode.
-		switch inv.TypeCode {
-		case "01", "02", "03", "04", "05":
-			// Fall through to the TypeCode mapping below.
-		default:
-			return codec.ModelLabelForCode(code)
-		}
 	}
-	switch inv.TypeCode {
-	case "01":
-		return "DS3"
-	case "02":
-		return "YC1000"
-	case "03":
-		return "QS1"
-	case "04":
-		return "DS3-H"
-	case "05":
-		return "QT2"
+	// An unknown model code may still come with a useful TypeCode.
+	if label, ok := typeCodeLabel(inv.TypeCode); ok {
+		return label
+	}
+	if code != 0 {
+		return codec.ModelLabelForCode(code)
 	}
 	if inv.TypeCode != "" {
 		return "type-" + inv.TypeCode
 	}
 	return "microinverter"
+}
+
+// typeCodeLabel returns the model label for a known TypeCode.
+func typeCodeLabel(tc string) (string, bool) {
+	switch tc {
+	case "01":
+		return "DS3", true
+	case "02":
+		return "YC1000", true
+	case "03":
+		return "QS1", true
+	case "04":
+		return "DS3-H", true
+	case "05":
+		return "QT2", true
+	}
+	return "", false
 }

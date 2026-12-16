@@ -13,18 +13,7 @@ func TestQS2ModelCodeAvailableAfterRestart(t *testing.T) {
 	in := newIngestor(t)
 	ctx := context.Background()
 	uid := "821000000001"
-	code := uint32(0x36)
-	stale := "DS3"
-
-	if _, err := in.S.UpsertInverterInfo(ctx, store.InverterInfoUpdate{
-		UID:       uid,
-		ShortAddr: 2783,
-		TsMs:      1000,
-		Model:     &stale,
-		ModelCode: &code,
-	}); err != nil {
-		t.Fatal(err)
-	}
+	seedModel(t, in, uid, 2783, 0x36)
 
 	restarted := &Ingestor{S: in.S}
 	if err := restarted.LoadModelCodes(ctx); err != nil {
@@ -172,18 +161,8 @@ func TestLoadModelCodes_FailureLeavesCacheUsable(t *testing.T) {
 func TestLoadModelCodes_KeepsLearnedCodes(t *testing.T) {
 	in := newIngestor(t)
 	ctx := context.Background()
-	stale := "DS3"
-	for _, r := range []struct {
-		uid  string
-		code uint32
-	}{{"821000000001", 0x36}, {"704000000001", 0x20}} {
-		code := r.code
-		if _, err := in.S.UpsertInverterInfo(ctx, store.InverterInfoUpdate{
-			UID: r.uid, ShortAddr: 1, TsMs: 1000, Model: &stale, ModelCode: &code,
-		}); err != nil {
-			t.Fatal(err)
-		}
-	}
+	seedModel(t, in, "821000000001", 1, 0x36)
+	seedModel(t, in, "704000000001", 2, 0x20)
 	in.noteModel("821000000001", 0x18) // learned after the row was written
 
 	if err := in.LoadModelCodes(ctx); err != nil {
@@ -194,5 +173,21 @@ func TestLoadModelCodes_KeepsLearnedCodes(t *testing.T) {
 	}
 	if got := in.modelFor("704000000001"); got != 0x20 {
 		t.Fatalf("stored code not loaded: got %#x, want 0x20", got)
+	}
+}
+
+// seedModel stores an inverter row with the given model code and a stale
+// "DS3" model label, as a row written before the model was known.
+func seedModel(t *testing.T, in *Ingestor, uid string, shortAddr uint16, code uint32) {
+	t.Helper()
+	stale := "DS3"
+	if _, err := in.S.UpsertInverterInfo(context.Background(), store.InverterInfoUpdate{
+		UID:       uid,
+		ShortAddr: shortAddr,
+		TsMs:      1000,
+		Model:     &stale,
+		ModelCode: &code,
+	}); err != nil {
+		t.Fatalf("seed %s: %v", uid, err)
 	}
 }

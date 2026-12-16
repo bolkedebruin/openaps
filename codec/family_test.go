@@ -3,6 +3,7 @@ package codec
 import (
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -130,6 +131,21 @@ func TestBroadcastModelCodes(t *testing.T) {
 	for _, c := range got {
 		if FamilyOf(c) == FamilyUnknown {
 			t.Errorf("BroadcastModelCodes() contains 0x%02X which is FamilyUnknown", c)
+		}
+	}
+}
+
+// TestModelLabelAgreesWithFamily walks every model code and checks that
+// ModelLabelForCode and FamilyOf list the same models: a code has a
+// label exactly when it has a family. Callers rely on IsKnownModel to
+// decide whether ModelLabelForCode returns a real label.
+func TestModelLabelAgreesWithFamily(t *testing.T) {
+	for c := 0; c <= 0xff; c++ {
+		code := uint8(c)
+		unknownLabel := strings.HasPrefix(ModelLabelForCode(code), "unknown(")
+		if IsKnownModel(code) == unknownLabel {
+			t.Errorf("model 0x%02X: IsKnownModel=%v but label=%q",
+				code, IsKnownModel(code), ModelLabelForCode(code))
 		}
 	}
 }
