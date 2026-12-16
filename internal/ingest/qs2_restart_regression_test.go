@@ -144,3 +144,55 @@ func TestProtectionModelFamily(t *testing.T) {
 		})
 	}
 }
+
+// A failed load leaves the cache usable: models are learned again from
+// info replies, so inv-driver can keep running without the restore.
+func TestLoadModelCodes_FailureLeavesCacheUsable(t *testing.T) {
+	in := newIngestor(t)
+	ctx := context.Background()
+	in.noteModel("821000000001", 0x36)
+	if err := in.S.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := in.LoadModelCodes(ctx); err == nil {
+		t.Fatal("LoadModelCodes on a closed store: want an error")
+	}
+	if got := in.modelFor("821000000001"); got != 0x36 {
+		t.Fatalf("model after failed load = %#x, want 0x36", got)
+	}
+	in.noteModel("821000000002", 0x36)
+	if got := in.modelFor("821000000002"); got != 0x36 {
+		t.Fatalf("model learned after failed load = %#x, want 0x36", got)
+	}
+}
+
+// Loading adds stored codes but keeps a code already learned from an
+// info reply, which is newer than the stored row.
+func TestLoadModelCodes_KeepsLearnedCodes(t *testing.T) {
+	in := newIngestor(t)
+	ctx := context.Background()
+	stale := "DS3"
+	for _, r := range []struct {
+		uid  string
+		code uint32
+	}{{"821000000001", 0x36}, {"704000000001", 0x20}} {
+		code := r.code
+		if _, err := in.S.UpsertInverterInfo(ctx, store.InverterInfoUpdate{
+			UID: r.uid, ShortAddr: 1, TsMs: 1000, Model: &stale, ModelCode: &code,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	in.noteModel("821000000001", 0x18) // learned after the row was written
+
+	if err := in.LoadModelCodes(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := in.modelFor("821000000001"); got != 0x18 {
+		t.Fatalf("learned code overwritten: got %#x, want 0x18", got)
+	}
+	if got := in.modelFor("704000000001"); got != 0x20 {
+		t.Fatalf("stored code not loaded: got %#x, want 0x20", got)
+	}
+}

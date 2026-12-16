@@ -620,15 +620,24 @@ func (in *Ingestor) noteModel(uid string, modelCode uint8) {
 	in.protMu.Unlock()
 }
 
-// LoadModelCodes restores the model cache before telemetry processing starts.
+// LoadModelCodes restores the model cache from the store before telemetry
+// processing starts. Stored codes are added to the cache; a code already
+// learned from an info reply is kept. On error the cache is left as it is.
 func (in *Ingestor) LoadModelCodes(ctx context.Context) error {
 	codes, err := in.S.InverterModelCodes(ctx)
 	if err != nil {
 		return err
 	}
 	in.protMu.Lock()
-	in.modelByUID = codes
-	in.protMu.Unlock()
+	defer in.protMu.Unlock()
+	if in.modelByUID == nil {
+		in.modelByUID = make(map[string]uint8, len(codes))
+	}
+	for uid, code := range codes {
+		if _, ok := in.modelByUID[uid]; !ok {
+			in.modelByUID[uid] = code
+		}
+	}
 	return nil
 }
 
@@ -685,7 +694,6 @@ func (in *Ingestor) tryPairFrame(ctx context.Context, tsMs int64, env codec.L1En
 // SunSpec encoder; connection type (single vs three-phase) is derived from
 // the model, not this column.
 func (in *Ingestor) applyInfoReply(ctx context.Context, tsMs int64, env codec.L1Envelope, info codec.InfoReply) error {
-
 	modelWire := uint32(info.Model)
 	sw := info.SoftwareVersion
 	wireInfo := &wire.InverterInfo{

@@ -3,7 +3,6 @@ package sunspec
 import (
 	"math"
 	"strconv"
-	"strings"
 
 	"github.com/bolkedebruin/openaps/codec"
 	"github.com/bolkedebruin/openaps/internal/sunspec/source"
@@ -220,16 +219,16 @@ func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
 // combine Mn + Md when displaying.
 func inverterModelLabel(inv source.Inverter) string {
 	if inv.Model > 0 && inv.Model <= 0xff {
-		label := codec.ModelLabelForCode(uint8(inv.Model))
-		if !strings.HasPrefix(label, "unknown(") {
-			return label
+		code := uint8(inv.Model)
+		if codec.IsKnownModel(code) {
+			return codec.ModelLabelForCode(code)
 		}
-		// Unknown model codes may still have a useful TypeCode.
+		// An unknown model code may still come with a useful TypeCode.
 		switch inv.TypeCode {
 		case "01", "02", "03", "04", "05":
-			// Fall through to the existing TypeCode mapping.
+			// Fall through to the TypeCode mapping below.
 		default:
-			return label
+			return codec.ModelLabelForCode(code)
 		}
 	}
 	switch inv.TypeCode {
