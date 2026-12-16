@@ -205,6 +205,8 @@ Host: <ECU-IP>   Port: 502   Slave ID: 3   →  Microinverter B
 Host: <ECU-IP>   Port: 502   Slave ID: 4   →  Microinverter C
 ```
 
+> **Offline / night-time behavior (Model 160):** When an inverter goes offline at night, Model 160 keeps its module slots intact so register offsets never shift, and sets per-panel `DCW`, `DCA`, and `DCV` to the SunSpec "not implemented" sentinel (`0xFFFF`). If you read Model 160 registers directly with Home Assistant's generic `modbus` integration instead of `CJNE/ha-sunspec`, add `nan_value: 0xFFFF` to your sensor definitions so sleeping inverters report `unavailable` rather than `65535 W`.
+
 For the vendor model (model 64202 — daily/month/year energy aggregates, per-inverter RSSI, etc.) to be decoded natively, copy [`sunspec-models/model_64202.json`](sunspec-models/model_64202.json) into pysunspec2's `models/json/` directory inside the HA container. See [`sunspec-models/README.md`](sunspec-models/README.md) for the path.
 
 ### Curtailing from Home Assistant (setting the output %)
