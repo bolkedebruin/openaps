@@ -264,13 +264,14 @@ func EncodeSetPowerDS3(panelWatts uint16, broadcast bool) ([]byte, error) {
 //	panelIScale  = 0.01172 (panel I = raw16 × 0.01172)
 //	gridVScale   = 0.268   (grid V = raw16 × 0.268)
 //	freqScale    = 0.010   (freq Hz = raw16 × 0.010)
-//	tempScale    = 0.321   (some temperature, optional)
+//	busVScale    = 0.32267 (DC bus V = raw16 × 0.32267)
 //	lifetime     = 1.674e-08 (per-byte → kWh, hard-coded)
 const (
 	ds3PanelVScale = 0.020
 	ds3PanelIScale = 0.01172
 	ds3GridVScale  = 0.268
 	ds3FreqScale   = 0.010
+	ds3BusVScale   = 0.32267
 	ds3Lifetime    = 1.674e-08
 )
 
@@ -286,6 +287,10 @@ const (
 //	[0x1c..0x1d]  inverter report counter (16-bit BE)
 //	[0x1e..0x1f]  active power (u16, W) — stored at inv+0x1f4
 //	[0x20..0x21]  reactive power (s16, VAR) — stored at inv+0x1e8
+//	[0x22..0x23]  not read by the firmware
+//	[0x24..0x25]  DC bus V raw        × 0.32267 — stored at inv+0x3b8
+//	[0x26..0x27]  temperature: 12-bit ADC of a 10 kΩ NTC (0x0000 and
+//	              0x0FFF are sentinels); not decoded here yet
 //	[0x28..0x2b]  panel A lifetime accumulator (4-byte BE)
 //	[0x2c..0x2f]  panel B lifetime
 func decodeDS3(body []byte, r *Reply) {
@@ -314,6 +319,7 @@ func decodeDS3(body []byte, r *Reply) {
 
 	r.ActivePowerW = float64(be16(body, 0x1e))
 	r.ReactivePower = float64(int16(be16(body, 0x20)))
+	r.BusV = fround(float64(be16(body, 0x24)) * ds3BusVScale)
 
 	r.LifetimeRaw = []uint64{
 		charsToUint(body, 0x28, 4),

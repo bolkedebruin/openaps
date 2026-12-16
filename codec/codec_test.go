@@ -175,6 +175,10 @@ func TestDecodeReply_DS3_FromLiveCapture(t *testing.T) {
 	if r.ReactivePower != 43 {
 		t.Errorf("ReactivePower: got %v want 43", r.ReactivePower)
 	}
+	// DC bus voltage — body[0x24..0x25] = 0x04B9 = 1209 → 1209 × 0.32267 = 390.11
+	if !approxEq(r.BusV, 390.11, 0.01) {
+		t.Errorf("BusV: got %v want ~390.11", r.BusV)
+	}
 
 	if len(r.Panels) != 2 {
 		t.Fatalf("expected 2 DS3 panels, got %d", len(r.Panels))
