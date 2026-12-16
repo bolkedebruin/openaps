@@ -39,8 +39,8 @@ type Sender interface {
 }
 
 // Poller emits one 0xBB query per inverter per tick interval.
-// Inverters are spaced SendInterval apart within each round so bursts
-// are smoothed across the tick window.
+// Consecutive Sends are at least SendInterval apart, also from the last
+// Send of one round to the first Send of the next round.
 type Poller struct {
 	Store   Store
 	Server  Sender
@@ -71,6 +71,11 @@ type Poller struct {
 	// busyOnce throttles the "skipped round, lock held" log so a
 	// minutes-long pairing op produces one line, not one per second.
 	busyOnce sync.Once
+
+	// lastSend is the time of the most recent Send, in the current round
+	// or in the previous round. Only the poll goroutine reads and writes
+	// lastSend.
+	lastSend time.Time
 }
 
 // Run starts the poll loop and blocks until ctx is cancelled.
@@ -157,7 +162,7 @@ func (p *Poller) poll(ctx context.Context) error {
 
 	frame := codec.OutboundBBQueryL2()
 
-	for i, inv := range inverters {
+	for _, inv := range inverters {
 		// Bail the instant the bus is revoked (yield closed) or the context
 		// is cancelled. The deferred Release then frees the lock so the
 		// waiting operator op claims it without running out this round.
@@ -167,6 +172,25 @@ func (p *Poller) poll(ctx context.Context) error {
 		case <-yield:
 			return nil
 		default:
+		}
+
+		// Wait until SendInterval has passed since the previous query. At the
+		// start of a round, the previous query is the last query of the
+		// previous round. With more than Interval / SendInterval inverters
+		// (6 or more at the defaults) a round takes longer than Interval, so
+		// the next round starts as soon as the previous round ends. Without
+		// this wait, the first query of the next round reaches the modem a few
+		// milliseconds after the last query of the previous round, and the
+		// modem drops about half of the queries that arrive that close
+		// together.
+		if wait := time.Until(p.lastSend.Add(sendInterval)); wait > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-yield:
+				return nil
+			case <-time.After(wait):
+			}
 		}
 
 		env := &wire.Envelope{Body: &wire.Envelope_Send{Send: &wire.Send{
@@ -181,16 +205,7 @@ func (p *Poller) poll(ctx context.Context) error {
 				"backend", p.Backend, "uid", inv.UID)
 			return nil
 		}
-
-		if i < len(inverters)-1 {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-yield:
-				return nil
-			case <-time.After(sendInterval):
-			}
-		}
+		p.lastSend = time.Now()
 	}
 	return nil
 }
