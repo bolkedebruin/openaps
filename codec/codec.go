@@ -128,7 +128,7 @@ type Reply struct {
 	LQI  byte
 
 	GridV         float64
-	BusV          float64 // QS1A internal DC link
+	BusV          float64 // internal DC link (QS1A, DS3)
 	FreqHz        float64
 	ReportSec     uint32 // inverter's internal counter at poll time
 	Panels        []Panel
