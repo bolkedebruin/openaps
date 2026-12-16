@@ -3,7 +3,9 @@ package telemetrypoll
 import (
 	"bytes"
 	"context"
+	"log/slog"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -470,4 +472,62 @@ func TestPoller_Run_TicksAndCancels(t *testing.T) {
 	if len(fr.snap()) == 0 {
 		t.Fatal("expected at least one send before cancel")
 	}
+}
+
+// TestRun_LongRoundIsNotAWarning runs rounds that outlast Interval, as on
+// a large fleet, and checks that Run logs no warning for them. It swaps
+// the default logger, so it does not run in parallel.
+func TestRun_LongRoundIsNotAWarning(t *testing.T) {
+	ctx := context.Background()
+	s := openStore(t)
+	for _, inv := range []struct {
+		uid string
+		sa  uint16
+	}{{"aaa111", 0x1234}, {"bbb222", 0x5678}, {"ccc333", 0x9abc}} {
+		if err := s.UpsertInverterFromTelemetry(ctx, inv.uid, inv.sa, "", "", 1); err != nil {
+			t.Fatalf("seed: %v", err)
+		}
+	}
+
+	var buf syncBuffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	fr := &timedRouter{}
+	p := &Poller{
+		Store:        NewStoreAdapter(s),
+		Server:       fr,
+		Backend:      "test-backend",
+		Interval:     10 * time.Millisecond,
+		SendInterval: 20 * time.Millisecond, // a round of 3 takes ~40ms > Interval
+	}
+	runCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	p.Run(runCtx)
+
+	if n := len(fr.snap()); n < 6 {
+		t.Fatalf("got %d sends, want at least two full rounds", n)
+	}
+	if out := buf.String(); strings.Contains(out, "level=WARN") {
+		t.Fatalf("Run logged a warning for a long round:\n%s", out)
+	}
+}
+
+// syncBuffer is a bytes.Buffer safe for the logger and the test to share.
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
 }
