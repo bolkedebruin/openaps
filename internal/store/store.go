@@ -182,6 +182,28 @@ type InverterInfoUpdate struct {
 	PreserveLastSeen bool
 }
 
+// InverterModelCodes loads all known inverter model codes at startup.
+func (s *Store) InverterModelCodes(ctx context.Context) (map[string]uint8, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT uid, model_code FROM inverters
+         WHERE model_code BETWEEN 1 AND 255 AND uid <> ''`)
+	if err != nil {
+		return nil, fmt.Errorf("load inverter model codes: %w", err)
+	}
+	defer rows.Close()
+
+	codes := make(map[string]uint8)
+	for rows.Next() {
+		var uid string
+		var code uint8
+		if err := rows.Scan(&uid, &code); err != nil {
+			return nil, fmt.Errorf("scan inverter model code: %w", err)
+		}
+		codes[uid] = code
+	}
+	return codes, rows.Err()
+}
+
 // InverterModelCode returns the stored model_code for an inverter UID.
 // found is false when no such inverter row exists; a row whose model_code
 // is still NULL returns found=true with code 0 (model not yet learned).

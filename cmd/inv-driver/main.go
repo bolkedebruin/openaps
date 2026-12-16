@@ -204,6 +204,9 @@ func runServe(args []string) error {
 		ControllerBackends: controllers,
 		ControllerUIDs:     uids,
 	}
+	if err := ingestor.LoadModelCodes(ctx); err != nil {
+		return fmt.Errorf("restore inverter model cache: %w", err)
+	}
 	srv.Ingestor = ingestor
 
 	// Per-inverter online/offline (offline debounced) + fleet sunrise/sundown

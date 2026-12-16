@@ -92,6 +92,8 @@ func TestEncodePerInverter_TypeCodeMapsToModelLabel(t *testing.T) {
 	for ty, want := range cases {
 		t.Run(ty, func(t *testing.T) {
 			inv := sampleInverter()
+			// Exercise the TypeCode fallback without a known model code.
+			inv.Model = 0
 			inv.TypeCode = ty
 			inv.PanelWatts = []int{100, 80}
 			bank := encodePerInverter(inv, "ECU", 2, Options{})

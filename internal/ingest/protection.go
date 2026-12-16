@@ -150,7 +150,7 @@ func (in *Ingestor) noteProtFamily(uid, model string) {
 	if in.protFamily == nil {
 		in.protFamily = make(map[string]bool)
 	}
-	in.protFamily[uid] = model == "DS3"
+	in.protFamily[uid] = codec.FamilyForModelString(model) == codec.FamilyDS3
 	in.protMu.Unlock()
 }
 

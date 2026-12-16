@@ -505,106 +505,73 @@ func detectPhase(s source.Snapshot) PhaseMode {
 	}
 }
 
-// emitMultiMPPT appends a SunSpec Model 160 (Multi-MPPT) section to the bank.
-//
-// One module per **panel** (PV input channel) on every online microinverter.
-// A DS3 contributes 2 modules, a QS1 contributes 4 — the count derives from
-// the inverter type, never hardcoded.
-//
-// APsystems doesn't expose per-panel DC voltage/current — only per-panel
-// power. We map:
-//
-//	DCW   ← per-panel power (W)
-//	DCV   ← per-inverter AC voltage stand-in, shared across the inverter's panels
-//	DCA   ← derived = panel_W / inverter_Vac, scale -1 (0.1 A)
-//	Tmp   ← per-inverter cabinet temperature, shared
-//	DCSt  ← MPPT(4) when panel power > 0, Off(1) otherwise
-//	IDStr ← "<last8(UID)>/<A|B|C|D>"
+// emitMultiMPPT publishes registered PV inputs, including offline
+// inverters, so module positions remain stable across day and night.
 func emitMultiMPPT(bank *Bank, s source.Snapshot) {
-	type panelEntry struct {
-		inv     source.Inverter
-		channel int // 0..3
-		powerW  int
+	emitMPPTForInverters(bank, s.Inverters)
+}
+
+// emitMPPTForInverters writes Model 160 for an ECU or a single inverter.
+func emitMPPTForInverters(bank *Bank, inverters []source.Inverter) {
+	count := 0
+	for _, inv := range inverters {
+		count += inv.PanelCount()
 	}
-	var panels []panelEntry
-	for _, inv := range s.Inverters {
-		if !inv.Online {
-			continue
-		}
-		ch := inv.PanelPowers()
-		if len(ch) == 0 {
-			continue
-		}
-		for i, p := range ch {
-			panels = append(panels, panelEntry{inv: inv, channel: i, powerW: p})
-		}
-	}
-	if len(panels) == 0 {
+	if count == 0 {
 		return
 	}
-	n := uint16(len(panels))
 
+	n := uint16(count)
 	bodyLen := MultiMPPTFixedBlockLen + MultiMPPTPerModuleLen*n
 	bank.put16(MultiMPPTModelID, bodyLen)
 
-	// Fixed block (8 regs body)
-	bank.put16(scaleFactor(-1))       // DCA_SF
-	bank.put16(scaleFactor(0))        // DCV_SF
+	bank.put16(scaleFactor(-2))       // DCA_SF: 0.01 A
+	bank.put16(scaleFactor(-1))       // DCV_SF: 0.1 V
 	bank.put16(scaleFactor(0))        // DCW_SF
 	bank.put16(scaleFactor(0))        // DCWH_SF
-	bank.putAcc32(uint64(notImplU32)) // Evt — global module events bitfield32, not-impl
-	bank.put16(n)                     // N
-	bank.put16(notImplU16)            // TmsPer
+	bank.putAcc32(uint64(notImplU32)) // Evt
+	bank.put16(n)
+	bank.put16(notImplU16) // TmsPer
 
-	// Tms is per-module timestamp. APsystems polls every inverter in a single
-	// cycle, so every panel would carry the same value here — 10 identical
-	// "Timestamp" sensors in HA. Emit the uint32 not-implemented sentinel
-	// instead; clients that care about freshness can read the snapshot's
-	// vendor-model fields or the SunSpec Common Model timestamp.
-	const tmsNotImpl uint64 = uint64(notImplU32)
-
-	for i, e := range panels {
-		bank.put16(uint16(i + 1))
-		bank.putString(panelLabel(e.inv, e.channel), 8)
-
-		// DCA derived
-		dca := notImplU16
-		if e.inv.ACVoltageV > 0 && e.powerW >= 0 {
-			amps10 := float64(e.powerW) / float64(e.inv.ACVoltageV) * 10
-			if amps10 < 65535 {
-				dca = uint16(amps10 + 0.5)
-			}
+	var id uint16
+	for _, inv := range inverters {
+		for i := 0; i < inv.PanelCount(); i++ {
+			id++
+			emitMPPTModule(bank, inv, i, id)
 		}
-		bank.put16(dca)
-
-		// DCV — share inverter's AC voltage stand-in
-		dcv := uint16(notImplU16)
-		if e.inv.ACVoltageV > 0 && e.inv.ACVoltageV < 65535 {
-			dcv = uint16(e.inv.ACVoltageV)
-		}
-		bank.put16(dcv)
-
-		// DCW = panel power
-		dcw := uint16(notImplU16)
-		if e.powerW >= 0 && e.powerW < 65535 {
-			dcw = uint16(e.powerW)
-		}
-		bank.put16(dcw)
-
-		bank.putAcc32(0)          // DCWH — per-panel lifetime not tracked
-		bank.putAcc32(tmsNotImpl) // Tms — same for all panels; expose as not-implemented
-
-		// Tmp — share inverter cabinet temperature
-		bank.put16(uint16(int16(clampInt32(int32(e.inv.TemperatureC), -100, 200))))
-
-		// DCSt — per-panel state
-		st := StOff
-		if e.powerW > 0 {
-			st = StMPPT
-		}
-		bank.put16(st)
-		bank.putAcc32(uint64(notImplU32)) // DCEvt — bitfield32 not-impl
 	}
+}
+
+// emitMPPTModule writes one PV input using measured DC values.
+// Missing measurements are distinct from a measured zero.
+func emitMPPTModule(bank *Bank, inv source.Inverter, i int, id uint16) {
+	bank.put16(id)
+	bank.putString(panelLabel(inv, i), 8)
+
+	dca, dcv := uint16(notImplU16), uint16(notImplU16)
+	dcw := uint16(notImplU16)
+
+	if inv.Online {
+		dca, dcv = panelDCRegisters(inv, i)
+		invalid := i < len(inv.PanelPowerInvalid) && inv.PanelPowerInvalid[i]
+		if i < len(inv.PanelWatts) && !invalid {
+			dcw = panelPowerRegister(inv.PanelWatts[i])
+		}
+	}
+
+	bank.put16(dca)
+	bank.put16(dcv)
+	bank.put16(dcw)
+	bank.putAcc32(0)                  // DCWH: lifetime not tracked
+	bank.putAcc32(uint64(notImplU32)) // Tms
+	bank.put16(notImplS16)            // Tmp: no panel temperature
+
+	st := StOff
+	if dcw != notImplU16 && dcw > 0 {
+		st = StMPPT
+	}
+	bank.put16(st)
+	bank.putAcc32(uint64(notImplU32)) // DCEvt
 }
 
 // panelLabel returns "<last8(UID)>/<A|B|C|D>", padded by putString into 16

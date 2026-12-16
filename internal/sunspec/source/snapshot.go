@@ -163,7 +163,13 @@ type Inverter struct {
 
 	// PanelWatts carries decoded per-panel watts from inv-driver; length
 	// should equal PanelCount(). It is the source PanelPowers() uses.
-	PanelWatts []int
+	PanelWatts   []int
+	PanelDCVolts []float64
+	PanelDCAmps  []float64
+
+	// PanelPowerInvalid marks invalid DC power measurements.
+	// Nil when all reported measurements are valid.
+	PanelPowerInvalid []bool
 
 	// EventBits holds the 86-bit event bitstring from database.db.Event,
 	// packed LSB-first into uint32 slots: [Evt1, Evt2, EvtVnd1, EvtVnd2].
@@ -192,7 +198,7 @@ type Inverter struct {
 //
 //	"01" — YC600 / DS3       (2-channel single-phase)
 //	"02" — YC1000            (4-channel three-phase)
-//	"03" — QS1               (4-channel single-phase)
+//	"03" — QS1 / QS2               (4-channel single-phase)
 //	"04" — DS3-H / DS3D-L    (2-channel single-phase)
 //	"05" — QT2               (4-channel three-phase)
 func (inv Inverter) PanelCount() int {
