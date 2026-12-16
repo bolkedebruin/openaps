@@ -47,8 +47,10 @@ type Poller struct {
 	Backend string
 	// Interval is the cadence between poll rounds. Defaults to 1s.
 	Interval time.Duration
-	// SendInterval spaces individual per-inverter Sends within a round.
-	// Defaults to 200ms.
+	// SendInterval is the minimum time between two consecutive Sends,
+	// within a round and from one round to the next. Defaults to 200ms.
+	// With more than Interval / SendInterval inverters a round outlasts
+	// Interval, and rounds then follow each other back to back.
 	SendInterval time.Duration
 
 	// BusLock, if non-nil, is the process-wide guard that pairing ops
@@ -97,9 +99,10 @@ func (p *Poller) Run(ctx context.Context) {
 			if err := p.poll(ctx); err != nil {
 				slog.Error("telemetrypoll round", "err", err)
 			}
-			elapsed := time.Since(start)
-			if elapsed > interval {
-				slog.Warn("telemetrypoll round exceeds interval; effective cadence degraded",
+			// A round that outlasts the interval is normal on a large
+			// fleet (see SendInterval), so it is not a warning.
+			if elapsed := time.Since(start); elapsed > interval {
+				slog.Debug("telemetrypoll round outlasted interval",
 					"elapsed", elapsed.Round(time.Millisecond), "interval", interval)
 			}
 		}

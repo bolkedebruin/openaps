@@ -36,6 +36,14 @@ const modemReopenSettle = 250 * time.Millisecond
 // retries and faults instead of reopening forever.
 const maxModemReopens = 5
 
+// defaultInjectGap is the minimum time between two InjectToModem writes.
+// The modem answers every query sent 50 ms or more after the previous one,
+// and drops about half of the queries sent a few milliseconds apart.
+// Every inv-driver sender (telemetry poll, probe, power and protection
+// writes, read-backs) reaches the modem through InjectToModem, so one gap
+// here covers all of them, whatever spacing each sender applies itself.
+const defaultInjectGap = 50 * time.Millisecond
+
 // isEAGAIN reports whether err is the EAGAIN/EWOULDBLOCK condition
 // returned by an O_NONBLOCK fd that would otherwise have blocked.
 func isEAGAIN(err error) bool {
@@ -108,6 +116,17 @@ type Splice struct {
 	// once per logEveryDrops drops so a chronically unread pty doesn't
 	// flood the log.
 	hostDropCount uint64
+
+	// injMu serialises InjectToModem calls so the gap check and the write
+	// happen as one step. lastInject is the time the previous injected
+	// frame was written. injectGap overrides defaultInjectGap when nonzero;
+	// it exists for tests.
+	//
+	// LOCK ORDER: injMu is taken BEFORE modemMu (via write), never while
+	// modemMu is held.
+	injMu      sync.Mutex
+	lastInject time.Time
+	injectGap  time.Duration
 
 	// HostReopener, if non-nil, is invoked when the Host pty master
 	// returns EIO. The implementation must close prev, allocate a
@@ -638,8 +657,24 @@ func (s *Splice) ModemWriteMu() *sync.Mutex {
 // reply) out of the modem→host stream so the host doesn't see those
 // either, and for marking those response chunks as Mine so they also
 // land on IfaceInject in the tap.
+//
+// Consecutive injected frames are at least defaultInjectGap apart: a call
+// that comes sooner waits for the rest of the gap before it writes. The
+// wait does not hold modemMu, so the host copy and the pairing runner are
+// not delayed by it.
 func (s *Splice) InjectToModem(raw []byte) error {
 	chunk := append([]byte(nil), raw...)
+	s.injMu.Lock()
+	defer s.injMu.Unlock()
+	gap := s.injectGap
+	if gap == 0 {
+		gap = defaultInjectGap
+	}
+	if wait := time.Until(s.lastInject.Add(gap)); wait > 0 {
+		time.Sleep(wait)
+	}
 	s.Tap.PublishOn(tap.IfaceInject, byte(DirToModem), chunk, time.Now())
-	return s.write(DirToModem, chunk)
+	err := s.write(DirToModem, chunk)
+	s.lastInject = time.Now()
+	return err
 }
