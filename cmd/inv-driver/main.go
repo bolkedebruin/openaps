@@ -204,8 +204,10 @@ func runServe(args []string) error {
 		ControllerBackends: controllers,
 		ControllerUIDs:     uids,
 	}
+	// Without the cache, telemetry decodes as DS3 until each inverter's
+	// next info reply, which is better than not starting at all.
 	if err := ingestor.LoadModelCodes(ctx); err != nil {
-		return fmt.Errorf("restore inverter model cache: %w", err)
+		slog.Warn("inverter model cache not restored; models are learned again from info replies", "err", err)
 	}
 	srv.Ingestor = ingestor
 
