@@ -22,12 +22,42 @@ RUN=/home/applications/ecu-zb/run
 # pre-logging flag errors and Go runtime panics.
 LOG=/var/log/ecu-zb.log
 BOOTLOG=/var/log/ecu-zb.boot.log
-PIDFILE=$RUN/ecu-zb.pid
+PIDFILE=/var/run/ecu-zb.pid
 ARGS="--proxy --tty /dev/ttyO2 --pty $RUN/zb-pty --tap-sock $RUN/pcap.sock --tap-tcp 0.0.0.0:19999 --invdriver-sock /var/run/inv-driver.sock --log-file $LOG"
 
+# A PID can be reused. Accept the old executable during a package upgrade.
+is_service() {
+    case "$1" in ''|0*|1|*[!0-9]*) return 1 ;; esac
+    case "$(readlink "/proc/$1/exe" 2>/dev/null)" in
+        "$BIN"|"$BIN (deleted)") ;;
+        *) return 1 ;;
+    esac
+    [ "$(tr '\000' '\n' 2>/dev/null < "/proc/$1/cmdline" | sed -n '2p')" = "--proxy" ]
+}
+
+# The supervisor is sh -c, including while its child is restarting.
+is_supervisor() {
+    case "$1" in ''|0*|1|*[!0-9]*) return 1 ;; esac
+    [ "$(readlink "/proc/$1/exe" 2>/dev/null)" = "$(readlink -f /bin/sh)" ] || return 1
+    case "$(tr '\000' ' ' 2>/dev/null < "/proc/$1/cmdline")" in
+        "sh -c echo \$\$ > '$2'"*"'$BIN' --proxy "*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# An upgrade can leave the previous instance running with its old pidfile.
+service_pid() {
+    for file in "$PIDFILE" "$RUN/ecu-zb.pid"; do
+        [ -f "$file" ] || continue
+        pid=$(cat "$file") || continue
+        is_supervisor "$pid" "$file" && { echo "$pid"; return 0; }
+    done
+    return 1
+}
+
 start() {
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "ecu-zb already running (pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid); then
+        echo "ecu-zb already running (pid $PID)"
         return 0
     fi
     # Guard: the stock inverter stack must be disabled first — main.exe and
@@ -38,7 +68,7 @@ start() {
         return 0
     fi
     [ -x "$BIN" ] || { echo "$BIN missing or not executable"; return 1; }
-    mkdir -p "$RUN" /var/log
+    mkdir -p "$RUN" /var/run /var/log
 
     # Supervised respawn loop under nohup. The pidfile holds the PID of the
     # loop shell. The loop starts ecu-zb again whenever ecu-zb exits. ecu-zb
@@ -61,8 +91,8 @@ start() {
             sleep 10
         done" </dev/null >> "$BOOTLOG" 2>&1 &
     sleep 1
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null && pidof ecu-zb >/dev/null 2>&1; then
-        echo "ecu-zb started (supervisor pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid) && pidof ecu-zb >/dev/null 2>&1; then
+        echo "ecu-zb started (supervisor pid $PID)"
     else
         echo "ecu-zb failed to stay up; check $LOG and $BOOTLOG"
         return 1
@@ -86,24 +116,23 @@ start() {
 stop() {
     # Step 1: kill the supervisor loop via the pidfile FIRST. Then it cannot
     # respawn the binary while we kill that binary.
-    if [ -f "$PIDFILE" ]; then
-        PID=$(cat "$PIDFILE")
+    if PID=$(service_pid); then
         kill "$PID" 2>/dev/null
-        rm -f "$PIDFILE"
     fi
+    rm -f "$PIDFILE" "$RUN/ecu-zb.pid"
 
     # Step 2: kill the ecu-zb --proxy process that the loop started. It is a
     # child, or an orphan once the loop is gone. Also kill any process left by
     # a stale pidfile or a double start. BusyBox has `pidof`. It does not have
     # `pgrep`.
     for P in $(pidof ecu-zb 2>/dev/null); do
-        kill "$P" 2>/dev/null
+        is_service "$P" && kill "$P" 2>/dev/null
     done
 
     # Step 3: escalate with SIGKILL after a short grace period.
     sleep 2
     for P in $(pidof ecu-zb 2>/dev/null); do
-        kill -9 "$P" 2>/dev/null
+        is_service "$P" && kill -9 "$P" 2>/dev/null
     done
 
     # Step 4: wait for tcp :19999 to be free (up to 8 s) so the next `start`
@@ -123,9 +152,9 @@ stop() {
 status() {
     # The pidfile holds the supervisor loop. Report the binary separately, so
     # nobody mistakes a crash-looping ecu-zb for a healthy one.
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    if PID=$(service_pid); then
         if pidof ecu-zb >/dev/null 2>&1; then
-            echo "running (supervisor pid $(cat "$PIDFILE"), ecu-zb pid $(pidof ecu-zb))"
+            echo "running (supervisor pid $PID, ecu-zb pid $(pidof ecu-zb))"
         else
             echo "supervised but ecu-zb is down (respawning); check $LOG and $BOOTLOG"
             exit 1

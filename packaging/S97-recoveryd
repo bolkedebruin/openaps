@@ -24,16 +24,38 @@ RUN=/home/applications/recoveryd
 # pre-logging flag errors and Go runtime panics.
 LOG=/var/log/recoveryd.log
 BOOTLOG=/var/log/recoveryd.boot.log
-PIDFILE=$RUN/recoveryd.pid
+PIDFILE=/var/run/recoveryd.pid
 ARGS="-manage-dropbear=true -socket $SOCK -log-file $LOG"
 
+# A PID can be reused. Accept the old executable during a package upgrade.
+is_service() {
+    case "$1" in ''|0*|1|*[!0-9]*) return 1 ;; esac
+    case "$(readlink "/proc/$1/exe" 2>/dev/null)" in
+        "$BIN"|"$BIN (deleted)") ;;
+        *) return 1 ;;
+    esac
+}
+
+# An upgrade can leave the previous instance running with its old pidfile.
+service_pid() {
+    for file in "$PIDFILE" "$RUN/recoveryd.pid"; do
+        [ -f "$file" ] || continue
+        pid=$(cat "$file") || continue
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    for pid in $(pidof recoveryd 2>/dev/null); do
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    return 1
+}
+
 start() {
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "recoveryd already running (pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid); then
+        echo "recoveryd already running (pid $PID)"
         return 0
     fi
     [ -x "$BIN" ] || { echo "$BIN missing or not executable"; return 1; }
-    mkdir -p "$RUN" /var/log
+    mkdir -p "$RUN" /var/run /var/log
 
     # Ensure root's home dir is root-owned and not group/other-writable before
     # dropbear authenticates against ~/.ssh/authorized_keys. dropbear (like
@@ -56,8 +78,8 @@ start() {
     nohup sh -c "echo \$\$ > '$PIDFILE'; exec '$BIN' $ARGS" \
         </dev/null >> "$BOOTLOG" 2>&1 &
     sleep 1
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "recoveryd started (pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid); then
+        echo "recoveryd started (pid $PID)"
     else
         echo "recoveryd failed to stay up; check $LOG"
         return 1
@@ -78,30 +100,21 @@ start() {
 }
 
 stop() {
-    if [ -f "$PIDFILE" ]; then
-        PID=$(cat "$PIDFILE")
+    if PID=$(service_pid); then
         kill "$PID" 2>/dev/null
         sleep 2
-        kill -9 "$PID" 2>/dev/null
-        rm -f "$PIDFILE"
+        is_service "$PID" && kill -9 "$PID" 2>/dev/null
         echo "recoveryd stopped"
     else
-        P=$(pidof recoveryd 2>/dev/null)
-        if [ -n "$P" ]; then
-            kill $P 2>/dev/null
-            sleep 2
-            kill -9 $P 2>/dev/null
-            echo "recoveryd stopped (no pidfile, used pidof)"
-        else
-            echo "recoveryd not running"
-        fi
+        echo "recoveryd not running"
     fi
+    rm -f "$PIDFILE" "$RUN/recoveryd.pid"
     rm -f "$SOCK"
 }
 
 status() {
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "running (pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid); then
+        echo "running (pid $PID)"
     else
         echo "stopped"
         exit 1

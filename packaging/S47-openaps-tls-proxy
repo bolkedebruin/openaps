@@ -22,7 +22,7 @@ RUN=/home/applications/openaps-tls-proxy
 # pre-logging flag errors and Go runtime panics.
 LOG=/var/log/openaps-tls-proxy.log
 BOOTLOG=/var/log/openaps-tls-proxy.boot.log
-PIDFILE=$RUN/openaps-tls-proxy.pid
+PIDFILE=/var/run/openaps-tls-proxy.pid
 LISTEN=127.0.0.1:8071
 PUBKEY=/etc/openaps/release.pub
 CACHE=/home/openaps/opkg-cache
@@ -37,14 +37,36 @@ fi
 
 ARGS="-listen $LISTEN -upstream $UPSTREAM -idle-timeout 0 -pubkey $PUBKEY -cache-dir $CACHE -log-file $LOG"
 
+# A PID can be reused. Accept the old executable during a package upgrade.
+is_service() {
+    case "$1" in ''|0*|1|*[!0-9]*) return 1 ;; esac
+    case "$(readlink "/proc/$1/exe" 2>/dev/null)" in
+        "$BIN"|"$BIN (deleted)") ;;
+        *) return 1 ;;
+    esac
+}
+
+# An upgrade can leave the previous instance running with its old pidfile.
+service_pid() {
+    for file in "$PIDFILE" "$RUN/openaps-tls-proxy.pid"; do
+        [ -f "$file" ] || continue
+        pid=$(cat "$file") || continue
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    for pid in $(pidof openaps-tls-proxy 2>/dev/null); do
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    return 1
+}
+
 start() {
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "openaps-tls-proxy already running (pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid); then
+        echo "openaps-tls-proxy already running (pid $PID)"
         return 0
     fi
     [ -x "$BIN" ] || { echo "$BIN missing or not executable"; return 1; }
     [ -n "$UPSTREAM" ] || { echo "UPSTREAM not set in $FEEDCONF"; return 1; }
-    mkdir -p "$RUN" "$CACHE" /var/log
+    mkdir -p "$RUN" "$CACHE" /var/run /var/log
 
     # nohup-sh-exec wrapper: same pattern as S48-inv-driver, so the daemon
     # survives both init(1) boot context and PHP-FPM upgrade-endpoint context.
@@ -53,8 +75,7 @@ start() {
     nohup sh -c "GOMAXPROCS=1 GOMEMLIMIT=16MiB exec '$BIN' $ARGS" \
         </dev/null >> "$BOOTLOG" 2>&1 &
     sleep 1
-    P=$(pidof openaps-tls-proxy 2>/dev/null | tr ' ' '\n' | head -n 1)
-    if [ -n "$P" ] && kill -0 "$P" 2>/dev/null; then
+    if P=$(service_pid); then
         echo "$P" > "$PIDFILE"
         echo "openaps-tls-proxy started (pid $P)"
     else
@@ -78,24 +99,20 @@ start() {
 }
 
 stop() {
-    if [ -f "$PIDFILE" ]; then
-        PID=$(cat "$PIDFILE")
+    if PID=$(service_pid); then
         kill "$PID" 2>/dev/null
-        rm -f "$PIDFILE"
+        sleep 2
+        is_service "$PID" && kill -9 "$PID" 2>/dev/null
+        echo "openaps-tls-proxy stopped"
+    else
+        echo "openaps-tls-proxy not running"
     fi
-    for P in $(pidof openaps-tls-proxy 2>/dev/null); do
-        kill "$P" 2>/dev/null
-    done
-    sleep 2
-    for P in $(pidof openaps-tls-proxy 2>/dev/null); do
-        kill -9 "$P" 2>/dev/null
-    done
-    echo "openaps-tls-proxy stopped"
+    rm -f "$PIDFILE" "$RUN/openaps-tls-proxy.pid"
 }
 
 status() {
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "running (pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid); then
+        echo "running (pid $PID)"
     else
         echo "stopped"
         exit 1

@@ -22,16 +22,38 @@ RUN=/home/applications/ecu-web
 # pre-logging flag errors and Go runtime panics.
 LOG=/var/log/ecu-web.log
 BOOTLOG=/var/log/ecu-web.boot.log
-PIDFILE=$RUN/ecu-web.pid
+PIDFILE=/var/run/ecu-web.pid
 ARGS="-listen :443 -invdriver-sock $SOCK -state-dir $STATE -backend ecu-web -log-file $LOG"
 
+# A PID can be reused. Accept the old executable during a package upgrade.
+is_service() {
+    case "$1" in ''|0*|1|*[!0-9]*) return 1 ;; esac
+    case "$(readlink "/proc/$1/exe" 2>/dev/null)" in
+        "$BIN"|"$BIN (deleted)") ;;
+        *) return 1 ;;
+    esac
+}
+
+# An upgrade can leave the previous instance running with its old pidfile.
+service_pid() {
+    for file in "$PIDFILE" "$RUN/ecu-web.pid"; do
+        [ -f "$file" ] || continue
+        pid=$(cat "$file") || continue
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    for pid in $(pidof ecu-web 2>/dev/null); do
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    return 1
+}
+
 start() {
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "ecu-web already running (pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid); then
+        echo "ecu-web already running (pid $PID)"
         return 0
     fi
     [ -x "$BIN" ] || { echo "$BIN missing or not executable"; return 1; }
-    mkdir -p "$STATE" "$RUN" /var/log
+    mkdir -p "$STATE" "$RUN" /var/run /var/log
 
     # nohup-sh-exec wrapper: same pattern as S48-inv-driver, so the
     # daemon survives both init(1) boot context and the PHP-FPM
@@ -40,8 +62,8 @@ start() {
     nohup sh -c "echo \$\$ > '$PIDFILE'; exec '$BIN' $ARGS" \
         </dev/null >> "$BOOTLOG" 2>&1 &
     sleep 1
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "ecu-web started (pid $(cat "$PIDFILE")) — https on :443"
+    if PID=$(service_pid); then
+        echo "ecu-web started (pid $PID) — https on :443"
     else
         echo "ecu-web failed to stay up; check $LOG"
         return 1
@@ -49,29 +71,20 @@ start() {
 }
 
 stop() {
-    if [ -f "$PIDFILE" ]; then
-        PID=$(cat "$PIDFILE")
+    if PID=$(service_pid); then
         kill "$PID" 2>/dev/null
         sleep 2
-        kill -9 "$PID" 2>/dev/null
-        rm -f "$PIDFILE"
+        is_service "$PID" && kill -9 "$PID" 2>/dev/null
         echo "ecu-web stopped"
     else
-        P=$(pidof ecu-web 2>/dev/null)
-        if [ -n "$P" ]; then
-            kill $P 2>/dev/null
-            sleep 2
-            kill -9 $P 2>/dev/null
-            echo "ecu-web stopped (no pidfile, used pidof)"
-        else
-            echo "ecu-web not running"
-        fi
+        echo "ecu-web not running"
     fi
+    rm -f "$PIDFILE" "$RUN/ecu-web.pid"
 }
 
 status() {
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "running (pid $(cat "$PIDFILE"))"
+    if PID=$(service_pid); then
+        echo "running (pid $PID)"
     else
         echo "stopped"
         exit 1
