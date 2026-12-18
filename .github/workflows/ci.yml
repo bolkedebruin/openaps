@@ -20,6 +20,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Test service PID files
+        run: sh packaging/test-pidfiles.sh
+
       - name: gofmt
         run: |
           out=$(gofmt -l .)
