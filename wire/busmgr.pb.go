@@ -1839,10 +1839,11 @@ type FleetSummary struct {
 	InverterCount   uint32                 `protobuf:"varint,3,opt,name=inverter_count,json=inverterCount,proto3" json:"inverter_count,omitempty"`
 	// Fleet-level energy in watt-hours, computed by inv-driver from its
 	// own energy_lifetime + energy_period_anchor tables.
-	//   lifetime_wh  : sum across all inverters/channels of raw*scale
-	//   today_wh     : lifetime_wh - anchor at start of today
-	//   month_wh     : lifetime_wh - anchor at start of month
-	//   year_wh      : lifetime_wh - anchor at start of year
+	//
+	//	lifetime_wh  : sum across all inverters/channels of raw*scale
+	//	today_wh     : lifetime_wh - anchor at start of today
+	//	month_wh     : lifetime_wh - anchor at start of month
+	//	year_wh      : lifetime_wh - anchor at start of year
 	LifetimeWh    uint64 `protobuf:"varint,4,opt,name=lifetime_wh,json=lifetimeWh,proto3" json:"lifetime_wh,omitempty"`
 	TodayWh       uint64 `protobuf:"varint,5,opt,name=today_wh,json=todayWh,proto3" json:"today_wh,omitempty"`
 	MonthWh       uint64 `protobuf:"varint,6,opt,name=month_wh,json=monthWh,proto3" json:"month_wh,omitempty"`
