@@ -76,7 +76,7 @@ MD5Sum: 966eb4d9992c07b39a3f3599eae1cd05
 SHA256sum: c473ae27e1efb38feeb4394c68db1e53dd6214a79d7cc05940ee77ce037abade
 
 Package: openaps-ecu-sunspec
-Version: v1.1.32
+Version: v1.1.33
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -86,13 +86,13 @@ Description: OpenAPS ecu-sunspec — Modbus/TCP + RTU SunSpec frontend.
  Installs /home/applications/ecu-sunspec/ecu-sunspec and its /etc/rcS.d/S99
  BusyBox init script. Exposes the fleet as SunSpec models over Modbus :502,
  subscribing to inv-driver telemetry over UDS.
-Filename: openaps-ecu-sunspec_v1.1.32_armv7ahf-vfp-neon.ipk
-Size: 3343846
-MD5Sum: cf1342c58a3a7488b3428f94e6a73fff
-SHA256sum: a26ae1d9ca88636516010e0ca1afd19bdaf4213722431dcaa9287f67c878c7b9
+Filename: openaps-ecu-sunspec_v1.1.33_armv7ahf-vfp-neon.ipk
+Size: 3342932
+MD5Sum: 4cac0df41fa955e2247a17a390a74796
+SHA256sum: 90beb36e1621655f8131bfeae41a12cb014ec4bc200c797f4b741fc22a758154
 
 Package: openaps-ecu-web
-Version: v1.1.32
+Version: v1.1.33
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -101,13 +101,13 @@ Depends: openaps-base, openaps-inv-driver, openaps-recoveryd
 Description: OpenAPS ecu-web — VRM-style console (HTTP/2 + SSE, embedded SPA).
  Installs /home/applications/ecu-web/ecu-web and its /etc/rcS.d/S54 BusyBox
  init script. Serves the operator console on :443 over inv-driver UDS.
-Filename: openaps-ecu-web_v1.1.32_armv7ahf-vfp-neon.ipk
-Size: 4428188
-MD5Sum: d768240a07a963346938350a59caa46a
-SHA256sum: f8d6cf8f695ddcaed789f5e930a833be5872150221339fc457960ff03696e831
+Filename: openaps-ecu-web_v1.1.33_armv7ahf-vfp-neon.ipk
+Size: 4428192
+MD5Sum: be32a040d222e4e550f0fe51290d9fdc
+SHA256sum: 961634ce4e9003a4eb670a4c1f7d80359ad9d48df0a905b0f5d3ca9b34600dfe
 
 Package: openaps-ecu-zb
-Version: v1.1.32
+Version: v1.1.33
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -117,13 +117,13 @@ Description: OpenAPS ecu-zb — ZigBee modem proxy and bus manager.
  Installs /home/applications/ecu-zb/ecu-zb and its /etc/rcS.d/S53 BusyBox
  init script. Drives the CC2530 modem on /dev/ttyO2 and proxies the
  802.15.4 link for inv-driver.
-Filename: openaps-ecu-zb_v1.1.32_armv7ahf-vfp-neon.ipk
-Size: 2336276
-MD5Sum: 113158d5dbd89009ab2dd480e6d972fb
-SHA256sum: 84d9e6bac3591c2a007cf63cdf5075d382d898da41efee4d2f405c22cf514bd3
+Filename: openaps-ecu-zb_v1.1.33_armv7ahf-vfp-neon.ipk
+Size: 2336330
+MD5Sum: 21e243dcebae18f7d2e4b5b7ac94407c
+SHA256sum: f0469cdf4aac03174f6cafb28d1d2a818038a15aaeb12cbb3b0308fa2ec94fae
 
 Package: openaps-inv-driver
-Version: v1.1.32
+Version: v1.1.33
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -133,13 +133,13 @@ Description: OpenAPS inv-driver — bus owner, codec, ingest, gridprofile, IPC s
  Installs /home/applications/inv-driver/inv-driver and its /etc/rcS.d/S48
  BusyBox init script. The bus-owning daemon every other OpenAPS service
  talks to over UDS.
-Filename: openaps-inv-driver_v1.1.32_armv7ahf-vfp-neon.ipk
-Size: 4729838
-MD5Sum: 442f3784c2e2d3a16bcd9c364d79d48a
-SHA256sum: b870e9baa8fe3fe61fc69b416e0ac9336668f3482feb87e462a28c65e49b75cb
+Filename: openaps-inv-driver_v1.1.33_armv7ahf-vfp-neon.ipk
+Size: 4731050
+MD5Sum: 0164df2bc2f97debd75da1711429d1cc
+SHA256sum: e06289585d9689a0992bdca12a1bd4b77bbf23fa3c36ddc4dfc76fc3fc6876d4
 
 Package: openaps-recoveryd
-Version: v1.1.32
+Version: v1.1.33
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -150,13 +150,13 @@ Description: OpenAPS recoveryd — SSH access plane and recovery surface.
  init script. recoveryd owns root's authorized_keys (the source of truth for SSH
  access) and ensures the dropbear host key, providing an out-of-band recovery
  path and the SSH-key management surface the ecu-web console uses.
-Filename: openaps-recoveryd_v1.1.32_armv7ahf-vfp-neon.ipk
-Size: 2865484
-MD5Sum: ed6a54e2f0cd18f23b477b81167d6bc1
-SHA256sum: 9487416b952fbb8b9af2972eabd4f7cc5a5c53055d542e1cfd68bde16b57b469
+Filename: openaps-recoveryd_v1.1.33_armv7ahf-vfp-neon.ipk
+Size: 2865480
+MD5Sum: c8e6b46a063f45e10cfee5e218120313
+SHA256sum: 6feabd9b12a454b74525a8f2520b2c22f7a7c0c063197d10da09a1a3520df2b6
 
 Package: openaps-tls-proxy
-Version: v1.1.32
+Version: v1.1.33
 Architecture: armv7ahf-vfp-neon
 Maintainer: Bolke de Bruin <bdbruin@gmail.com>
 Section: net
@@ -169,8 +169,8 @@ Description: OpenAPS loopback TLS proxy and opkg feed front-end.
  the only authenticity check on this device (opkg enforces MD5Sum only and
  cannot verify signatures itself). Ships the opkg config that points opkg at
  the proxy and keeps opkg scratch on /home (the 16 MiB /tmp tmpfs overflows).
-Filename: openaps-tls-proxy_v1.1.32_armv7ahf-vfp-neon.ipk
-Size: 2895316
-MD5Sum: c68cbccc742926f433b0eef9685c7ed4
-SHA256sum: d3e4402f61f516c916c5e076b2318a17a7f67f594a07dc504ec6ce1adf59c236
+Filename: openaps-tls-proxy_v1.1.33_armv7ahf-vfp-neon.ipk
+Size: 2895314
+MD5Sum: ec17d78686d3a6f5caf13525898e2ee2
+SHA256sum: ae4b34107611bc3dcdbeedb76e5b1c600564e65a1fdde0137e0697dda3a306ae
 

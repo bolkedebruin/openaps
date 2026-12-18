@@ -21,34 +21,34 @@
       "filename": "openaps-dropbear_v1.1.3_armv7ahf-vfp-neon.ipk"
     },
     "openaps-ecu-sunspec": {
-      "version": "v1.1.32",
-      "fingerprint": "f34bd308a1a25f2d04aecb66c6bddafea1f9726c16327190f5840a6d0d660412",
-      "filename": "openaps-ecu-sunspec_v1.1.32_armv7ahf-vfp-neon.ipk"
+      "version": "v1.1.33",
+      "fingerprint": "bf44c47f13e58ef68a753ce7de7680cacaec012036e2bc9f1dfcf2bfe4d663ee",
+      "filename": "openaps-ecu-sunspec_v1.1.33_armv7ahf-vfp-neon.ipk"
     },
     "openaps-ecu-web": {
-      "version": "v1.1.32",
-      "fingerprint": "7d41fda8815ddf7808dfa63214780328c574f4ab094a5b36e17c401e6bb460a8",
-      "filename": "openaps-ecu-web_v1.1.32_armv7ahf-vfp-neon.ipk"
+      "version": "v1.1.33",
+      "fingerprint": "a97884abf81a5177d2e1aaa8466f18f46662be47515df06307d3f7d9a60f6457",
+      "filename": "openaps-ecu-web_v1.1.33_armv7ahf-vfp-neon.ipk"
     },
     "openaps-ecu-zb": {
-      "version": "v1.1.32",
-      "fingerprint": "c0f12ac43919d88fcf5b191725f71f985f5443d9bc45c414f3c65980561e8c2e",
-      "filename": "openaps-ecu-zb_v1.1.32_armv7ahf-vfp-neon.ipk"
+      "version": "v1.1.33",
+      "fingerprint": "480c40ae68e7e3f8d10fb7135206a5677d4dab375db33916fab2f1a436b531e8",
+      "filename": "openaps-ecu-zb_v1.1.33_armv7ahf-vfp-neon.ipk"
     },
     "openaps-inv-driver": {
-      "version": "v1.1.32",
-      "fingerprint": "554fea8ac358e618f7e91467256d21e31f7939bd70bad2dda4a8e3896a067679",
-      "filename": "openaps-inv-driver_v1.1.32_armv7ahf-vfp-neon.ipk"
+      "version": "v1.1.33",
+      "fingerprint": "ca3cc0a38ce8d95643466af106d9a6e0884501988ec5377f3834938badaecccf",
+      "filename": "openaps-inv-driver_v1.1.33_armv7ahf-vfp-neon.ipk"
     },
     "openaps-recoveryd": {
-      "version": "v1.1.32",
-      "fingerprint": "0a604a3fde846603c325ae1b7166b907f95fb30c146718f75cc3be627153c62a",
-      "filename": "openaps-recoveryd_v1.1.32_armv7ahf-vfp-neon.ipk"
+      "version": "v1.1.33",
+      "fingerprint": "aa134723ecd2f5a069cc0ac82bcc83f97afce4a7863f22e62a97268f0a0b0af2",
+      "filename": "openaps-recoveryd_v1.1.33_armv7ahf-vfp-neon.ipk"
     },
     "openaps-tls-proxy": {
-      "version": "v1.1.32",
-      "fingerprint": "8ad2eac555c5d05deb2db7f1794df62e6e1bde0846e5cba6ad23a3bbef6038dd",
-      "filename": "openaps-tls-proxy_v1.1.32_armv7ahf-vfp-neon.ipk"
+      "version": "v1.1.33",
+      "fingerprint": "88890b4737d897cef7b1778c8946f9c238e830a6cfcf2f96c4d9cc4524911efa",
+      "filename": "openaps-tls-proxy_v1.1.33_armv7ahf-vfp-neon.ipk"
     }
   }
 }
