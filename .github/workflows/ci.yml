@@ -23,6 +23,9 @@ jobs:
       - name: Test service PID files
         run: sh packaging/test-pidfiles.sh
 
+      - name: generated protobuf code is current
+        run: make proto-check
+
       - name: gofmt
         run: |
           out=$(gofmt -l .)
