@@ -143,6 +143,10 @@ message Telemetry {
   // inverters, which feed one leg the hardware cannot name. The SunSpec
   // adapter uses these for the model 103 per-phase voltages.
   repeated double grid_v_leg = 21;
+  // temperature_c is the inverter internal temperature in degrees Celsius.
+  // optional so unset means "not reported" (or invalid sentinel such as
+  // DS3 NTC 0x0000 / 0x0FFF). Feeds SunSpec model 101 TmpCab.
+  optional double temperature_c = 22;
 }
 
 // InverterFaults dispatches on family. Each variant mirrors the
