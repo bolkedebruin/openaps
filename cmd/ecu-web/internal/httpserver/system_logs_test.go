@@ -74,8 +74,8 @@ func TestCollectSystemLogsFilters(t *testing.T) {
 	}
 
 	sources := []logSourceDef{
-		{ID: "inv-driver", Name: "inv-driver", Path: invLog},
-		{ID: "recoveryd", Name: "recoveryd", Path: recLog},
+		{ID: "inv-driver", Path: invLog},
+		{ID: "recoveryd", Path: recLog},
 	}
 
 	resp := collectSystemLogs(sources, "recoveryd", "error", 50)

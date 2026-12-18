@@ -10,17 +10,16 @@ import (
 
 type logSourceDef struct {
 	ID   string
-	Name string
 	Path string
 }
 
 var defaultLogSources = []logSourceDef{
-	{ID: "inv-driver", Name: "inv-driver", Path: "/var/log/inv-driver.log"},
-	{ID: "ecu-zb", Name: "ecu-zb", Path: "/var/log/ecu-zb.log"},
-	{ID: "ecu-sunspec", Name: "ecu-sunspec", Path: "/var/log/ecu-sunspec.log"},
-	{ID: "ecu-web", Name: "ecu-web", Path: "/var/log/ecu-web.log"},
-	{ID: "recoveryd", Name: "recoveryd", Path: "/var/log/recoveryd.log"},
-	{ID: "tls-proxy", Name: "tls-proxy", Path: "/var/log/openaps-tls-proxy.log"},
+	{ID: "inv-driver", Path: "/var/log/inv-driver.log"},
+	{ID: "ecu-zb", Path: "/var/log/ecu-zb.log"},
+	{ID: "ecu-sunspec", Path: "/var/log/ecu-sunspec.log"},
+	{ID: "ecu-web", Path: "/var/log/ecu-web.log"},
+	{ID: "recoveryd", Path: "/var/log/recoveryd.log"},
+	{ID: "tls-proxy", Path: "/var/log/openaps-tls-proxy.log"},
 }
 
 type logEntryDTO struct {
@@ -168,11 +167,14 @@ func collectSystemLogs(sources []logSourceDef, filterSvc, filterLevel string, ma
 		}
 	}
 
+	for i, j := 0, len(entries)-1; i < j; i, j = i+1, j-1 {
+		entries[i], entries[j] = entries[j], entries[i]
+	}
 	sort.SliceStable(entries, func(i, j int) bool {
-		if entries[i].Time != "" && entries[j].Time != "" && entries[i].Time != entries[j].Time {
+		if entries[i].Time != "" && entries[j].Time != "" {
 			return entries[i].Time > entries[j].Time
 		}
-		return i > j
+		return false
 	})
 	if maxEntries > 0 && len(entries) > maxEntries {
 		entries = entries[:maxEntries]

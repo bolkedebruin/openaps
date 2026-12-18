@@ -1,3 +1,16 @@
+export interface LogEntry {
+  service: string;
+  time: string;
+  level: string;
+  message: string;
+  raw: string;
+}
+
+export interface SystemLogsResp {
+  services: string[];
+  entries: LogEntry[];
+}
+
 // Typed client for the ecu-web JSON/SSE API. The browser only ever
 // talks to ecu-web; ecu-web is the one that talks to inv-driver.
 
@@ -497,6 +510,13 @@ export const api = {
   // (POST /api/auth/verify) within the step-up window first, or this 403s.
   removeSshKey: (fingerprint: string) =>
     delJSON<AccessState>("/api/access/ssh-keys", { fingerprint }),
+  systemLogs: (service?: string, level?: string) => {
+    const params = new URLSearchParams();
+    if (service && service !== "all") params.set("service", service);
+    if (level && level !== "all") params.set("level", level);
+    const q = params.toString();
+    return getJSON<SystemLogsResp>(q ? `/api/system-logs?${q}` : "/api/system-logs");
+  },
 };
 
 /**

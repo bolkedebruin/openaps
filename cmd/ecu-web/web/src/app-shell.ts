@@ -17,6 +17,7 @@ const NAV: NavItem[] = [
   { id: "inverters", label: "Inverters", icon: "⌁" },
   { id: "alarms", label: "Alarms", icon: "!" },
   { id: "events", label: "Events", icon: "≣" },
+  { id: "logs", label: "Logs", icon: "▤" },
   { id: "profiles", label: "Profiles", icon: "⛭" },
   { id: "settings", label: "Settings", icon: "⚙" },
   { id: "security", label: "Security", icon: "⚿" },
