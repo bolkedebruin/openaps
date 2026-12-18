@@ -55,6 +55,14 @@ service_pid() {
     return 1
 }
 
+# Only the proxy instance serves the modem.
+proxy_pid() {
+    for pid in $(pidof ecu-zb 2>/dev/null); do
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    return 1
+}
+
 start() {
     if PID=$(service_pid); then
         echo "ecu-zb already running (pid $PID)"
@@ -91,7 +99,7 @@ start() {
             sleep 10
         done" </dev/null >> "$BOOTLOG" 2>&1 &
     sleep 1
-    if PID=$(service_pid) && pidof ecu-zb >/dev/null 2>&1; then
+    if PID=$(service_pid) && PROXY=$(proxy_pid); then
         echo "ecu-zb started (supervisor pid $PID)"
     else
         echo "ecu-zb failed to stay up; check $LOG and $BOOTLOG"
@@ -153,8 +161,8 @@ status() {
     # The pidfile holds the supervisor loop. Report the binary separately, so
     # nobody mistakes a crash-looping ecu-zb for a healthy one.
     if PID=$(service_pid); then
-        if pidof ecu-zb >/dev/null 2>&1; then
-            echo "running (supervisor pid $PID, ecu-zb pid $(pidof ecu-zb))"
+        if PROXY=$(proxy_pid); then
+            echo "running (supervisor pid $PID, ecu-zb pid $PROXY)"
         else
             echo "supervised but ecu-zb is down (respawning); check $LOG and $BOOTLOG"
             exit 1

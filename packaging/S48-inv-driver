@@ -90,10 +90,20 @@ start() {
 }
 
 stop() {
-    if PID=$(service_pid); then
-        kill "$PID" 2>/dev/null
+    # Include the pidfile owner even if pidof misses it after an upgrade.
+    owner=$(service_pid) || owner=
+    targets=
+    for pid in $owner $(pidof inv-driver 2>/dev/null); do
+        case " $targets " in *" $pid "*) continue ;; esac
+        is_service "$pid" || continue
+        kill "$pid" 2>/dev/null
+        targets="$targets $pid"
+    done
+    if [ -n "$targets" ]; then
         sleep 2
-        is_service "$PID" && kill -9 "$PID" 2>/dev/null
+        for pid in $targets; do
+            is_service "$pid" && kill -9 "$pid" 2>/dev/null
+        done
         echo "inv-driver stopped"
     else
         echo "inv-driver not running"
