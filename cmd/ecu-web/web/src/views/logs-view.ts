@@ -1,17 +1,6 @@
 import { LitElement, html, css } from "lit";
+import { api, type LogEntry } from "../api.ts";
 
-interface LogEntry {
-  service: string;
-  time: string;
-  level: string;
-  message: string;
-  raw: string;
-}
-
-interface SystemLogsResp {
-  services: string[];
-  entries: LogEntry[];
-}
 
 export class LogsView extends LitElement {
   static properties = {
@@ -34,7 +23,7 @@ export class LogsView extends LitElement {
 
   constructor() {
     super();
-    this.services = ["inv-driver", "ecu-zb", "ecu-sunspec", "ecu-web", "recoveryd", "tls-proxy"];
+    this.services = [];
     this.entries = [];
     this.selectedService = "all";
     this.selectedLevel = "all";
@@ -52,13 +41,7 @@ export class LogsView extends LitElement {
     this.loading = true;
     this.error = "";
     try {
-      const params = new URLSearchParams();
-      if (this.selectedService !== "all") params.set("service", this.selectedService);
-      if (this.selectedLevel !== "all") params.set("level", this.selectedLevel);
-      const q = params.toString();
-      const res = await fetch(q ? `/api/system-logs?${q}` : "/api/system-logs", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as SystemLogsResp;
+      const data = await api.systemLogs(this.selectedService, this.selectedLevel);
       if (Array.isArray(data.services) && data.services.length > 0) {
         this.services = data.services;
       }
@@ -96,9 +79,9 @@ export class LogsView extends LitElement {
       font-weight: 600;
     }
     select, input[type="search"], button {
-      background: var(--bg-panel, #1e293b);
-      color: var(--fg, #f1f5f9);
-      border: 1px solid var(--border, #334155);
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
       border-radius: 6px;
       padding: 0.4rem 0.65rem;
       font: inherit;
@@ -108,13 +91,13 @@ export class LogsView extends LitElement {
     button { cursor: pointer; }
     button:disabled { opacity: 0.55; cursor: default; }
     .err {
-      color: #f87171;
+      color: var(--err);
       margin-bottom: 0.75rem;
       font-size: 0.88rem;
     }
     .log-box {
-      background: var(--bg-panel, #0f172a);
-      border: 1px solid var(--border, #334155);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 8px;
       overflow-x: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -129,25 +112,25 @@ export class LogsView extends LitElement {
       border-bottom: 1px solid rgba(148, 163, 184, 0.12);
     }
     .row:last-child { border-bottom: none; }
-    .svc { color: #38bdf8; font-weight: 600; }
+    .svc { color: var(--ok); font-weight: 600; }
     .lvl {
       text-transform: uppercase;
       font-weight: 600;
       font-size: 0.72rem;
     }
-    .lvl-error { color: #f87171; }
-    .lvl-warn { color: #fbbf24; }
-    .lvl-info { color: #94a3b8; }
-    .lvl-debug { color: #64748b; }
+    .lvl-error { color: var(--err); }
+    .lvl-warn { color: var(--text); font-weight: 600; }
+    .lvl-info { color: var(--muted); }
+    .lvl-debug { color: var(--muted); }
     .raw {
       white-space: pre-wrap;
       word-break: break-word;
-      color: #e2e8f0;
+      color: var(--text);
     }
     .empty {
       padding: 1.5rem;
       text-align: center;
-      color: #94a3b8;
+      color: var(--muted);
     }
   `;
 
