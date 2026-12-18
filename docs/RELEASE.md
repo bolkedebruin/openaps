@@ -1,3 +1,33 @@
+# OpenAPS v1.1.33
+
+Fixes QS2 identification and SunSpec per-panel values, and steadies telemetry polling on larger fleets.
+
+## Changed
+
+- **SunSpec Model 160 reports measured panel DC voltage and current**
+  (#22). It used to report values derived from the AC side. The scale
+  factors change with it: `DCA_SF` is now −2 (0.01 A) and `DCV_SF` −1
+  (0.1 V). Clients that read the scale factors, such as Home Assistant's
+  SunSpec integration, pick this up on their own. A client with
+  hard-coded scales must be updated.
+- **DS3 inverters report their DC bus voltage.** The web console shows it
+  as it already did for QS1A.
+
+## Fixed
+
+- **QS2 inverters are identified as QS2** (#22), also after a restart,
+  and all four PV inputs appear in SunSpec Model 160, per inverter and in
+  the ECU total. Model 160 keeps its layout while inverters are offline,
+  and unavailable measurements read as "not available" instead of 0.
+- **Fewer missed telemetry replies on larger fleets** (#35). The poller
+  keeps its gap between queries across the end of one round and the
+  start of the next. ecu-zb also keeps at least 50 ms between frames it
+  sends to the ZigBee modem, whichever component sends them. Queries sent
+  closer together were often not answered. A round that takes longer
+  than the poll interval is no longer logged as a warning.
+- **inv-driver starts even when its inverter model cache cannot be
+  read.** Models are then learned again from the inverters' info replies.
+
 # OpenAPS v1.1.32
 
 Closes the remaining ways a damaged radio frame could add a phantom inverter, and makes adding an inverter bound to another ECU work across channels.
