@@ -806,7 +806,11 @@ type Telemetry struct {
 	// (QT2) measures: index 0=L1, 1=L2, 2=L3. Empty for single-phase
 	// inverters, which feed one leg the hardware cannot name. The SunSpec
 	// adapter uses these for the model 103 per-phase voltages.
-	GridVLeg      []float64 `protobuf:"fixed64,21,rep,packed,name=grid_v_leg,json=gridVLeg,proto3" json:"grid_v_leg,omitempty"`
+	GridVLeg []float64 `protobuf:"fixed64,21,rep,packed,name=grid_v_leg,json=gridVLeg,proto3" json:"grid_v_leg,omitempty"`
+	// temperature_c is the inverter internal temperature in degrees Celsius.
+	// optional so unset means "not reported" (or invalid sentinel such as
+	// DS3 NTC 0x0000 / 0x0FFF). Feeds SunSpec model 101 TmpCab.
+	TemperatureC  *float64 `protobuf:"fixed64,22,opt,name=temperature_c,json=temperatureC,proto3,oneof" json:"temperature_c,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -979,6 +983,13 @@ func (x *Telemetry) GetGridVLeg() []float64 {
 		return x.GridVLeg
 	}
 	return nil
+}
+
+func (x *Telemetry) GetTemperatureC() float64 {
+	if x != nil && x.TemperatureC != nil {
+		return *x.TemperatureC
+	}
+	return 0
 }
 
 // InverterFaults dispatches on family. Each variant mirrors the
@@ -4880,7 +4891,7 @@ const file_busmgr_proto_rawDesc = "" +
 	"\x05ts_ms\x18\x01 \x01(\x03R\x04tsMs\x12\x1d\n" +
 	"\n" +
 	"short_addr\x18\x02 \x01(\rR\tshortAddr\x12\x19\n" +
-	"\bl1_frame\x18\x03 \x01(\fR\al1Frame\"\xf5\x04\n" +
+	"\bl1_frame\x18\x03 \x01(\fR\al1Frame\"\xb1\x05\n" +
 	"\tTelemetry\x12\x13\n" +
 	"\x05ts_ms\x18\x01 \x01(\x03R\x04tsMs\x12\x1d\n" +
 	"\n" +
@@ -4905,9 +4916,11 @@ const file_busmgr_proto_rawDesc = "" +
 	"\rprev_frame_ms\x18\x13 \x01(\x03R\vprevFrameMs\x12!\n" +
 	"\tencrypted\x18\x14 \x01(\bH\x00R\tencrypted\x88\x01\x01\x12\x1c\n" +
 	"\n" +
-	"grid_v_leg\x18\x15 \x03(\x01R\bgridVLegB\f\n" +
+	"grid_v_leg\x18\x15 \x03(\x01R\bgridVLeg\x12(\n" +
+	"\rtemperature_c\x18\x16 \x01(\x01H\x01R\ftemperatureC\x88\x01\x01B\f\n" +
 	"\n" +
-	"_encryptedJ\x04\b\x0f\x10\x10\"q\n" +
+	"_encryptedB\x10\n" +
+	"\x0e_temperature_cJ\x04\b\x0f\x10\x10\"q\n" +
 	"\x0eInverterFaults\x12(\n" +
 	"\x03ds3\x18\x01 \x01(\v2\x14.busmgr.v1.DS3FaultsH\x00R\x03ds3\x12+\n" +
 	"\x04qs1a\x18\x02 \x01(\v2\x15.busmgr.v1.QS1AFaultsH\x00R\x04qs1aB\b\n" +

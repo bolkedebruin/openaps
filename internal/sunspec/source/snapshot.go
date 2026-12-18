@@ -51,7 +51,7 @@ type Snapshot struct {
 	YearEnergyWh        uint64  // yearly_energy of current year * 1000
 	GridFrequencyHz     float64 // averaged over online inverters; 0 if none
 	GridVoltageV        float64 // averaged over inverters' first AC-voltage column; 0 if none
-	MaxTemperatureC     int     // max(per-inverter raw temp - 100)
+	MaxTemperatureC     int     // max per-inverter internal temperature in °C
 	InverterCount       int
 	InverterOnlineCount int
 	Inverters           []Inverter
@@ -148,7 +148,8 @@ type Inverter struct {
 	Online         bool
 	TypeCode       string  // wire-protocol type code; see per_inverter.go inverterModelLabel
 	FrequencyHz    float64 // params col 3
-	TemperatureC   int     // params col 4 - 100
+	TemperatureC   int     // inverter internal temperature in °C (0 when not reported)
+	HasTemperature bool    // true when the inverter reported a temperature
 	ACVoltageV     int     // best-guess phase voltage (params col 6 for type 01 or 03)
 	ACPowerW       int     // best-guess phase power (sum of channel powers when knowable)
 	SignalStrength int     // 0..255 from signal_strength table

@@ -143,3 +143,29 @@ func ds3Set(idx int, v byte) [5]byte {
 	b[idx] = v
 	return b
 }
+
+func TestDecodeReply_DS3_Temperature(t *testing.T) {
+	// Live DS3 reply body captured on ECU-C (UID 704000291948):
+	// active power 0x01e1 = 481 W, reactive power 0x0038 = 56 VAR,
+	// NTC ADC at body[0x26..0x27] = 0x08f7 (~31.6 °C).
+	body := hx(t, "2000050275ffff0000000000000000010657062e02bb02c803551389557a01e10038ffff054608f7039227c503214a1d0100014dc7ffffffffffffffffffffffff01ffffffffffffffffffffffffffffffff01ffffffffffffffffffffff")
+	var r Reply
+	decodeDS3(body, &r)
+	if r.TemperatureC == nil {
+		t.Fatalf("TemperatureC: got nil, want ~31.6")
+	}
+	if !approxEq(*r.TemperatureC, 31.6, 0.1) {
+		t.Errorf("TemperatureC: got %v, want ~31.6", *r.TemperatureC)
+	}
+	if r.ActivePowerW != 481.0 {
+		t.Errorf("ActivePowerW: got %v, want 481", r.ActivePowerW)
+	}
+	if r.ReactivePower != 56.0 {
+		t.Errorf("ReactivePower: got %v, want 56", r.ReactivePower)
+	}
+	for _, raw := range []uint16{0x0000, 0x0FFF, 0xFFFF} {
+		if v, ok := decodeDS3Temperature(raw); ok {
+			t.Errorf("decodeDS3Temperature(0x%04X): got (%v, true), want false", raw, v)
+		}
+	}
+}

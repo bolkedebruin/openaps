@@ -127,9 +127,13 @@ type Reply struct {
 	RSSI byte
 	LQI  byte
 
-	GridV         float64
-	BusV          float64 // internal DC link (QS1A, DS3)
-	FreqHz        float64
+	GridV  float64
+	BusV   float64 // internal DC link (QS1A, DS3)
+	FreqHz float64
+	// TemperatureC is the inverter internal temperature in degrees Celsius,
+	// nil when not reported by the model/frame or when the sensor reading
+	// is invalid (e.g. DS3 NTC 0x0000 / 0x0FFF).
+	TemperatureC  *float64
 	ReportSec     uint32 // inverter's internal counter at poll time
 	Panels        []Panel
 	ActivePowerW  float64

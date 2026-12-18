@@ -881,6 +881,7 @@ func telemetryFromReply(r codec.Reply, tsMs int64) *wire.Telemetry {
 		GridV:         r.GridV,
 		BusV:          r.BusV,
 		FreqHz:        r.FreqHz,
+		TemperatureC:  r.TemperatureC,
 		ReportSec:     r.ReportSec,
 		ActivePowerW:  r.ActivePowerW,
 		ReactiveVar:   r.ReactivePower,
