@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run on Linux with GNU coreutils (/bin/sleep must be standalone).
+# Run on a Linux host.
 # Use temporary files and never signal host services.
 set -eu
 cd "$(dirname "$0")"
@@ -18,7 +18,7 @@ for script in S47-openaps-tls-proxy S48-inv-driver S53-ecu-zb S54-ecu-web S97-re
         RUN=$tmp
         PIDFILE=$tmp/current.pid
         SOCK=$tmp/socket
-        BIN=$tmp/$name
+        BIN=$tmp/$name/sh
         pidof() { return 1; }
         sleep() { :; }
         netstat() { :; }
@@ -32,7 +32,8 @@ for script in S47-openaps-tls-proxy S48-inv-driver S53-ecu-zb S54-ecu-web S97-re
             [ ! -e "$tmp/signals" ]
         done
         # A previous package may still be running with a persistent pidfile.
-        cp /bin/sleep "$BIN"
+        mkdir "$tmp/$name"
+        cp /bin/sh "$BIN"
         if [ "$name" = ecu-zb ]; then
             sh -c "echo \$\$ > '$RUN/$name.pid'
                 while :; do
@@ -40,10 +41,9 @@ for script in S47-openaps-tls-proxy S48-inv-driver S53-ecu-zb S54-ecu-web S97-re
                 done
                 read unused" < "$tmp/hold" &
         elif [ "$name" = inv-driver ]; then
-            cp /bin/sh "$BIN"
             (cd "$tmp" && exec "$BIN" serve < "$tmp/hold") &
         else
-            "$BIN" 30 &
+            "$BIN" -c "read unused" < "$tmp/hold" &
         fi
         child=$!
         extra=
@@ -69,7 +69,7 @@ for script in S47-openaps-tls-proxy S48-inv-driver S53-ecu-zb S54-ecu-web S97-re
             if [ "$name" = inv-driver ]; then
                 (cd "$tmp" && exec "$BIN" serve < "$tmp/hold") &
             else
-                "$BIN" 30 &
+                "$BIN" -c "read unused" < "$tmp/hold" &
             fi
             extra=$!
             tries=0
@@ -83,7 +83,7 @@ for script in S47-openaps-tls-proxy S48-inv-driver S53-ecu-zb S54-ecu-web S97-re
             printf '%s\n' "$child" "$extra" "-9 $child" "-9 $extra" > "$tmp/expected"
         else
             # A live supervisor with a same-name non-proxy process is degraded.
-            "$BIN" 30 &
+            "$BIN" -c "read unused" < "$tmp/hold" &
             extra=$!
             tries=0
             until [ "$(readlink "/proc/$extra/exe")" = "$BIN" ]; do
