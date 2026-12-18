@@ -5,12 +5,13 @@
 # BEFORE it reaches GitHub CI.
 #
 # One-time setup (per clone):
-#     prek install --hook-type pre-push
+#     prek install --hook-type pre-commit --hook-type pre-push
 # Run them by hand against the whole tree:
 #     prek run --hook-stage pre-push --all-files
 #
-# Hooks are pre-push only (not pre-commit), so ordinary commits stay fast;
-# the heavier checks run once, when you push.
+# Most hooks are pre-push only, so ordinary commits stay fast; the heavier
+# checks run once, when you push. proto-check also runs at commit time, on
+# commits that touch the protobuf schema or its generated code.
 default_stages: [pre-push]
 repos:
   - repo: local
@@ -39,6 +40,13 @@ repos:
         language: system
         types: [go]
         pass_filenames: false
+      - id: proto-check
+        name: wire/*.pb.go match proto/ (pinned protoc + protoc-gen-go)
+        entry: make proto-check
+        language: system
+        files: ^(proto/|wire/.*\.pb\.go$|go\.(mod|sum)$|Makefile$)
+        pass_filenames: false
+        stages: [pre-commit, pre-push]
       - id: web
         name: ecu-web SPA (bun install + test + build)
         entry: "bash -c 'cd cmd/ecu-web/web && bun install --frozen-lockfile && bun test && bun run build'"
