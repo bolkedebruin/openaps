@@ -196,6 +196,19 @@ func waitFor(d time.Duration, cond func() bool) bool {
 	return cond()
 }
 
+// requireOneSendOk waits until c has counted exactly one successful send and
+// no failed one. The client counts a send after OnSend returns, so a test
+// woken by OnSend can run before the count.
+func requireOneSendOk(t *testing.T, c *Client) {
+	t.Helper()
+	if !waitFor(2*time.Second, func() bool { return c.Stats().SendOkTotal >= 1 }) {
+		t.Fatalf("SendOkTotal never incremented: %+v", c.Stats())
+	}
+	if st := c.Stats(); st.SendOkTotal != 1 || st.SendFailTotal != 0 {
+		t.Fatalf("Stats unexpected: %+v", st)
+	}
+}
+
 func TestClient_HelloOnConnect(t *testing.T) {
 	t.Parallel()
 
@@ -645,9 +658,7 @@ func TestClient_OnSend_DispatchesFrame(t *testing.T) {
 	if len(got) != 1 || !bytes.Equal(got[0], wantL1) {
 		t.Fatalf("OnSend frame mismatch:\n  got  %x\n  want %x", got, wantL1)
 	}
-	if st := c.Stats(); st.SendOkTotal != 1 || st.SendFailTotal != 0 {
-		t.Fatalf("Stats unexpected: %+v", st)
-	}
+	requireOneSendOk(t, c)
 }
 
 func TestClient_OnSend_MultipleInOrder(t *testing.T) {
@@ -964,9 +975,7 @@ func TestClient_OnSend_DispatchesBroadcastFrame(t *testing.T) {
 	if len(got) != 1 || !bytes.Equal(got[0], wantL1) {
 		t.Fatalf("Broadcast OnSend frame mismatch:\n  got  %x\n  want %x", got, wantL1)
 	}
-	if st := c.Stats(); st.SendOkTotal != 1 || st.SendFailTotal != 0 {
-		t.Fatalf("Stats unexpected: %+v", st)
-	}
+	requireOneSendOk(t, c)
 }
 
 // TestValidateFrame_BroadcastProtection verifies the (cmd, sub) gate for
@@ -1428,7 +1437,5 @@ func TestDispatchSend_ShortAddrZero_FallsBackToInventory(t *testing.T) {
 	if !bytes.Equal(got[0], wantL1) {
 		t.Fatalf("OnSend frame mismatch:\n  got  %x\n  want %x", got[0], wantL1)
 	}
-	if st := c.Stats(); st.SendOkTotal != 1 || st.SendFailTotal != 0 {
-		t.Fatalf("Stats unexpected: %+v", st)
-	}
+	requireOneSendOk(t, c)
 }
