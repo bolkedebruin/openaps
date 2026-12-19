@@ -2,6 +2,7 @@ package snapshot
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -166,5 +167,32 @@ func TestRemoveInverter_DropsFromFleet(t *testing.T) {
 	f := s.Fleet(now)
 	if len(f.Inverters) != 1 || f.Inverters[0].UID != "keep" {
 		t.Fatalf("fleet after removal = %+v, want only \"keep\"", f.Inverters)
+	}
+}
+
+func TestTemperature_InFleetOnlyWhenReported(t *testing.T) {
+	now := time.UnixMilli(1_000_000)
+	s := New(nil)
+	temp := 22.5
+	s.ApplyTelemetry(&wire.Telemetry{PeerUid: "u", TsMs: now.UnixMilli(), TemperatureC: &temp})
+
+	f := s.Fleet(now)
+	if got := f.Inverters[0].TemperatureC; got == nil || *got != 22.5 {
+		t.Fatalf("temperature = %v, want 22.5", got)
+	}
+	b, _ := json.Marshal(f.Inverters[0])
+	if !strings.Contains(string(b), `"temperature_c":22.5`) {
+		t.Errorf("json %s lacks temperature_c", b)
+	}
+
+	// A reply without a reading clears it instead of showing a stale value.
+	s.ApplyTelemetry(&wire.Telemetry{PeerUid: "u", TsMs: now.UnixMilli()})
+	f = s.Fleet(now)
+	if got := f.Inverters[0].TemperatureC; got != nil {
+		t.Fatalf("temperature = %v, want unset", *got)
+	}
+	b, _ = json.Marshal(f.Inverters[0])
+	if strings.Contains(string(b), "temperature_c") {
+		t.Errorf("json %s has temperature_c without a reading", b)
 	}
 }

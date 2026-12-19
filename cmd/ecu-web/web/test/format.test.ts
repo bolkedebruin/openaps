@@ -5,6 +5,7 @@ import {
   fmtPct,
   fmtV,
   fmtHz,
+  fmtTempC,
   fmtA,
   loadClass,
   ageLabel,
@@ -46,6 +47,9 @@ describe("scalar formatters", () => {
   test("volts zero -> dash", () => expect(fmtV(0)).toBe("—"));
   test("hz", () => expect(fmtHz(50.012)).toBe("50.01 Hz"));
   test("amps", () => expect(fmtA(5.1)).toBe("5.10 A"));
+  test("temperature", () => expect(fmtTempC(22.46)).toBe("22.5 °C"));
+  test("temperature below zero", () => expect(fmtTempC(-3)).toBe("-3.0 °C"));
+  test("temperature unknown -> dash", () => expect(fmtTempC(undefined)).toBe("—"));
 });
 
 describe("loadClass", () => {
