@@ -98,6 +98,8 @@ func (s *Subscriber) dispatch(env *wire.Envelope) {
 		s.Snap.ApplyFleet(env.GetFleet())
 	case env.GetProtection() != nil:
 		s.Snap.ApplyProtection(env.GetProtection())
+	case env.GetCtSample() != nil:
+		s.Snap.ApplyCTSample(env.GetCtSample())
 	case env.GetInverterRemoved() != nil:
 		s.Snap.RemoveInverter(env.GetInverterRemoved())
 	}
