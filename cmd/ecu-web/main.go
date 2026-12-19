@@ -19,6 +19,7 @@ import (
 	"github.com/bolkedebruin/openaps/cmd/ecu-web/internal/snapshot"
 	"github.com/bolkedebruin/openaps/cmd/ecu-web/internal/uds"
 	"github.com/bolkedebruin/openaps/cmd/ecu-web/web"
+	"github.com/bolkedebruin/openaps/internal/ctmeter"
 	"github.com/bolkedebruin/openaps/internal/logx"
 )
 
@@ -34,11 +35,14 @@ func main() {
 	stateDir := flag.String("state-dir", "/var/lib/ecu-web", "dir for TLS cert/key and auth credentials")
 	backend := flag.String("backend", "ecu-web", "Hello backend identity reported to inv-driver")
 	pushRate := flag.Duration("push-rate", time.Second, "minimum interval between SSE fleet frames")
+	ctTTY := flag.String("ct-tty", "/dev/ttyO3", "serial port for ECU-C CT meter (empty to disable)")
+	ctInterval := flag.Duration("ct-interval", 10*time.Second, "CT meter polling interval")
+	ctCoef := flag.Float64("ct-coef", 1.0, "CT meter calibration coefficient")
 	lc := logx.Bind(flag.CommandLine, "ecu-web", "/var/log/ecu-web.log")
 	flag.Parse()
 	lc.Init()
 
-	slog.Info("starting", "version", version, "listen", *listen, "sock", *sock, "state_dir", *stateDir)
+	slog.Info("starting", "version", version, "listen", *listen, "sock", *sock, "state_dir", *stateDir, "ct_tty", *ctTTY)
 
 	hostname, _ := os.Hostname()
 
@@ -71,6 +75,14 @@ func main() {
 	}
 	rec := &uds.Recovery{SocketPath: *recoverySock}
 
+	var ctPoller *ctmeter.Poller
+	var ctSnapshotFn func() any
+	if *ctTTY != "" {
+		ctClient := ctmeter.NewClient(*ctTTY, *ctCoef)
+		ctPoller = ctmeter.NewPoller(ctClient, *ctInterval)
+		ctSnapshotFn = func() any { return ctPoller.Snapshot() }
+	}
+
 	srv := httpserver.New(httpserver.Config{
 		Listen:             *listen,
 		Version:            version,
@@ -92,6 +104,7 @@ func main() {
 		SSHKeysList:        rec.ListKeys,
 		SSHKeyAdd:          rec.AddKey,
 		SSHKeyRemove:       rec.RemoveKey,
+		CTSnapshot:         ctSnapshotFn,
 	})
 	snap.SetOnChange(srv.MarkDirty)
 
@@ -103,6 +116,15 @@ func main() {
 			slog.Error("uds subscriber exited", "err", err)
 		}
 	}()
+
+	if ctPoller != nil {
+		go func() {
+			slog.Info("ct poller starting", "tty", *ctTTY, "interval", *ctInterval, "coef", *ctCoef)
+			if err := ctPoller.Run(ctx); err != nil && ctx.Err() == nil {
+				slog.Error("ct poller exited", "err", err)
+			}
+		}()
+	}
 
 	if err := srv.Run(ctx); err != nil {
 		logx.Fatal("http server", "err", err)
