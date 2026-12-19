@@ -462,8 +462,5 @@ func decodeDS3Temperature(raw uint16) (float64, bool) {
 	rOhm := (4095.0/float64(raw) - 1.0) * 10000.0
 	l := math.Log(rOhm)
 	tempC := 10000000.0/(8208.56+2637.38*l+1.33*l*l*l) - 273.15
-	if math.IsNaN(tempC) || math.IsInf(tempC, 0) {
-		return 0, false
-	}
 	return fround(tempC), true
 }
