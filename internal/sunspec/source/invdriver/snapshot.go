@@ -22,15 +22,16 @@ type Snapshot struct {
 	ACVolts float64
 	// PerLegVolts holds a three-phase inverter's measured per-grid-leg AC
 	// voltage (0=L1,1=L2,2=L3). Empty for single-phase inverters.
-	PerLegVolts []float64
-	ACFreq      float64
-	BusV        float64
-	ReportSec   uint32
-	Panels      []Panel
-	LifetimeWh  float64
-	RSSI        byte // L1 envelope byte 4 — primary RSSI
-	LQI         byte // L1 envelope byte 5 — secondary signal metric
-	FetchedAt   time.Time
+	PerLegVolts  []float64
+	ACFreq       float64
+	BusV         float64
+	TemperatureC *float64 // nil when not reported
+	ReportSec    uint32
+	Panels       []Panel
+	LifetimeWh   float64
+	RSSI         byte // L1 envelope byte 4 — primary RSSI
+	LQI          byte // L1 envelope byte 5 — secondary signal metric
+	FetchedAt    time.Time
 
 	// Faults carries the family-specific named-bit decode the codec
 	// produces. Nil when the inverter has not yet streamed a telemetry
@@ -75,6 +76,10 @@ func fromTelemetry(t *wire.Telemetry) Snapshot {
 		RSSI:        byte(t.GetRssi()),
 		LQI:         byte(t.GetLqi()),
 		FetchedAt:   time.Now(),
+	}
+	if t.TemperatureC != nil {
+		v := *t.TemperatureC
+		out.TemperatureC = &v
 	}
 	if len(panels) > 0 {
 		out.Panels = make([]Panel, 0, len(panels))

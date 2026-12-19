@@ -143,7 +143,7 @@ func (b *Builder) Build(ctx context.Context) (Snapshot, error) {
 				vSum += inv.ACVoltageV
 				vN++
 			}
-			if !hasTemp || inv.TemperatureC > tempMax {
+			if inv.HasTemperature && (!hasTemp || inv.TemperatureC > tempMax) {
 				tempMax = inv.TemperatureC
 				hasTemp = true
 			}
@@ -189,10 +189,6 @@ func liveSystemPowerW(invs []Inverter) int32 {
 
 // invertersFromInvDriver materialises the per-inverter slice from the
 // cached invdriver telemetry. Sorted by UID for stable bank ordering.
-//
-// TODO(temp): inv-driver does not carry per-inverter temperature
-// yet — codec offset has not been pinned. See
-// .wolf/codec_temperature_extraction.md for the probe recipe.
 func (b *Builder) invertersFromInvDriver() []Inverter {
 	maxAge := b.InvDriverOnlineMaxAge
 	if maxAge <= 0 {
@@ -233,6 +229,10 @@ func (b *Builder) invertersFromInvDriver() []Inverter {
 		}
 		if snap.Phase != nil {
 			inv.Phase = int(*snap.Phase)
+		}
+		if snap.TemperatureC != nil {
+			inv.TemperatureC = intRound(*snap.TemperatureC)
+			inv.HasTemperature = true
 		}
 		if len(snap.Panels) > 0 {
 			pw := make([]int, len(snap.Panels))
