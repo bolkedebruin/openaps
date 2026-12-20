@@ -168,3 +168,32 @@ func TestRemoveInverter_DropsFromFleet(t *testing.T) {
 		t.Fatalf("fleet after removal = %+v, want only \"keep\"", f.Inverters)
 	}
 }
+
+// A DS3-L reports the DS3's model code and "DS3" in its telemetry; its
+// serial (703…) gives the model and rating.
+func TestDS3VariantBySerial(t *testing.T) {
+	now := time.UnixMilli(1_000_000)
+	s := New(nil)
+	s.ApplyInfo(&wire.InverterInfo{
+		PeerUid:   "703000123456",
+		ModelCode: u32(uint32(codec.ModelDS3)),
+	})
+	s.ApplyTelemetry(&wire.Telemetry{
+		PeerUid:      "703000123456",
+		TsMs:         now.UnixMilli(),
+		Model:        "DS3",
+		ActivePowerW: 365,
+	})
+
+	f := s.Fleet(now)
+	inv := f.Inverters[0]
+	if inv.Model != "DS3-L" || inv.NameplateW != 730 {
+		t.Errorf("model, nameplate = %q, %d W, want DS3-L, 730 W", inv.Model, inv.NameplateW)
+	}
+	if inv.LoadPct != 50 {
+		t.Errorf("LoadPct = %.1f, want 50", inv.LoadPct)
+	}
+	if f.NameplateTotalW != 730 {
+		t.Errorf("NameplateTotalW = %d, want 730", f.NameplateTotalW)
+	}
+}

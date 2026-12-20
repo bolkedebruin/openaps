@@ -55,3 +55,11 @@ func TestNewBuilder_NoStockConfigReads(t *testing.T) {
 		t.Errorf("Snapshot.PollingInterval = %d, want 7", s.PollingInterval)
 	}
 }
+
+// A DS3-L reports the DS3's model code; its serial gives the rating.
+func TestNameplateW_DS3VariantBySerial(t *testing.T) {
+	inv := Inverter{UID: "703000123456", Model: int(codec.ModelDS3)}
+	if got := inv.NameplateW(); got != 730 {
+		t.Errorf("NameplateW = %d, want 730", got)
+	}
+}

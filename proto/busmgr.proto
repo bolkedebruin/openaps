@@ -263,8 +263,8 @@ message SubscribeRaw {}
 // FleetSummary is an inv-driver-derived view across the inverter
 // inventory. Published on subscriber attach (replay) and whenever
 // inventory changes. nameplate_total_w is the sum of per-inverter
-// rated AC watts (codec.NameplateWattsForModel applied to each
-// inverters.model_code). Inverters with unknown model codes
+// rated AC watts (codec.RatedModel applied to each inverter's uid and
+// model_code). Inverters with unknown model codes
 // contribute 0; inverter_count includes them so subscribers can
 // detect partial-knowledge fleets.
 message FleetSummary {

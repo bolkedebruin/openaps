@@ -139,7 +139,7 @@ func EncodePerInverterWithProtection(inv source.Inverter, ecuid string, unitID u
 	emitDCDataFloatPerInverter(&bank, inv)
 
 	// --- Model 120 — Nameplate Ratings for THIS inverter ---
-	// Per-inverter WRtg comes from inv.NameplateW() — codec.NameplateWattsForModel
+	// Per-inverter WRtg comes from inv.NameplateW() — codec.RatedModel
 	// (the same table inv-driver uses for the fleet WRtg), else a
 	// TypeCode-based fallback.
 	emitNameplatePerInverter(&bank, inv)
@@ -220,7 +220,9 @@ func emitPerInverterMPPT(bank *Bank, inv source.Inverter) {
 func inverterModelLabel(inv source.Inverter) string {
 	var code uint8
 	if inv.Model > 0 && inv.Model <= 0xff {
-		code = uint8(inv.Model)
+		// A DS3-L or DS3-H may report the DS3's code: its serial gives
+		// the model then.
+		code, _ = codec.RatedModel(inv.UID, uint8(inv.Model))
 		if codec.IsKnownModel(code) {
 			return codec.ModelLabelForCode(code)
 		}

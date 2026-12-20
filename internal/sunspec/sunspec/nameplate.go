@@ -9,7 +9,7 @@ import "github.com/bolkedebruin/openaps/internal/sunspec/source"
 // for all four quadrants.
 //
 // WRtg priority: inv-driver's fleet nameplate (Snapshot.SystemMaxPowerW =
-// sum of codec.NameplateWattsForModel over each inverter's model_code, the
+// sum of codec.RatedModel over each inverter's serial and model_code, the
 // same figure APsystems' EMA app shows as "system capacity"), else fall
 // back to the per-inverter rated-output sum (TotalNameplateW).
 func emitNameplate(bank *Bank, s source.Snapshot) {

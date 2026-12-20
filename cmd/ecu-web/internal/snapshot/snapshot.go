@@ -336,7 +336,8 @@ func (s *Snapshot) Fleet(now time.Time) FleetDTO {
 	if !s.fleet.haveSummary {
 		var sum uint32
 		for _, st := range s.inverters {
-			sum += codec.NameplateWattsForModel(st.modelCode)
+			_, w := codec.RatedModel(st.uid, st.modelCode)
+			sum += w
 		}
 		out.NameplateTotalW = sum
 	}
@@ -344,7 +345,7 @@ func (s *Snapshot) Fleet(now time.Time) FleetDTO {
 }
 
 func (st *invState) toDTO(nowMs int64) InverterDTO {
-	npW := codec.NameplateWattsForModel(st.modelCode)
+	ratedModel, npW := codec.RatedModel(st.uid, st.modelCode)
 	ageMs := nowMs - st.lastSeenMs
 	if st.lastSeenMs == 0 {
 		ageMs = 0
@@ -376,8 +377,10 @@ func (st *invState) toDTO(nowMs int64) InverterDTO {
 		LQI:          st.lqi,
 		Panels:       make([]PanelDTO, 0, len(st.panels)),
 	}
-	if d.Model == "" {
-		d.Model = modelName(st.modelCode)
+	// A DS3-L or DS3-H may report the DS3's code (and "DS3" in its
+	// telemetry): its serial gives the model then.
+	if d.Model == "" || ratedModel != st.modelCode {
+		d.Model = modelName(ratedModel)
 	}
 	if npW > 0 {
 		d.LoadPct = st.activePowerW / float64(npW) * 100.0

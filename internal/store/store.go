@@ -551,22 +551,24 @@ func (s *Store) PrevTelemetryTsMs(ctx context.Context, uid string) (int64, error
 
 // FleetSummary aggregates per-inverter nameplate watts across every
 // row in the inverters table. Returns (totalW, count, err); totalW
-// excludes inverters whose model_code is unknown to
-// codec.NameplateWattsForModel, while count includes them.
+// excludes inverters codec.RatedModel has no rating for, while count
+// includes them.
 func (s *Store) FleetSummary(ctx context.Context) (totalW uint32, count uint32, err error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT model_code FROM inverters`)
+	rows, err := s.db.QueryContext(ctx, `SELECT uid, model_code FROM inverters`)
 	if err != nil {
 		return 0, 0, fmt.Errorf("FleetSummary: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
+		var uid string
 		var mc sql.NullInt64
-		if err := rows.Scan(&mc); err != nil {
+		if err := rows.Scan(&uid, &mc); err != nil {
 			return 0, 0, fmt.Errorf("FleetSummary: scan: %w", err)
 		}
 		count++
 		if mc.Valid {
-			totalW += codec.NameplateWattsForModel(uint8(mc.Int64))
+			_, w := codec.RatedModel(uid, uint8(mc.Int64))
+			totalW += w
 		}
 	}
 	return totalW, count, rows.Err()
