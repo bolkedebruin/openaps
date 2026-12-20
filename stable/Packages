@@ -1,5 +1,5 @@
 Package: apsystems-stock
-Version: v1.1.1
+Version: v1.1.34
 Architecture: all
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -14,13 +14,13 @@ Description: Wraps the stock APsystems firmware so it can be disabled and restor
  Disabling the manager also stops idwriter and macapp, so the prerm refuses
  unless reboot-persistent dropbear (openaps-dropbear / S98) and the S39 eth0
  MAC-setter are already installed.
-Filename: apsystems-stock_v1.1.1_all.ipk
-Size: 2106
-MD5Sum: 4f6feaf4a417306ca091651e69bd5a66
-SHA256sum: e097f27c540b0d6308767e703051538d04ff18f3e41a6065eba267256e988e77
+Filename: apsystems-stock_v1.1.34_all.ipk
+Size: 2126
+MD5Sum: d85bb9cceeeeeb55d1ac9145fb782001
+SHA256sum: 6fc7fa261dad252c4f1478ee64a4d2b58c7165fa87a922034210b473ee290357
 
 Package: openaps-base
-Version: v1.1.21
+Version: v1.1.34
 Architecture: all
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -31,13 +31,13 @@ Description: OpenAPS base layout — release key, rollback CLI, settings provisi
  /usr/bin/openaps-rollback. Its postinst provisions
  /etc/inv-driver/settings.json from /etc/yuneng/*.conf when absent. Every
  OpenAPS service package depends on this one.
-Filename: openaps-base_v1.1.21_all.ipk
-Size: 5034
-MD5Sum: e47c5d0c66efd39f38ff8acbc883bc7a
-SHA256sum: ca0b58edc9785ecf77a937961fb692feff409dd098b0a0c7ed196c4b2cf44324
+Filename: openaps-base_v1.1.34_all.ipk
+Size: 5066
+MD5Sum: 9ebb0974014613f9aa35370bf590a757
+SHA256sum: 8807164da2fdc4e6ede31613ee1253e1597e85ee0b62d7d140550a9afa455f88
 
 Package: openaps-busybox
-Version: v1.1.27
+Version: v1.1.34
 Architecture: armv7ahf-vfp-neon
 Maintainer: Bolke de Bruin <bdbruin@gmail.com>
 Section: net
@@ -51,13 +51,13 @@ Description: Static busybox providing the OpenAPS NTP client.
  Debian NTP pool, run as a daemon from the shipped S56 boot script. Unlike the
  old ntpdate it links no OpenSSL, so it survives the stock firmware's move to
  OpenSSL 1.1. Replaces (and removes) the ntpdate package.
-Filename: openaps-busybox_v1.1.27_armv7ahf-vfp-neon.ipk
-Size: 710126
-MD5Sum: bfe7b409234d5c2e3c82dac293d39bba
-SHA256sum: 67789112195f51be8061e76b7fd3c00c5e9eb2992758838976de65e7a378bf57
+Filename: openaps-busybox_v1.1.34_armv7ahf-vfp-neon.ipk
+Size: 714612
+MD5Sum: 5846d800e02ecfd9a5614fb99fc30f91
+SHA256sum: 86d87fc81487f28426fc7726b80dcff5d704f314b093489e7f4088610b64d65c
 
 Package: openaps-dropbear
-Version: v1.1.3
+Version: v1.1.34
 Architecture: armv7ahf-vfp-neon
 Maintainer: Bolke de Bruin <bdbruin@gmail.com>
 Section: net
@@ -70,13 +70,13 @@ Description: Dropbear SSH server for OpenAPS root access.
  by BOTH public key and password. The postinst generates an RSA host key if
  absent and enforces dropbear StrictModes ownership on /home/root and
  /home/root/.ssh.
-Filename: openaps-dropbear_v1.1.3_armv7ahf-vfp-neon.ipk
-Size: 199124
-MD5Sum: 966eb4d9992c07b39a3f3599eae1cd05
-SHA256sum: c473ae27e1efb38feeb4394c68db1e53dd6214a79d7cc05940ee77ce037abade
+Filename: openaps-dropbear_v1.1.34_armv7ahf-vfp-neon.ipk
+Size: 202424
+MD5Sum: 465fb165c04c3d2bd865bd54ecb6111d
+SHA256sum: 5a586328a932ec3453e817c0073b405c17253690206fa1b5d004b07d3bc3f4ce
 
 Package: openaps-ecu-sunspec
-Version: v1.1.33
+Version: v1.1.34
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -86,13 +86,13 @@ Description: OpenAPS ecu-sunspec — Modbus/TCP + RTU SunSpec frontend.
  Installs /home/applications/ecu-sunspec/ecu-sunspec and its /etc/rcS.d/S99
  BusyBox init script. Exposes the fleet as SunSpec models over Modbus :502,
  subscribing to inv-driver telemetry over UDS.
-Filename: openaps-ecu-sunspec_v1.1.33_armv7ahf-vfp-neon.ipk
-Size: 3342932
-MD5Sum: 4cac0df41fa955e2247a17a390a74796
-SHA256sum: 90beb36e1621655f8131bfeae41a12cb014ec4bc200c797f4b741fc22a758154
+Filename: openaps-ecu-sunspec_v1.1.34_armv7ahf-vfp-neon.ipk
+Size: 3716786
+MD5Sum: 2941ffcbd556b915c0e89f5c02c55fa1
+SHA256sum: 28e3380243c4b1f9466a05b5c7bf9f994cbda5a4ff70761f5a710e3288314324
 
 Package: openaps-ecu-web
-Version: v1.1.33
+Version: v1.1.34
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -101,13 +101,13 @@ Depends: openaps-base, openaps-inv-driver, openaps-recoveryd
 Description: OpenAPS ecu-web — VRM-style console (HTTP/2 + SSE, embedded SPA).
  Installs /home/applications/ecu-web/ecu-web and its /etc/rcS.d/S54 BusyBox
  init script. Serves the operator console on :443 over inv-driver UDS.
-Filename: openaps-ecu-web_v1.1.33_armv7ahf-vfp-neon.ipk
-Size: 4428192
-MD5Sum: be32a040d222e4e550f0fe51290d9fdc
-SHA256sum: 961634ce4e9003a4eb670a4c1f7d80359ad9d48df0a905b0f5d3ca9b34600dfe
+Filename: openaps-ecu-web_v1.1.34_armv7ahf-vfp-neon.ipk
+Size: 4821340
+MD5Sum: 11934cb861f935e25edf881e0ea8abc6
+SHA256sum: 96503434b9a6701921cc8787ef76cbb02bc0c2bf90b8b8e7d611d92cf4a94c79
 
 Package: openaps-ecu-zb
-Version: v1.1.33
+Version: v1.1.34
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -117,13 +117,13 @@ Description: OpenAPS ecu-zb — ZigBee modem proxy and bus manager.
  Installs /home/applications/ecu-zb/ecu-zb and its /etc/rcS.d/S53 BusyBox
  init script. Drives the CC2530 modem on /dev/ttyO2 and proxies the
  802.15.4 link for inv-driver.
-Filename: openaps-ecu-zb_v1.1.33_armv7ahf-vfp-neon.ipk
-Size: 2336330
-MD5Sum: 21e243dcebae18f7d2e4b5b7ac94407c
-SHA256sum: f0469cdf4aac03174f6cafb28d1d2a818038a15aaeb12cbb3b0308fa2ec94fae
+Filename: openaps-ecu-zb_v1.1.34_armv7ahf-vfp-neon.ipk
+Size: 2664256
+MD5Sum: acf4fe95fe1fd777fb36227dfee28d02
+SHA256sum: 221d2bef2d942d20104dfb2844d3ee508757b31694d54f5136b486f215bc78ee
 
 Package: openaps-inv-driver
-Version: v1.1.33
+Version: v1.1.34
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -133,13 +133,13 @@ Description: OpenAPS inv-driver — bus owner, codec, ingest, gridprofile, IPC s
  Installs /home/applications/inv-driver/inv-driver and its /etc/rcS.d/S48
  BusyBox init script. The bus-owning daemon every other OpenAPS service
  talks to over UDS.
-Filename: openaps-inv-driver_v1.1.33_armv7ahf-vfp-neon.ipk
-Size: 4731050
-MD5Sum: 0164df2bc2f97debd75da1711429d1cc
-SHA256sum: e06289585d9689a0992bdca12a1bd4b77bbf23fa3c36ddc4dfc76fc3fc6876d4
+Filename: openaps-inv-driver_v1.1.34_armv7ahf-vfp-neon.ipk
+Size: 5046520
+MD5Sum: e87982c0b35559492360efc58ad3031d
+SHA256sum: 71f11268af1cb9e2983a566f41ac3af3a97f14551772b3d814a2ba87f5a05d53
 
 Package: openaps-recoveryd
-Version: v1.1.33
+Version: v1.1.34
 Architecture: armv7ahf-vfp-neon
 Maintainer: OpenAPS <bdbruin@gmail.com>
 Section: utils
@@ -150,13 +150,13 @@ Description: OpenAPS recoveryd — SSH access plane and recovery surface.
  init script. recoveryd owns root's authorized_keys (the source of truth for SSH
  access) and ensures the dropbear host key, providing an out-of-band recovery
  path and the SSH-key management surface the ecu-web console uses.
-Filename: openaps-recoveryd_v1.1.33_armv7ahf-vfp-neon.ipk
-Size: 2865480
-MD5Sum: c8e6b46a063f45e10cfee5e218120313
-SHA256sum: 6feabd9b12a454b74525a8f2520b2c22f7a7c0c063197d10da09a1a3520df2b6
+Filename: openaps-recoveryd_v1.1.34_armv7ahf-vfp-neon.ipk
+Size: 3220878
+MD5Sum: 0ffa2a84aa2876f477c39c48b48b679c
+SHA256sum: 185109c0881846be59d363903992ab991c3af98451dc0a6ecae1ab1af6070c00
 
 Package: openaps-tls-proxy
-Version: v1.1.33
+Version: v1.1.34
 Architecture: armv7ahf-vfp-neon
 Maintainer: Bolke de Bruin <bdbruin@gmail.com>
 Section: net
@@ -169,8 +169,8 @@ Description: OpenAPS loopback TLS proxy and opkg feed front-end.
  the only authenticity check on this device (opkg enforces MD5Sum only and
  cannot verify signatures itself). Ships the opkg config that points opkg at
  the proxy and keeps opkg scratch on /home (the 16 MiB /tmp tmpfs overflows).
-Filename: openaps-tls-proxy_v1.1.33_armv7ahf-vfp-neon.ipk
-Size: 2895314
-MD5Sum: ec17d78686d3a6f5caf13525898e2ee2
-SHA256sum: ae4b34107611bc3dcdbeedb76e5b1c600564e65a1fdde0137e0697dda3a306ae
+Filename: openaps-tls-proxy_v1.1.34_armv7ahf-vfp-neon.ipk
+Size: 3300064
+MD5Sum: 11371b2760bf18b0e6b627a68eb44435
+SHA256sum: 59323cfb56421835cbd54af8b3b641646d50b0acc422831fda39377256917140
 
