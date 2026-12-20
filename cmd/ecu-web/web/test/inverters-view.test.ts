@@ -52,6 +52,22 @@ describe("<inverters-view>", () => {
     expect(el.shadowRoot?.querySelector(".fw")?.textContent?.trim()).toBe("—");
   });
 
+  test("has a Temp column just before Grid and Freq", async () => {
+    const el = await mount(fleet([inv()]));
+    const headers = Array.from(el.shadowRoot!.querySelectorAll("th")).map((h) => h.textContent?.trim());
+    const ti = headers.indexOf("Temp");
+    expect(ti).toBeGreaterThan(-1);
+    expect(headers[ti + 1]).toBe("Grid");
+    expect(headers[ti + 2]).toBe("Freq");
+  });
+
+  test("renders the temperature, or a dash without a reading", async () => {
+    const withTemp = await mount(fleet([inv({ temperature_c: 18.4 })]));
+    expect(withTemp.shadowRoot?.querySelector(".temp")?.textContent?.trim()).toBe("18.4 °C");
+    const without = await mount(fleet([inv()]));
+    expect(without.shadowRoot?.querySelector(".temp")?.textContent?.trim()).toBe("—");
+  });
+
   test("has an Encryption column for the link-encryption badge", async () => {
     const el = await mount(fleet([inv()]));
     const headers = Array.from(el.shadowRoot!.querySelectorAll("th")).map((h) => h.textContent?.trim());

@@ -55,6 +55,7 @@ type invState struct {
 	gridV         float64
 	busV          float64
 	freqHz        float64
+	temperatureC  *float64 // nil: the last reply had no reading
 	activePowerW  float64
 	reactiveVar   float64
 	rssi          uint32
@@ -122,6 +123,11 @@ func (s *Snapshot) ApplyTelemetry(t *wire.Telemetry) {
 	st.gridV = t.GetGridV()
 	st.busV = t.GetBusV()
 	st.freqHz = t.GetFreqHz()
+	st.temperatureC = nil
+	if t.TemperatureC != nil {
+		v := t.GetTemperatureC()
+		st.temperatureC = &v
+	}
 	st.activePowerW = t.GetActivePowerW()
 	st.reactiveVar = t.GetReactiveVar()
 	st.rssi = t.GetRssi()
@@ -268,15 +274,16 @@ type InverterDTO struct {
 	LastSeenMs  int64   `json:"last_seen_ms"`
 	AgeS        float64 `json:"age_s"`
 
-	ActivePowerW float64 `json:"active_power_w"`
-	NameplateW   uint32  `json:"nameplate_w"`
-	LoadPct      float64 `json:"load_pct"`
-	GridV        float64 `json:"grid_v"`
-	BusV         float64 `json:"bus_v"`
-	FreqHz       float64 `json:"freq_hz"`
-	ReactiveVar  float64 `json:"reactive_var"`
-	RSSI         uint32  `json:"rssi"`
-	LQI          uint32  `json:"lqi"`
+	ActivePowerW float64  `json:"active_power_w"`
+	NameplateW   uint32   `json:"nameplate_w"`
+	LoadPct      float64  `json:"load_pct"`
+	GridV        float64  `json:"grid_v"`
+	BusV         float64  `json:"bus_v"`
+	FreqHz       float64  `json:"freq_hz"`
+	TemperatureC *float64 `json:"temperature_c,omitempty"`
+	ReactiveVar  float64  `json:"reactive_var"`
+	RSSI         uint32   `json:"rssi"`
+	LQI          uint32   `json:"lqi"`
 
 	Panels     []PanelDTO      `json:"panels"`
 	Faults     json.RawMessage `json:"faults,omitempty"`     // only-active bits
@@ -372,6 +379,7 @@ func (st *invState) toDTO(nowMs int64) InverterDTO {
 		GridV:        st.gridV,
 		BusV:         st.busV,
 		FreqHz:       st.freqHz,
+		TemperatureC: st.temperatureC,
 		ReactiveVar:  st.reactiveVar,
 		RSSI:         st.rssi,
 		LQI:          st.lqi,

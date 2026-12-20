@@ -39,6 +39,7 @@ func init() {
 //	[0x1c..0x1d]  inverter report counter (16-bit BE)
 //	[0x1e..0x1f]  active power (u16, W)
 //	[0x20..0x21]  reactive power (s16, VAR)
+//	[0x26..0x27]  temperature, as DS3 — see ntcTemperatureC
 //	[0x28..0x2b]  channel A lifetime accumulator (4-byte BE)
 //	[0x2c..0x2f]  channel B lifetime
 //	[0x34..0x35]  channel C V raw   × 0.02016
@@ -88,6 +89,10 @@ func decodeQS2(body []byte, r *Reply) {
 		charsToUint(body, 0x40, 4), // D
 	}
 	r.LifetimeScale = qs2Lifetime
+
+	if t, ok := ntcTemperatureC(be16(body, 0x26)); ok {
+		r.TemperatureC = &t
+	}
 
 	// QS2 carries the same status block at the same offsets as DS3 and
 	// is in the DS3 family, so the DS3 fault decoder applies.

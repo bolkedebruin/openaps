@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { api, pairingActive, type Fleet, type PairingStatus } from "../api.ts";
-import { fmtW, fmtV, fmtHz, fmtPct } from "../format.ts";
+import { fmtW, fmtV, fmtHz, fmtPct, fmtTempC } from "../format.ts";
 import "../components/cap-input.ts";
 import "../components/pairing-scan-panel.ts";
 import "../components/pairing-progress-drawer.ts";
@@ -405,7 +405,7 @@ export class InvertersView extends LitElement {
               <th>Inverter ID</th><th>Name</th><th>Model</th><th>Firmware</th><th>Status</th>
               <th>Encryption</th>
               <th class="num">Output</th><th class="num">Load</th><th>Output cap</th>
-              <th class="num">Grid</th><th class="num">Freq</th>
+              <th class="num">Temp</th><th class="num">Grid</th><th class="num">Freq</th>
               <th>Grid leg</th>
               <th class="num">Panels</th><th class="num">Faults</th><th></th>
             </tr>
@@ -432,6 +432,7 @@ export class InvertersView extends LitElement {
                 <td class="num">${fmtW(inv.active_power_w)} / ${fmtW(inv.nameplate_w)}</td>
                 <td class="num">${fmtPct(inv.load_pct)}</td>
                 <td class="capcell"><cap-input .inverter=${inv}></cap-input></td>
+                <td class="num temp">${fmtTempC(inv.temperature_c)}</td>
                 <td class="num">${fmtV(inv.grid_v)}</td>
                 <td class="num">${fmtHz(inv.freq_hz)}</td>
                 <td>

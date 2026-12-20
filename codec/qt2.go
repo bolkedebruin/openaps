@@ -85,6 +85,11 @@ func decodeQT2(body []byte, r *Reply) {
 
 	r.FreqHz = fround(float64(be16(body, 0x24)) * qt2FreqScale)
 
+	// Temperature at 0x26, encoded as on DS3 (see ntcTemperatureC).
+	if t, ok := ntcTemperatureC(be16(body, 0x26)); ok {
+		r.TemperatureC = &t
+	}
+
 	r.LifetimeRaw = []uint64{
 		charsToUint(body, 0x3c, 4),
 		charsToUint(body, 0x40, 4),

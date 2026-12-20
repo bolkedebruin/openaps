@@ -164,8 +164,8 @@ func TestDecodeReply_DS3_Temperature(t *testing.T) {
 		t.Errorf("ReactivePower: got %v, want 56", r.ReactivePower)
 	}
 	for _, raw := range []uint16{0x0000, 0x0FFF, 0xFFFF} {
-		if v, ok := decodeDS3Temperature(raw); ok {
-			t.Errorf("decodeDS3Temperature(0x%04X): got (%v, true), want false", raw, v)
+		if v, ok := ntcTemperatureC(raw); ok {
+			t.Errorf("ntcTemperatureC(0x%04X): got (%v, true), want false", raw, v)
 		}
 	}
 }

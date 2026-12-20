@@ -28,6 +28,8 @@ export interface Inverter {
   grid_v: number;
   bus_v: number;
   freq_hz: number;
+  // temperature_c is absent when the inverter's last reply had no reading.
+  temperature_c?: number;
   reactive_var: number;
   rssi: number;
   lqi: number;

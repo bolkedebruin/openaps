@@ -70,6 +70,19 @@ describe("<inverter-card>", () => {
     expect(text(el)).toContain("50.01 Hz");
   });
 
+  test("shows the temperature first in the metrics row when reported", async () => {
+    const el = await mount(sample({ temperature_c: 18.4 }));
+    const keys = Array.from(el.shadowRoot!.querySelectorAll(".metric .k")).map((k) => k.textContent?.trim());
+    expect(keys.slice(0, 3)).toEqual(["Temp", "Grid", "Freq"]);
+    expect(text(el)).toContain("18.4 °C");
+  });
+
+  test("has no temperature metric without a reading", async () => {
+    const el = await mount(sample());
+    const keys = Array.from(el.shadowRoot!.querySelectorAll(".metric .k")).map((k) => k.textContent?.trim());
+    expect(keys).toEqual(["Grid", "Freq", "RSSI / LQI"]);
+  });
+
   test("offline inverter has off dot", async () => {
     const el = await mount(sample({ online: false }));
     expect(el.shadowRoot?.querySelector(".dot.off")).not.toBeNull();
