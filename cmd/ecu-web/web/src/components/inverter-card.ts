@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 import { api, type Inverter } from "../api.ts";
-import { fmtW, fmtV, fmtHz, fmtPct, fmtA, faultLabels, ageLabel } from "../format.ts";
+import { fmtW, fmtV, fmtHz, fmtPct, fmtA, faultLabels, ageLabel, fmtTempC } from "../format.ts";
 import "./cap-bar.ts";
 
 /**
@@ -84,9 +84,9 @@ export class InverterCard extends LitElement {
     .pw { font-size: 28px; font-weight: 700; color: var(--text); }
     .cap { color: var(--muted); font-size: 13px; }
     cap-bar { margin: 10px 0 16px; }
-    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 13px; }
+    .metrics { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; font-size: 13px; }
     .metric .k { color: var(--muted); font-size: 11px; }
-    .metric .v { color: var(--text); font-weight: 600; }
+    .metric .v { color: var(--text); font-weight: 600; white-space: nowrap; }
     .panels { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
     .panel { background: var(--bar-bg); border-radius: 6px; padding: 6px 8px; font-size: 11px; }
     .panel .pi { color: var(--muted); }
@@ -149,6 +149,9 @@ export class InverterCard extends LitElement {
       <cap-bar .inverter=${inv}></cap-bar>
 
       <div class="metrics">
+        ${inv.temperature_c !== undefined
+          ? html`<div class="metric"><div class="k">Temp</div><div class="v">${fmtTempC(inv.temperature_c)}</div></div>`
+          : nothing}
         <div class="metric"><div class="k">Grid</div><div class="v">${fmtV(inv.grid_v)}</div></div>
         <div class="metric"><div class="k">Freq</div><div class="v">${fmtHz(inv.freq_hz)}</div></div>
         <div class="metric"><div class="k">RSSI / LQI</div><div class="v">${inv.rssi} / ${inv.lqi}</div></div>

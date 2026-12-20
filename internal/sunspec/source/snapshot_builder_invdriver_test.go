@@ -12,9 +12,9 @@ import (
 	"github.com/bolkedebruin/openaps/wire"
 )
 
-// helper: spin up a UDS server, push a Telemetry frame, return the
-// connected client once it has the snapshot cached.
-func startSeededClient(t *testing.T, tel *wire.Telemetry) *invdriver.Client {
+// helper: spin up a UDS server, push one Telemetry frame per inverter,
+// return the connected client once it has every snapshot cached.
+func startSeededClient(t *testing.T, tels ...*wire.Telemetry) *invdriver.Client {
 	t.Helper()
 	dir := testhelpers.ShortTempDir(t)
 	sock := filepath.Join(dir, "ic.sock")
@@ -43,24 +43,30 @@ func startSeededClient(t *testing.T, tel *wire.Telemetry) *invdriver.Client {
 
 	select {
 	case conn := <-connCh:
-		if err := wire.WriteFrame(conn, &wire.Envelope{
-			Body: &wire.Envelope_Telemetry{Telemetry: tel},
-		}); err != nil {
-			t.Fatalf("send: %v", err)
+		for _, tel := range tels {
+			if err := wire.WriteFrame(conn, &wire.Envelope{
+				Body: &wire.Envelope_Telemetry{Telemetry: tel},
+			}); err != nil {
+				t.Fatalf("send: %v", err)
+			}
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for client connect")
 	}
 
 	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		if _, ok := c.Get(tel.GetPeerUid()); ok {
-			return c
+	for _, tel := range tels {
+		for {
+			if _, ok := c.Get(tel.GetPeerUid()); ok {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("client never received telemetry for %q", tel.GetPeerUid())
+			}
+			time.Sleep(10 * time.Millisecond)
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("client never received telemetry for %q", tel.GetPeerUid())
-	return nil
+	return c
 }
 
 // startSeededClientWithFleet drives the fake UDS server with a

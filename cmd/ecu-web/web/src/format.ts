@@ -38,6 +38,10 @@ export function fmtHz(h: number): string {
   return h > 0 ? `${h.toFixed(2)} Hz` : "—";
 }
 
+export function fmtTempC(c: number | undefined): string {
+  return c !== undefined && Number.isFinite(c) ? `${c.toFixed(1)} °C` : "—";
+}
+
 export function fmtA(a: number): string {
   return Number.isFinite(a) ? `${a.toFixed(2)} A` : "—";
 }
