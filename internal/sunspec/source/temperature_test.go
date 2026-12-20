@@ -56,3 +56,35 @@ func TestBuilder_TemperatureUnset(t *testing.T) {
 		t.Fatalf("MaxTemperatureC = %d, want 0", snap.MaxTemperatureC)
 	}
 }
+
+// An inverter without a temperature reading (QS1A has none) must not
+// count as 0 °C in the fleet maximum.
+func TestBuilder_MaxTemperatureSkipsInvertersWithoutReading(t *testing.T) {
+	temp := -5.0
+	client := startSeededClient(t,
+		&wire.Telemetry{
+			PeerUid:      "703000123458",
+			Model:        "DS3",
+			ActivePowerW: 20,
+			TemperatureC: &temp,
+		},
+		&wire.Telemetry{
+			PeerUid:      "801000123459",
+			Model:        "QS1A",
+			ActivePowerW: 20,
+		},
+	)
+
+	b := NewBuilder()
+	b.InvDriverClient = client
+	snap, err := b.Build(context.Background())
+	if err != nil {
+		t.Fatalf("Build() error = %v", err)
+	}
+	if len(snap.Inverters) != 2 {
+		t.Fatalf("got %d inverters, want 2", len(snap.Inverters))
+	}
+	if snap.MaxTemperatureC != -5 {
+		t.Fatalf("MaxTemperatureC = %d, want -5", snap.MaxTemperatureC)
+	}
+}
