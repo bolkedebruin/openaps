@@ -12,18 +12,19 @@ func encodePerInverter(inv source.Inverter, ecuid string, unitID uint16, opt Opt
 
 func sampleInverter() source.Inverter {
 	return source.Inverter{
-		UID:           "999900000001",
-		Online:        true,
-		TypeCode:      "01",
-		Phase:         1,
-		ACPowerW:      468,
-		ACVoltageV:    240,
-		FrequencyHz:   50.02,
-		TemperatureC:  31,
-		Model:         32,
-		SoftwareVer:   3067,
-		LimitedPowerW: 258,
-		PanelWatts:    []int{247, 221},
+		UID:            "999900000001",
+		Online:         true,
+		TypeCode:       "01",
+		Phase:          1,
+		ACPowerW:       468,
+		ACVoltageV:     240,
+		FrequencyHz:    50.02,
+		TemperatureC:   31,
+		HasTemperature: true,
+		Model:          32,
+		SoftwareVer:    3067,
+		LimitedPowerW:  258,
+		PanelWatts:     []int{247, 221},
 	}
 }
 

@@ -20,24 +20,25 @@ func sampleSnapshot() source.Snapshot {
 		GridFrequencyHz:     50.02,
 		GridVoltageV:        237,
 		MaxTemperatureC:     31,
+		HasMaxTemperature:   true,
 		InverterCount:       3,
 		InverterOnlineCount: 3,
 		Inverters: []source.Inverter{
 			// type 01 (DS3, 2 panels): tail = [tmp, P0, V_ac, P1, V_ac]
 			{UID: "999900000001", Online: true, TypeCode: "01", Phase: 1,
-				ACPowerW: 468, ACVoltageV: 247, TemperatureC: 31,
+				ACPowerW: 468, ACVoltageV: 247, TemperatureC: 31, HasTemperature: true,
 				SignalStrength: 200, LimitedPowerW: 258, Model: 32, SoftwareVer: 3067,
 				PanelWatts: []int{247, 221},
 			},
 			// type 03 (QS1, 4 panels): tail = [tmp, P0, V_ac, P1, P2, P3]
 			{UID: "999900000002", Online: true, TypeCode: "03", Phase: 1,
-				ACPowerW: 691, ACVoltageV: 232, TemperatureC: 38,
+				ACPowerW: 691, ACVoltageV: 232, TemperatureC: 38, HasTemperature: true,
 				SignalStrength: 195, LimitedPowerW: 258, Model: 24, SoftwareVer: 5203,
 				PanelWatts: []int{200, 180, 160, 151},
 			},
 			// type 03, second
 			{UID: "999900000003", Online: true, TypeCode: "03", Phase: 1,
-				ACPowerW: 75, ACVoltageV: 230, TemperatureC: 51,
+				ACPowerW: 75, ACVoltageV: 230, TemperatureC: 51, HasTemperature: true,
 				SignalStrength: 209, LimitedPowerW: 258, Model: 24, SoftwareVer: 5203,
 				PanelWatts: []int{25, 20, 15, 15},
 			},

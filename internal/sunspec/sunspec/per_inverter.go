@@ -111,7 +111,7 @@ func EncodePerInverterWithProtection(inv source.Inverter, ecuid string, unitID u
 	bank.put16(scaleFactor(0))
 
 	// Tmp
-	bank.put16(uint16(int16(clampInt32(int32(inv.TemperatureC), -100, 200))))
+	bank.put16(tempS16(inv.TemperatureC, inv.HasTemperature))
 	bank.put16(notImplS16) // TmpSnk
 	bank.put16(notImplS16) // TmpTrns
 	bank.put16(notImplS16) // TmpOt
