@@ -13,7 +13,8 @@ package codec
 //
 // The DS3 family is reported under a single wire code 0x20 unless a
 // unit is provisioned to distinguish the H/L variant, so a base-DS3
-// reading uses the 880 VA hardware rating.
+// reading uses the 880 VA hardware rating. RatedModel tells the variants
+// apart by serial number.
 func NameplateWattsForModel(modelCode uint8) uint32 {
 	switch modelCode {
 	case ModelYC600Old, ModelYC600, ModelYC600B:
@@ -38,4 +39,36 @@ func NameplateWattsForModel(modelCode uint8) uint32 {
 		return 0 // three-phase variants, AC rating not yet pinned
 	}
 	return 0
+}
+
+// ds3BySerial is the DS3 variant and rated AC output by the first three
+// digits of the serial, as in the stock firmware's getDS3_LC_valueID
+// (main.exe 0x42328), which scales the LF grid setting by it. The firmware
+// names no model for 702 and 707, so those keep the DS3 label.
+var ds3BySerial = map[string]struct {
+	model uint8
+	watts uint32
+}{
+	"702": {ModelDS3, 640},
+	"703": {ModelDS3L, 730},
+	"704": {ModelDS3, 880},
+	"705": {ModelDS3H, 960},
+	"707": {ModelDS3, 800},
+}
+
+// RatedModel returns the model code to label the inverter with serial uid
+// by, and its rated AC output in watts. A DS3-L or DS3-H may report the
+// DS3's code (0x20), so for the DS3 codes the serial prefix decides; other
+// prefixes and models give modelCode and NameplateWattsForModel. The
+// radio protocol keeps using the reported code.
+func RatedModel(uid string, modelCode uint8) (model uint8, watts uint32) {
+	switch modelCode {
+	case ModelDS3, ModelDS3H, ModelDS3L:
+		if len(uid) >= 3 {
+			if v, ok := ds3BySerial[uid[:3]]; ok {
+				return v.model, v.watts
+			}
+		}
+	}
+	return modelCode, NameplateWattsForModel(modelCode)
 }

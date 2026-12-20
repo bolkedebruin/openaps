@@ -44,7 +44,7 @@ type Snapshot struct {
 	PollingInterval int // seconds; 0 = unknown / default
 
 	SystemPowerW        int32   // each_system_power latest sample
-	SystemMaxPowerW     int32   // inv-driver FleetSummary.NameplateTotalW — fleet capacity derived from codec.NameplateWattsForModel applied to each inverter's model_code (0 when invdriver hasn't published a fleet frame yet; encoder falls through to TotalNameplateW())
+	SystemMaxPowerW     int32   // inv-driver FleetSummary.NameplateTotalW — fleet capacity derived from codec.RatedModel applied to each inverter's serial and model_code (0 when invdriver hasn't published a fleet frame yet; encoder falls through to TotalNameplateW())
 	LifetimeEnergyWh    uint64  // lifetime_energy * 1000
 	TodayEnergyWh       uint64  // daily_energy of today * 1000
 	MonthEnergyWh       uint64  // monthly_energy of current month * 1000
@@ -234,7 +234,8 @@ func (inv Inverter) PanelPowers() []int {
 // NameplateW is the rated AC output watts for this inverter.
 //
 // Lookup priority:
-//  1. codec.NameplateWattsForModel — the single OpenAPS source of truth,
+//  1. codec.RatedModel (codec.NameplateWattsForModel, DS3 variants by
+//     serial) — the single OpenAPS source of truth,
 //     the same corrected datasheet table inv-driver applies for the fleet
 //     nameplate (Model 120 WRtg), so per-inverter NameplateW (and the
 //     Model 121 WMax derived from it) stays aligned and can't drift. New
@@ -247,8 +248,8 @@ func (inv Inverter) PanelPowers() []int {
 // value here is what we surface in per-inverter SunSpec banks
 // (UID 2..N+1) where a per-device value is required.
 func (inv Inverter) NameplateW() int {
-	if w := int(codec.NameplateWattsForModel(uint8(inv.Model))); w > 0 {
-		return w
+	if _, w := codec.RatedModel(inv.UID, uint8(inv.Model)); w > 0 {
+		return int(w)
 	}
 	switch inv.TypeCode {
 	case "01":

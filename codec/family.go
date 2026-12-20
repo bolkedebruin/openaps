@@ -123,9 +123,9 @@ func ModelLabelForCode(modelCode uint8) string {
 	case ModelDS3:
 		return "DS3"
 	case ModelDS3H:
-		return "DS3H"
+		return "DS3-H"
 	case ModelDS3L:
-		return "DS3L"
+		return "DS3-L"
 	case ModelQS2:
 		return "QS2"
 	case ModelQT2:

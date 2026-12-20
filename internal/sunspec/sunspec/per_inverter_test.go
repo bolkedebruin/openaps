@@ -154,3 +154,13 @@ func TestEncodePerInverter_OfflineHasStSleep(t *testing.T) {
 		t.Errorf("offline St=%d want StSleep", got)
 	}
 }
+
+// A DS3-L reports the DS3's model code; its serial gives the label.
+func TestEncodePerInverter_DS3VariantLabelBySerial(t *testing.T) {
+	inv := sampleInverter()
+	inv.UID = "703000123456"
+	bank := encodePerInverter(inv, "ECU", 2, Options{})
+	if got := readString(bank, BaseRegister+20, 16); got != "DS3-L" {
+		t.Errorf("Md = %q, want DS3-L", got)
+	}
+}
