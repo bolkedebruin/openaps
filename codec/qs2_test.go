@@ -118,3 +118,21 @@ func TestModelLabel_PrefersModelCode(t *testing.T) {
 		t.Errorf("no-model label = %q, want DS3", got)
 	}
 }
+
+// QS2 replies carry the temperature at the same offset and with the same
+// NTC encoding as DS3.
+func TestDecodeQS2_Temperature(t *testing.T) {
+	b := qs2TestBody()
+	putBE16(b, 0x26, 1975)
+	var r Reply
+	decodeQS2(b, &r)
+	if r.TemperatureC == nil || !approxEq(*r.TemperatureC, 23.15, 0.01) {
+		t.Fatalf("temperature = %v, want 23.15", r.TemperatureC)
+	}
+
+	var none Reply
+	decodeQS2(qs2TestBody(), &none) // raw 0: no reading
+	if none.TemperatureC != nil {
+		t.Errorf("temperature = %v without a reading, want nil", *none.TemperatureC)
+	}
+}

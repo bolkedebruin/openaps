@@ -132,7 +132,7 @@ type Reply struct {
 	FreqHz float64
 	// TemperatureC is the inverter internal temperature in degrees Celsius,
 	// nil when not reported by the model/frame or when the sensor reading
-	// is invalid (e.g. DS3 NTC 0x0000 / 0x0FFF).
+	// is invalid (DS3, QS2, QT2: NTC 0x0000 / 0x0FFF, see ntcTemperatureC).
 	TemperatureC  *float64
 	ReportSec     uint32 // inverter's internal counter at poll time
 	Panels        []Panel

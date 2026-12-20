@@ -290,7 +290,7 @@ const (
 //	[0x22..0x23]  not read by the firmware
 //	[0x24..0x25]  DC bus V raw        × 0.32267 — stored at inv+0x3b8
 //	[0x26..0x27]  temperature: 12-bit ADC of a 10 kΩ NTC (0x0000 and
-//	              0x0FFF are sentinels)
+//	              0x0FFF are sentinels); see ntcTemperatureC
 //	[0x28..0x2b]  panel A lifetime accumulator (4-byte BE)
 //	[0x2c..0x2f]  panel B lifetime
 func decodeDS3(body []byte, r *Reply) {
@@ -320,7 +320,7 @@ func decodeDS3(body []byte, r *Reply) {
 	r.ActivePowerW = float64(be16(body, 0x1e))
 	r.ReactivePower = float64(int16(be16(body, 0x20)))
 	r.BusV = fround(float64(be16(body, 0x24)) * ds3BusVScale)
-	if tempC, ok := decodeDS3Temperature(be16(body, 0x26)); ok {
+	if tempC, ok := ntcTemperatureC(be16(body, 0x26)); ok {
 		r.TemperatureC = &tempC
 	}
 
@@ -451,11 +451,13 @@ func (f DS3Faults) InverterStatus() InverterStatus {
 	}
 }
 
-// decodeDS3Temperature converts the 12-bit ADC reading of a 10 kΩ NTC
-// thermistor (body[0x26..0x27], big-endian) into degrees Celsius using the
-// Steinhart-Hart constants from resolvedata_DS3 (0x1f45c).
+// ntcTemperatureC converts the 12-bit ADC reading of a 10 kΩ NTC
+// thermistor (body[0x26..0x27], big-endian, in DS3, QS2 and QT2 replies)
+// into degrees Celsius using the Steinhart-Hart constants from
+// resolvedata_DS3 (0x1f45c); resolvedata_QS2, resolvedata_Qt2 and
+// resolvedata_Qt2D use the same ones.
 // 0x0000 and 0x0FFF (open sensor) are sentinels meaning "no valid reading".
-func decodeDS3Temperature(raw uint16) (float64, bool) {
+func ntcTemperatureC(raw uint16) (float64, bool) {
 	if raw == 0 || raw >= 0x0FFF {
 		return 0, false
 	}

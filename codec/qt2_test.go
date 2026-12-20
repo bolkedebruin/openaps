@@ -87,3 +87,22 @@ func TestQT2RegisteredForThreePhaseCodes(t *testing.T) {
 		}
 	}
 }
+
+// QT2 replies carry the temperature at the same offset and with the same
+// NTC encoding as DS3.
+func TestDecodeQT2_Temperature(t *testing.T) {
+	body := make([]byte, 0x50)
+	putBE16(body, 0x26, 1845)
+	var r Reply
+	decodeQT2(body, &r)
+	if r.TemperatureC == nil || !approxEq(*r.TemperatureC, 19.84, 0.01) {
+		t.Fatalf("temperature = %v, want 19.84", r.TemperatureC)
+	}
+
+	putBE16(body, 0x26, 0x0FFF) // no reading
+	var none Reply
+	decodeQT2(body, &none)
+	if none.TemperatureC != nil {
+		t.Errorf("temperature = %v without a reading, want nil", *none.TemperatureC)
+	}
+}
