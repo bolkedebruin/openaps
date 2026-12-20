@@ -20,6 +20,8 @@ INV_DRIVER_BIN       := $(BUILD_DIR)/inv-driver
 INV_DRIVER_ARMV7     := $(BUILD_DIR)/inv-driver-armv7
 ECU_WEB_BIN          := $(BUILD_DIR)/ecu-web
 ECU_WEB_ARMV7        := $(BUILD_DIR)/ecu-web-armv7
+ECU_CT_ARMV7         := $(BUILD_DIR)/ecu-ct-armv7
+ECU_CT_PKG           := ./cmd/ecu-ct
 ECU_ZB_BIN           := $(BUILD_DIR)/ecu-zb
 ECU_ZB_ARMV7         := $(BUILD_DIR)/ecu-zb-armv7
 ECU_SUNSPEC_BIN      := $(BUILD_DIR)/ecu-sunspec
@@ -71,7 +73,7 @@ BUSYBOX_SHA256 := cd04052b8b6885f75f50b2a280bfcbf849d8710c8e61d369c533acf307eda0
 
 .PHONY: all build-all build-all-arm \
         build-inv-driver build-inv-driver-arm \
-        build-ecu-web build-ecu-web-arm \
+        build-ecu-web build-ecu-web-arm build-ecu-ct build-ecu-ct-arm \
         build-ecu-zb build-ecu-zb-arm \
         build-ecu-sunspec build-ecu-sunspec-arm \
         build-recoveryd build-recoveryd-arm \
@@ -81,7 +83,7 @@ BUSYBOX_SHA256 := cd04052b8b6885f75f50b2a280bfcbf849d8710c8e61d369c533acf307eda0
         install-init-zb uninstall-init-zb \
         package-zb package-sunspec package-sunspec-with-dropbear \
         package-all fetch-dropbear fetch-busybox \
-        ipk-all ipk-base ipk-inv-driver ipk-ecu-zb ipk-ecu-web ipk-ecu-sunspec \
+        ipk-all ipk-base ipk-inv-driver ipk-ecu-zb ipk-ecu-web ipk-ecu-ct ipk-ecu-sunspec \
         ipk-tls-proxy ipk-dropbear ipk-busybox package-ipks package-bootstrap \
         web web-test proto proto-check $(PROTOC_GEN_GO) \
         test vet fmt clean
@@ -124,7 +126,7 @@ build-mkipk:
 
 # ---------------- ARMv7 builds ----------------
 
-build-all-arm: build-inv-driver-arm build-ecu-web-arm build-ecu-zb-arm build-ecu-sunspec-arm build-recoveryd-arm build-openaps-tls-proxy-arm
+build-all-arm: build-inv-driver-arm build-ecu-web-arm build-ecu-ct-arm build-ecu-zb-arm build-ecu-sunspec-arm build-recoveryd-arm build-openaps-tls-proxy-arm
 
 build-inv-driver-arm:
 	mkdir -p $(BUILD_DIR)
@@ -143,6 +145,14 @@ build-openaps-tls-proxy-arm:
 	GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 \
 		go build $(GOFLAGS_ARM) -ldflags '$(LDFLAGS_ARM)' -o $(TLS_PROXY_ARMV7) $(TLS_PROXY_PKG)
 	@echo "built $(TLS_PROXY_ARMV7) ($$(wc -c <$(TLS_PROXY_ARMV7)) bytes)"
+
+build-ecu-ct:
+	go build -o $(BUILD_DIR)/ecu-ct $(ECU_CT_PKG)
+
+build-ecu-ct-arm:
+	@mkdir -p $(BUILD_DIR)
+	GOOS=linux GOARCH=arm GOARM=7 go build $(GOFLAGS_ARM) -ldflags '$(LDFLAGS_ARM)' -o $(ECU_CT_ARMV7) $(ECU_CT_PKG)
+	@echo "built $(ECU_CT_ARMV7) ($$(wc -c <$(ECU_CT_ARMV7)) bytes)"
 
 build-ecu-web-arm:
 	mkdir -p $(BUILD_DIR)
@@ -428,7 +438,7 @@ define call_mkipk
 	@ls -lh $(IPK_DIR)/$(1)_$(VERSION)_$(2).ipk
 endef
 
-ipk-all: ipk-base ipk-inv-driver ipk-ecu-zb ipk-ecu-web ipk-ecu-sunspec ipk-recoveryd ipk-tls-proxy ipk-dropbear ipk-busybox ipk-apsystems-stock
+ipk-all: ipk-base ipk-inv-driver ipk-ecu-zb ipk-ecu-web ipk-ecu-ct ipk-ecu-sunspec ipk-recoveryd ipk-tls-proxy ipk-dropbear ipk-busybox ipk-apsystems-stock
 
 # (a) openaps-base — Architecture: all, no Depends. Ships release.pub +
 #     openaps-rollback; postinst provisions settings.json from /etc/yuneng.
@@ -489,6 +499,10 @@ ipk-ecu-zb: build-ecu-zb-arm build-mkipk
 # (d) openaps-ecu-web — armv7ahf-vfp-neon, Depends: openaps-base, openaps-inv-driver.
 ipk-ecu-web: build-ecu-web-arm build-mkipk
 	$(call stage_service,openaps-ecu-web,$(ECU_WEB_ARMV7),S54-ecu-web)
+
+# openaps-ecu-ct — armv7ahf-vfp-neon, Depends: openaps-base, openaps-inv-driver.
+ipk-ecu-ct: build-ecu-ct-arm build-mkipk
+	$(call stage_service,openaps-ecu-ct,$(ECU_CT_ARMV7),S55-ecu-ct)
 
 # (e) openaps-ecu-sunspec — armv7ahf-vfp-neon, Depends: openaps-base, openaps-inv-driver.
 ipk-ecu-sunspec: build-ecu-sunspec-arm build-mkipk

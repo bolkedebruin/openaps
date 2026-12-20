@@ -1,9 +1,12 @@
 package ctmeter
 
 import (
+	"bytes"
 	"encoding/binary"
+	"errors"
 	"math"
 	"testing"
+	"time"
 )
 
 func buildTestFrame(ch Channel, freqRaw uint32, vA uint32, pA []byte, pfA int32, eA uint32, iA uint32) []byte {
@@ -119,5 +122,106 @@ func TestParseFrameRejectsBadCRC(t *testing.T) {
 func TestParseFrameRejectsBadLength(t *testing.T) {
 	if _, err := ParseFrame([]byte{0xfb, 0xfb}, 1.0); err == nil {
 		t.Fatal("expected length error, but ParseFrame succeeded")
+	}
+}
+
+type fakeRW struct {
+	readBuf  *bytes.Buffer
+	writeBuf *bytes.Buffer
+	readErr  error
+}
+
+func (f *fakeRW) Read(p []byte) (int, error) {
+	if f.readErr != nil {
+		return 0, f.readErr
+	}
+	return f.readBuf.Read(p)
+}
+
+func (f *fakeRW) Write(p []byte) (int, error) {
+	return f.writeBuf.Write(p)
+}
+
+func TestReadChannelRejectsWrongChannel(t *testing.T) {
+	pA := make([]byte, 4)
+	binary.BigEndian.PutUint32(pA, 4368624)
+	pvFrame := buildTestFrame(ChannelPV, 1310720, 18902700, pA, 8304722, 40000, 1936760)
+
+	c := NewClient("", 1.0)
+	c.rw = &fakeRW{readBuf: bytes.NewBuffer(pvFrame), writeBuf: &bytes.Buffer{}}
+	c.timeout = 200 * time.Millisecond
+
+	if _, err := c.ReadChannel(ChannelGrid); err == nil {
+		t.Fatal("expected error when reply channel (pv) does not match requested channel (grid)")
+	}
+}
+
+func TestReadChannelPartialThenGoodWithFlush(t *testing.T) {
+	pA := make([]byte, 4)
+	binary.BigEndian.PutUint32(pA, 4368624)
+	goodPV := buildTestFrame(ChannelPV, 1310720, 18902700, pA, 8304722, 40000, 1936760)
+
+	// Simulate leftover partial bytes from a previous timed-out reply.
+	rw := &fakeRW{readBuf: bytes.NewBuffer(goodPV[:17]), writeBuf: &bytes.Buffer{}}
+	c := NewClient("", 1.0)
+	c.rw = rw
+	c.timeout = 200 * time.Millisecond
+
+	// First read fails with EOF/unexpected EOF on partial frame.
+	if _, err := c.ReadChannel(ChannelPV); err == nil {
+		t.Fatal("expected error on partial reply")
+	}
+
+	// Next read must flush stale bytes before writing the new request.
+	flushed := false
+	rw.readBuf = bytes.NewBuffer(append([]byte{0xAA, 0xBB, 0xCC}, goodPV...))
+	c.flush = func() {
+		flushed = true
+		rw.readBuf.Next(3)
+	}
+
+	got, err := c.ReadChannel(ChannelPV)
+	if err != nil {
+		t.Fatalf("expected good read after flush, got error: %v", err)
+	}
+	if !flushed {
+		t.Fatal("expected flush to be called before request")
+	}
+	if got.Channel != "pv" {
+		t.Fatalf("expected channel pv, got %s", got.Channel)
+	}
+}
+
+func TestPollerDropsChannelAfterFailedRead(t *testing.T) {
+	pA := make([]byte, 4)
+	binary.BigEndian.PutUint32(pA, 4368624)
+	pvFrame := buildTestFrame(ChannelPV, 1310720, 18902700, pA, 8304722, 40000, 1936760)
+	gridFrame := buildTestFrame(ChannelGrid, 1310720, 18902700, pA, 8304722, 40000, 1936760)
+
+	buf := bytes.NewBuffer(append(append([]byte{}, pvFrame...), gridFrame...))
+	rw := &fakeRW{readBuf: buf, writeBuf: &bytes.Buffer{}}
+
+	client := NewClient("", 1.0)
+	client.rw = rw
+	client.timeout = 200 * time.Millisecond
+
+	poller := NewPoller(client, time.Second)
+	poller.pollOnce()
+
+	snap := poller.Snapshot()
+	if snap.Status != "ok" || snap.PV == nil || snap.Grid == nil {
+		t.Fatalf("expected first poll ok with both channels, got status=%s pv=%v grid=%v", snap.Status, snap.PV, snap.Grid)
+	}
+
+	// Simulate read failure on the next round.
+	client.rw = &fakeRW{readBuf: &bytes.Buffer{}, writeBuf: &bytes.Buffer{}, readErr: errors.New("serial disconnected")}
+	poller.pollOnce()
+
+	snap = poller.Snapshot()
+	if snap.Status != "error" {
+		t.Fatalf("expected status error after failed poll, got %s", snap.Status)
+	}
+	if snap.PV != nil || snap.Grid != nil {
+		t.Fatalf("expected stale channels to be cleared after failed poll, got pv=%v grid=%v", snap.PV, snap.Grid)
 	}
 }

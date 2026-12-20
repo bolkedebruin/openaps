@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/bolkedebruin/openaps/internal/ctmeter"
+	"github.com/bolkedebruin/openaps/internal/logx"
 	"github.com/bolkedebruin/openaps/wire"
 )
 
@@ -99,7 +100,9 @@ func main() {
 	coef := flag.Float64("coef", 1.0, "CT scaling coefficient")
 	interval := flag.Duration("interval", 2*time.Second, "poll and publish interval")
 	sock := flag.String("invdriver-sock", "/var/run/inv-driver.sock", "path to inv-driver unix socket")
+	lc := logx.Bind(flag.CommandLine, "ecu-ct", "/var/log/ecu-ct.log")
 	flag.Parse()
+	lc.Init()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

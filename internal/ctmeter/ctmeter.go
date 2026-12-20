@@ -9,9 +9,9 @@ import (
 	"math"
 	"os"
 	"sync"
-	"syscall"
 	"time"
-	"unsafe"
+
+	"github.com/bolkedebruin/openaps/internal/zigbee/uart"
 )
 
 const (
@@ -21,9 +21,7 @@ const (
 	RequestSize     = 14
 	DefaultTimeout  = 2 * time.Second
 	DefaultInterval = 10 * time.Second
-
-	// Linux CBAUD mask (not exposed in syscall on linux/arm64).
-	linuxCBAUD uint32 = 0o010017
+	RetryDelay      = 5 * time.Second
 
 	divFreq    = 65536000.0
 	divVolt    = 84012.0
@@ -193,6 +191,8 @@ type Client struct {
 	timeout  time.Duration
 	mu       sync.Mutex
 	file     *os.File
+	rw       io.ReadWriter
+	flush    func()
 }
 
 // NewClient creates a serial CT client.
@@ -210,32 +210,23 @@ func NewClient(portPath string, coefCT float64) *Client {
 	}
 }
 
-// Open opens and configures the serial port at 57600 8N1 raw mode.
+// Open opens and configures the serial port at 57600 8N1 raw mode using internal/zigbee/uart.
 func (c *Client) Open() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if c.file != nil {
+	if c.rw != nil {
 		return nil
 	}
 
-	f, err := os.OpenFile(c.portPath, os.O_RDWR|syscall.O_NOCTTY|syscall.O_NONBLOCK, 0666)
+	f, err := uart.OpenSerial(c.portPath)
 	if err != nil {
-		return fmt.Errorf("ctmeter: open %s: %w", c.portPath, err)
-	}
-
-	if err := configureSerial57600Raw(f.Fd()); err != nil {
-		_ = f.Close()
-		return fmt.Errorf("ctmeter: configure termios %s: %w", c.portPath, err)
-	}
-
-	// Switch back to blocking mode (timeout is handled via VTIME/VMIN).
-	if err := syscall.SetNonblock(int(f.Fd()), false); err != nil {
-		_ = f.Close()
-		return fmt.Errorf("ctmeter: set blocking %s: %w", c.portPath, err)
+		return fmt.Errorf("ctmeter: %w", err)
 	}
 
 	c.file = f
+	c.rw = f
+	c.flush = func() { flushInput(int(f.Fd())) }
 	return nil
 }
 
@@ -244,57 +235,23 @@ func (c *Client) Close() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.file == nil {
+		c.rw = nil
+		c.flush = nil
 		return nil
 	}
 	err := c.file.Close()
 	c.file = nil
+	c.rw = nil
+	c.flush = nil
 	return err
 }
 
-func configureSerial57600Raw(fd uintptr) error {
-	var t syscall.Termios
-	if _, _, errno := syscall.Syscall6(
-		syscall.SYS_IOCTL,
-		fd,
-		uintptr(syscall.TCGETS),
-		uintptr(unsafe.Pointer(&t)),
-		0, 0, 0,
-	); errno != 0 {
-		return errno
-	}
-
-	// Raw mode: disable canonical processing, echo, and flow control.
-	t.Iflag &^= syscall.IGNBRK | syscall.BRKINT | syscall.PARMRK | syscall.ISTRIP |
-		syscall.INLCR | syscall.IGNCR | syscall.ICRNL | syscall.IXON
-	t.Oflag &^= syscall.OPOST
-	t.Lflag &^= syscall.ECHO | syscall.ECHONL | syscall.ICANON | syscall.ISIG | syscall.IEXTEN
-	t.Cflag &^= syscall.CSIZE | syscall.PARENB | syscall.CSTOPB | linuxCBAUD
-	t.Cflag |= syscall.CS8 | syscall.CREAD | syscall.CLOCAL | syscall.B57600
-	t.Ispeed = syscall.B57600
-	t.Ospeed = syscall.B57600
-
-	// Blocking read with 1-second inter-character timeout (10 tenths of a second).
-	t.Cc[syscall.VMIN] = 0
-	t.Cc[syscall.VTIME] = 10
-
-	if _, _, errno := syscall.Syscall6(
-		syscall.SYS_IOCTL,
-		fd,
-		uintptr(syscall.TCSETS),
-		uintptr(unsafe.Pointer(&t)),
-		0, 0, 0,
-	); errno != 0 {
-		return errno
-	}
-	return nil
-}
-
-// ReadChannel queries a channel (PV or Grid) and returns the decoded reading.
+// ReadChannel queries a channel (PV or Grid), verifies the reply channel, and returns the decoded reading.
 func (c *Client) ReadChannel(ch Channel) (*ChannelReading, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if c.file == nil {
+	if c.rw == nil {
 		return nil, errors.New("ctmeter: serial port not open")
 	}
 
@@ -308,36 +265,51 @@ func (c *Client) ReadChannel(ch Channel) (*ChannelReading, error) {
 		return nil, fmt.Errorf("ctmeter: unsupported channel %d", ch)
 	}
 
-	if _, err := c.file.Write(req); err != nil {
+	// Discard any stale/partial bytes from an earlier timed-out reply.
+	if c.flush != nil {
+		c.flush()
+	}
+
+	if _, err := c.rw.Write(req); err != nil {
 		return nil, fmt.Errorf("ctmeter: write request %s: %w", ch, err)
 	}
 
-	frame, err := readExactFrame(c.file, c.timeout)
+	frame, err := readExactFrame(c.rw, c.timeout)
 	if err != nil {
 		return nil, fmt.Errorf("ctmeter: read %s: %w", ch, err)
 	}
 
-	return ParseFrame(frame, c.coefCT)
+	reading, err := ParseFrame(frame, c.coefCT)
+	if err != nil {
+		return nil, fmt.Errorf("ctmeter: parse %s: %w", ch, err)
+	}
+	if reading.Channel != ch.String() {
+		return nil, fmt.Errorf("ctmeter: unexpected channel (asked %s, got %s)", ch, reading.Channel)
+	}
+	return reading, nil
 }
 
 func readExactFrame(r io.Reader, timeout time.Duration) ([]byte, error) {
-	buf := make([]byte, FrameSize)
-	deadline := time.Now().Add(timeout)
-	readTotal := 0
-
-	for readTotal < FrameSize {
-		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("timeout after %d/%d bytes", readTotal, FrameSize)
-		}
-		n, err := r.Read(buf[readTotal:])
-		if n > 0 {
-			readTotal += n
-		}
-		if err != nil && !errors.Is(err, io.EOF) {
-			return nil, err
-		}
+	type readResult struct {
+		buf []byte
+		err error
 	}
-	return buf, nil
+	ch := make(chan readResult, 1)
+	go func() {
+		buf := make([]byte, FrameSize)
+		_, err := io.ReadFull(r, buf)
+		ch <- readResult{buf: buf, err: err}
+	}()
+
+	select {
+	case res := <-ch:
+		if res.err != nil {
+			return nil, res.err
+		}
+		return res.buf, nil
+	case <-time.After(timeout):
+		return nil, fmt.Errorf("timeout after %s", timeout)
+	}
 }
 
 // Poller periodically queries the PV and Grid channels in the background.
@@ -361,24 +333,27 @@ func NewPoller(client *Client, interval time.Duration) *Poller {
 }
 
 // Run starts the polling loop until the context is canceled.
+// It retries opening the serial port with a delay on startup or after an error.
 func (p *Poller) Run(ctx context.Context) error {
-	if err := p.client.Open(); err != nil {
-		p.setError(err)
-		return err
-	}
 	defer p.client.Close()
 
-	p.pollOnce()
-
-	ticker := time.NewTicker(p.interval)
-	defer ticker.Stop()
-
 	for {
+		if err := p.client.Open(); err != nil {
+			p.setError(err)
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(RetryDelay):
+				continue
+			}
+		}
+
+		p.pollOnce()
+
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-ticker.C:
-			p.pollOnce()
+		case <-time.After(p.interval):
 		}
 	}
 }
@@ -388,15 +363,24 @@ func (p *Poller) pollOnce() {
 	time.Sleep(150 * time.Millisecond)
 	grid, errGrid := p.client.ReadChannel(ChannelGrid)
 
+	if errPV != nil || errGrid != nil {
+		// Reopen the port on the next cycle so transient UART/USB errors recover.
+		_ = p.client.Close()
+	}
+
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
 	p.snapshot.UpdatedAt = time.Now().UTC()
 	if errPV == nil {
 		p.snapshot.PV = pv
+	} else {
+		p.snapshot.PV = nil
 	}
 	if errGrid == nil {
 		p.snapshot.Grid = grid
+	} else {
+		p.snapshot.Grid = nil
 	}
 
 	if errPV != nil || errGrid != nil {
@@ -423,6 +407,9 @@ func (p *Poller) setError(err error) {
 	defer p.mu.Unlock()
 	p.snapshot.Status = "error"
 	p.snapshot.LastError = err.Error()
+	p.snapshot.PV = nil
+	p.snapshot.Grid = nil
+	p.snapshot.HouseConsumptionW = 0
 	p.snapshot.UpdatedAt = time.Now().UTC()
 }
 

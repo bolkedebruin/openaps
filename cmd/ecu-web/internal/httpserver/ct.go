@@ -3,12 +3,15 @@ package httpserver
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 )
+
+const ctMaxAge = 30 * time.Second
 
 func (s *Server) handleCT(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	ct := s.cfg.Snap.CTSample()
-	if ct == nil {
+	if ct == nil || time.Since(time.UnixMilli(ct.TsMs)) > ctMaxAge {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"available":false}`))
 		return

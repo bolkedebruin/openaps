@@ -1,29 +1,83 @@
 #!/bin/sh
 #
-# S55-ecu-ct — start the ecu-ct CT meter daemon.
-#
-# ecu-ct owns /dev/ttyO3 and publishes CTSample frames to inv-driver over IPC.
+# S55-ecu-ct — start the ecu-ct daemon after inv-driver (S48) so its
+# UDS socket exists when ecu-ct first dials. ecu-ct owns /dev/ttyO3 and
+# publishes CTSample frames to inv-driver.
 
 BIN=/home/applications/ecu-ct/ecu-ct
+SOCK=/var/run/inv-driver.sock
+RUN=/home/applications/ecu-ct
 LOG=/var/log/ecu-ct.log
+BOOTLOG=/var/log/ecu-ct.boot.log
 PIDFILE=/var/run/ecu-ct.pid
-ARGS="--tty /dev/ttyO3 --invdriver-sock /var/run/inv-driver.sock --interval 2s"
+ARGS="-invdriver-sock $SOCK -log-file $LOG"
+
+is_service() {
+    case "$1" in ''|0*|1|*[!0-9]*) return 1 ;; esac
+    case "$(readlink "/proc/$1/exe" 2>/dev/null)" in
+        "$BIN"|"$BIN (deleted)") ;;
+        *) return 1 ;;
+    esac
+}
+
+service_pid() {
+    for file in "$PIDFILE" "$RUN/ecu-ct.pid"; do
+        [ -f "$file" ] || continue
+        pid=$(cat "$file") || continue
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    for pid in $(pidof ecu-ct 2>/dev/null); do
+        is_service "$pid" && { echo "$pid"; return 0; }
+    done
+    return 1
+}
 
 start() {
-    echo "Starting ecu-ct..."
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-        echo "ecu-ct already running"
+    if PID=$(service_pid); then
+        echo "ecu-ct already running (pid $PID)"
         return 0
     fi
-    "$BIN" $ARGS >> "$LOG" 2>&1 &
-    echo $! > "$PIDFILE"
+    [ -x "$BIN" ] || { echo "$BIN missing or not executable"; return 1; }
+    mkdir -p "$RUN" /var/run /var/log
+
+    nohup sh -c "echo \$\$ > '$PIDFILE'; exec '$BIN' $ARGS" \
+        </dev/null >> "$BOOTLOG" 2>&1 &
+    sleep 1
+    if PID=$(service_pid); then
+        echo "ecu-ct started (pid $PID)"
+    else
+        echo "ecu-ct failed to stay up; check $LOG"
+        return 1
+    fi
 }
 
 stop() {
-    echo "Stopping ecu-ct..."
-    if [ -f "$PIDFILE" ]; then
-        kill "$(cat "$PIDFILE")" 2>/dev/null || true
-        rm -f "$PIDFILE"
+    owner=$(service_pid) || owner=
+    targets=
+    for pid in $owner $(pidof ecu-ct 2>/dev/null); do
+        case " $targets " in *" $pid "*) continue ;; esac
+        is_service "$pid" || continue
+        kill "$pid" 2>/dev/null
+        targets="$targets $pid"
+    done
+    if [ -n "$targets" ]; then
+        sleep 2
+        for pid in $targets; do
+            is_service "$pid" && kill -9 "$pid" 2>/dev/null
+        done
+        echo "ecu-ct stopped"
+    else
+        echo "ecu-ct not running"
+    fi
+    rm -f "$PIDFILE" "$RUN/ecu-ct.pid"
+}
+
+status() {
+    if PID=$(service_pid); then
+        echo "running (pid $PID)"
+    else
+        echo "stopped"
+        exit 1
     fi
 }
 
@@ -31,5 +85,9 @@ case "$1" in
     start)   start ;;
     stop)    stop ;;
     restart) stop; sleep 1; start ;;
-    *)       echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+    status)  status ;;
+    *)
+        echo "usage: $0 {start|stop|restart|status}"
+        exit 2
+        ;;
 esac
