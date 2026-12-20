@@ -116,6 +116,8 @@ func TestProtectionModelFamily(t *testing.T) {
 		{"DS3", true},
 		{"DS3H", true},
 		{"DS3L", true},
+		{"DS3-H", true},
+		{"DS3-L", true},
 		{"QS2", true},
 		{"QS1", false},
 		{"QS1A", false},

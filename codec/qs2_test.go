@@ -114,6 +114,11 @@ func TestModelLabel_PrefersModelCode(t *testing.T) {
 		t.Errorf("QS2 label = %q, want QS2", got)
 	}
 	// Without a model code, the cmd byte still resolves DS3.
+	for code, want := range map[uint8]string{ModelDS3H: "DS3-H", ModelDS3L: "DS3-L"} {
+		if got := ModelLabelForCode(code); got != want {
+			t.Errorf("ModelLabelForCode(%#02x) = %q, want %q", code, got, want)
+		}
+	}
 	if got := (Reply{Cmd: CmdReplyDS3}).ModelLabel(); got != "DS3" {
 		t.Errorf("no-model label = %q, want DS3", got)
 	}

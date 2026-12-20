@@ -160,7 +160,7 @@ func TestEncodePerInverter_DS3VariantLabelBySerial(t *testing.T) {
 	inv := sampleInverter()
 	inv.UID = "703000123456"
 	bank := encodePerInverter(inv, "ECU", 2, Options{})
-	if got := readString(bank, BaseRegister+20, 16); got != "DS3L" {
-		t.Errorf("Md = %q, want DS3L", got)
+	if got := readString(bank, BaseRegister+20, 16); got != "DS3-L" {
+		t.Errorf("Md = %q, want DS3-L", got)
 	}
 }
