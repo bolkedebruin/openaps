@@ -1,3 +1,32 @@
+# OpenAPS v1.1.34
+
+Rates DS3-L and DS3-H inverters correctly, and reports the inverter temperature.
+
+## Added
+
+- **Inverter temperature for DS3, QS2 and QT2** (#36, #43). The web
+  console shows it on the dashboard cards and in the inverters table.
+  SunSpec reports it as the cabinet temperature (`TmpCab`), per inverter
+  and as the fleet maximum. Inverters that report no temperature, such as
+  the QS1A, show a dash and do not count towards the maximum.
+
+## Changed
+
+- **DS3-L and DS3-H inverters get their own rating and name** (#44). They
+  can report the same model code as a DS3 and were then rated at 880 W.
+  The serial number now decides: 703 is a DS3-L (730 W), 704 a DS3
+  (880 W) and 705 a DS3-H (960 W). Serials starting with 702 and 707 are
+  rated at 640 W and 800 W and keep the DS3 name. The load percentage,
+  the fleet capacity and the SunSpec ratings follow. A SunSpec power
+  limit (`WMaxLimPct`) is a percentage of the rating, so the same
+  percentage now gives a lower limit in watts on a DS3-L.
+
+## Fixed
+
+- **Services start after a reboot even when an old PID file is left
+  behind** (#41). An init script could take an unrelated process for its
+  own service and not start it.
+
 # OpenAPS v1.1.33
 
 Fixes QS2 identification and SunSpec per-panel values, and steadies telemetry polling on larger fleets.
