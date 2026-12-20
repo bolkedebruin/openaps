@@ -79,13 +79,16 @@ type Config struct {
 	// HistoryWindow is how far back the chart keeps (default 48h).
 	HistoryInterval time.Duration
 	HistoryWindow   time.Duration
+	// CTSnapshot returns the latest ECU-C CT meter reading (nil disables /api/ct).
+	CTSnapshot func() any
 }
 
 // Server is the assembled HTTP service.
 type Server struct {
-	cfg  Config
-	hub  *Hub
-	hist *powerhistory.Ring
+	cfg        Config
+	hub        *Hub
+	hist       *powerhistory.Ring
+	exportCtrl *exportLimitController
 
 	// sysCache coalesces /api/system fetches so many browser polls don't
 	// each open a controller connection to inv-driver.
@@ -116,6 +119,7 @@ func New(cfg Config) *Server {
 		path = filepath.Join(cfg.StateDir, "power-history.json")
 	}
 	s.hist = powerhistory.New(capacity, path)
+	s.exportCtrl = newExportLimitController(s)
 	return s
 }
 
@@ -143,6 +147,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/login", s.handleAuthLogin)
 	mux.HandleFunc("POST /api/auth/logout", s.handleAuthLogout)
 	mux.HandleFunc("POST /api/auth/recover", s.handleAuthRecover)
+	mux.HandleFunc("GET /api/ct", s.handleCT)
 	// Account management (authenticated).
 	mux.Handle("POST /api/auth/change-password", s.cfg.Auth.Require(http.HandlerFunc(s.handleChangePassword)))
 	mux.Handle("POST /api/auth/recovery", s.cfg.Auth.Require(http.HandlerFunc(s.handleRegenerateRecovery)))
@@ -164,6 +169,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/profiles/overlay", s.cfg.Auth.Require(http.HandlerFunc(s.handleDeleteOverlay)))
 	mux.Handle("GET /api/history", s.cfg.Auth.Require(http.HandlerFunc(s.handleHistory)))
 	mux.Handle("POST /api/power", s.cfg.Auth.Require(http.HandlerFunc(s.handleSetPower)))
+	mux.Handle("GET /api/export-limit", s.cfg.Auth.Require(http.HandlerFunc(s.handleGetExportLimit)))
+	mux.Handle("PUT /api/export-limit", s.cfg.Auth.Require(http.HandlerFunc(s.handlePutExportLimit)))
 	mux.Handle("POST /api/pairing/scan", s.cfg.Auth.Require(http.HandlerFunc(s.handlePairingScan)))
 	mux.Handle("POST /api/pairing/add", s.cfg.Auth.Require(http.HandlerFunc(s.handlePairingAdd)))
 	mux.Handle("POST /api/pairing/replace", s.cfg.Auth.Require(http.HandlerFunc(s.handlePairingReplace)))
@@ -193,6 +200,7 @@ func (s *Server) Run(ctx context.Context) error {
 	}
 	go s.hub.run(ctx)
 	go s.sampleHistory(ctx)
+	go s.exportCtrl.run(ctx)
 
 	srv := &http.Server{
 		Addr:    s.cfg.Listen,
@@ -478,6 +486,10 @@ func (s *Server) handleSetInverterPhase(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleSetPower(w http.ResponseWriter, r *http.Request) {
+	if s.exportCtrl != nil && s.exportCtrl.IsEnabled() {
+		http.Error(w, "manual power cap disabled while auto export-limit is active", http.StatusConflict)
+		return
+	}
 	if s.cfg.SendFrame == nil {
 		http.Error(w, "power control unavailable", http.StatusServiceUnavailable)
 		return
