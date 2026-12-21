@@ -162,6 +162,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/profiles/base", s.cfg.Auth.Require(http.HandlerFunc(s.handleSelectBase)))
 	mux.Handle("PUT /api/profiles/overlay", s.cfg.Auth.Require(http.HandlerFunc(s.handlePutOverlay)))
 	mux.Handle("DELETE /api/profiles/overlay", s.cfg.Auth.Require(http.HandlerFunc(s.handleDeleteOverlay)))
+	mux.Handle("GET /api/system-logs", s.cfg.Auth.Require(http.HandlerFunc(s.handleGetSystemLogs)))
 	mux.Handle("GET /api/history", s.cfg.Auth.Require(http.HandlerFunc(s.handleHistory)))
 	mux.Handle("POST /api/power", s.cfg.Auth.Require(http.HandlerFunc(s.handleSetPower)))
 	mux.Handle("POST /api/pairing/scan", s.cfg.Auth.Require(http.HandlerFunc(s.handlePairingScan)))
