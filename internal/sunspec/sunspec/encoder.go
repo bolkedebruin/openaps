@@ -121,6 +121,15 @@ const (
 	notImplS32        = uint32(0x80000000)
 )
 
+// tempS16 encodes a temperature in °C for an int16 Tmp* register, or
+// "not implemented" when there is no reading.
+func tempS16(c int, ok bool) uint16 {
+	if !ok {
+		return notImplS16
+	}
+	return uint16(int16(clampInt32(int32(c), -100, 200)))
+}
+
 // Operating states (SunSpec Inverter Model "St" enum).
 const (
 	StOff     uint16 = 1
@@ -279,7 +288,7 @@ func Encode(s source.Snapshot, opt Options) Bank {
 	bank.put16(scaleFactor(0))
 
 	// TmpCab — int16 °C scaled ×1; secondary temperatures not exposed.
-	bank.put16(uint16(int16(clampInt32(int32(s.MaxTemperatureC), -100, 200))))
+	bank.put16(tempS16(s.MaxTemperatureC, s.HasMaxTemperature))
 	bank.put16(notImplS16) // TmpSnk
 	bank.put16(notImplS16) // TmpTrns
 	bank.put16(notImplS16) // TmpOt

@@ -161,6 +161,7 @@ func (b *Builder) Build(ctx context.Context) (Snapshot, error) {
 	}
 	if hasTemp {
 		s.MaxTemperatureC = tempMax
+		s.HasMaxTemperature = true
 	}
 
 	// SystemPowerW is the live sum of online inverters' AC power. This

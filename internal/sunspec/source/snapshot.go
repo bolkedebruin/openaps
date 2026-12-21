@@ -52,6 +52,7 @@ type Snapshot struct {
 	GridFrequencyHz     float64 // averaged over online inverters; 0 if none
 	GridVoltageV        float64 // averaged over inverters' first AC-voltage column; 0 if none
 	MaxTemperatureC     int     // max per-inverter internal temperature in °C
+	HasMaxTemperature   bool    // true when an online inverter reported a temperature
 	InverterCount       int
 	InverterOnlineCount int
 	Inverters           []Inverter

@@ -70,6 +70,16 @@ func (b *Bank) putFloat32NotImpl() {
 	b.Regs = append(b.Regs, uint16(notImplFloat32>>16), uint16(notImplFloat32&0xFFFF))
 }
 
+// putTempFloat32 writes a temperature in °C, or NaN ("not implemented")
+// when there is no reading.
+func (b *Bank) putTempFloat32(c int, ok bool) {
+	if !ok {
+		b.putFloat32NotImpl()
+		return
+	}
+	b.putFloat32(float32(c))
+}
+
 // putFloat32Phase emits v for active phase indices, NaN otherwise. Same role
 // as phaseValueU16 for the int+SF inverter models.
 func (b *Bank) putFloat32Phase(v float32, idx, phasesUsed int) {
@@ -126,7 +136,7 @@ func emitInverterFloat(bank *Bank, s source.Snapshot, phase PhaseMode) {
 	bank.putFloat32NotImpl()
 
 	// TmpCab — peak inverter temperature.
-	bank.putFloat32(float32(s.MaxTemperatureC))
+	bank.putTempFloat32(s.MaxTemperatureC, s.HasMaxTemperature)
 	bank.putFloat32NotImpl() // TmpSnk
 	bank.putFloat32NotImpl() // TmpTrns
 	bank.putFloat32NotImpl() // TmpOt
@@ -193,7 +203,7 @@ func emitInverterFloatPerInverter(bank *Bank, inv source.Inverter) {
 	bank.putFloat32NotImpl()
 	bank.putFloat32NotImpl()
 
-	bank.putFloat32(float32(inv.TemperatureC))
+	bank.putTempFloat32(inv.TemperatureC, inv.HasTemperature)
 	bank.putFloat32NotImpl() // TmpSnk
 	bank.putFloat32NotImpl() // TmpTrns
 	bank.putFloat32NotImpl() // TmpOt
