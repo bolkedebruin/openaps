@@ -56,6 +56,9 @@ message Envelope {
     // Driver -> subscribers: an inverter was deleted from the inventory.
     // Subscribers drop it from their in-memory fleet.
     InverterRemoved      inverter_removed   = 28;
+
+    // CT meter daemon -> driver: latest polled snapshot from /dev/ttyO3.
+    CTSample             ct_sample          = 29;
   }
 }
 
@@ -664,4 +667,29 @@ message SetInverterPhaseRequest {
 message SetInverterPhaseResponse {
   bool   ok    = 1;
   string error = 2;
+}
+
+// CTPhaseData holds the per-phase electrical measurements for one CT channel.
+message CTPhaseData {
+  double voltage_v    = 1;
+  double current_a    = 2;
+  double power_w      = 3;
+  double power_factor = 4;
+  double frequency_hz = 5;
+}
+
+// CTChannelReading represents one polled CT channel (e.g. PV or Grid).
+message CTChannelReading {
+  uint32               channel = 1;
+  string               name    = 2;
+  repeated CTPhaseData phases  = 3;
+  double               total_w = 4;
+  int64                ts_ms   = 5;
+}
+
+// CTSample is published periodically by ecu-ct to inv-driver over IPC.
+message CTSample {
+  int64                     ts_ms    = 1;
+  repeated CTChannelReading channels = 2;
+  string                    error    = 3;
 }
