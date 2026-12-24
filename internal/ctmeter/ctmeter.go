@@ -226,7 +226,15 @@ func (c *Client) Open() error {
 
 	c.file = f
 	c.rw = f
-	c.flush = func() { flushInput(int(f.Fd())) }
+	c.flush = func() {
+		rc, err := f.SyscallConn()
+		if err != nil {
+			return
+		}
+		_ = rc.Control(func(fd uintptr) {
+			flushInput(int(fd))
+		})
+	}
 	return nil
 }
 
@@ -289,27 +297,25 @@ func (c *Client) ReadChannel(ch Channel) (*ChannelReading, error) {
 	return reading, nil
 }
 
-func readExactFrame(r io.Reader, timeout time.Duration) ([]byte, error) {
-	type readResult struct {
-		buf []byte
-		err error
-	}
-	ch := make(chan readResult, 1)
-	go func() {
-		buf := make([]byte, FrameSize)
-		_, err := io.ReadFull(r, buf)
-		ch <- readResult{buf: buf, err: err}
-	}()
+type readDeadliner interface {
+	SetReadDeadline(t time.Time) error
+}
 
-	select {
-	case res := <-ch:
-		if res.err != nil {
-			return nil, res.err
+func readExactFrame(r io.Reader, timeout time.Duration) ([]byte, error) {
+	if d, ok := r.(readDeadliner); ok && timeout > 0 {
+		if err := d.SetReadDeadline(time.Now().Add(timeout)); err != nil {
+			return nil, fmt.Errorf("set read deadline: %w", err)
 		}
-		return res.buf, nil
-	case <-time.After(timeout):
-		return nil, fmt.Errorf("timeout after %s", timeout)
+		defer func() {
+			_ = d.SetReadDeadline(time.Time{})
+		}()
 	}
+
+	buf := make([]byte, FrameSize)
+	if _, err := io.ReadFull(r, buf); err != nil {
+		return nil, err
+	}
+	return buf, nil
 }
 
 // Poller periodically queries the PV and Grid channels in the background.
