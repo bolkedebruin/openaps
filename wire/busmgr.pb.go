@@ -112,6 +112,7 @@ type Envelope struct {
 	//	*Envelope_SetInverterPhaseReq
 	//	*Envelope_SetInverterPhaseResp
 	//	*Envelope_InverterRemoved
+	//	*Envelope_CtSample
 	Body          isEnvelope_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -388,6 +389,15 @@ func (x *Envelope) GetInverterRemoved() *InverterRemoved {
 	return nil
 }
 
+func (x *Envelope) GetCtSample() *CTSample {
+	if x != nil {
+		if x, ok := x.Body.(*Envelope_CtSample); ok {
+			return x.CtSample
+		}
+	}
+	return nil
+}
+
 type isEnvelope_Body interface {
 	isEnvelope_Body()
 }
@@ -505,6 +515,11 @@ type Envelope_InverterRemoved struct {
 	InverterRemoved *InverterRemoved `protobuf:"bytes,28,opt,name=inverter_removed,json=inverterRemoved,proto3,oneof"`
 }
 
+type Envelope_CtSample struct {
+	// CT meter daemon -> driver: latest polled snapshot from /dev/ttyO3.
+	CtSample *CTSample `protobuf:"bytes,29,opt,name=ct_sample,json=ctSample,proto3,oneof"`
+}
+
 func (*Envelope_Hello) isEnvelope_Body() {}
 
 func (*Envelope_Telemetry) isEnvelope_Body() {}
@@ -556,6 +571,8 @@ func (*Envelope_SetInverterPhaseReq) isEnvelope_Body() {}
 func (*Envelope_SetInverterPhaseResp) isEnvelope_Body() {}
 
 func (*Envelope_InverterRemoved) isEnvelope_Body() {}
+
+func (*Envelope_CtSample) isEnvelope_Body() {}
 
 type InverterRemoved struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -4837,11 +4854,226 @@ func (x *SetInverterPhaseResponse) GetError() string {
 	return ""
 }
 
+// CTPhaseData holds the per-phase electrical measurements for one CT channel.
+type CTPhaseData struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VoltageV      float64                `protobuf:"fixed64,1,opt,name=voltage_v,json=voltageV,proto3" json:"voltage_v,omitempty"`
+	CurrentA      float64                `protobuf:"fixed64,2,opt,name=current_a,json=currentA,proto3" json:"current_a,omitempty"`
+	PowerW        float64                `protobuf:"fixed64,3,opt,name=power_w,json=powerW,proto3" json:"power_w,omitempty"`
+	PowerFactor   float64                `protobuf:"fixed64,4,opt,name=power_factor,json=powerFactor,proto3" json:"power_factor,omitempty"`
+	FrequencyHz   float64                `protobuf:"fixed64,5,opt,name=frequency_hz,json=frequencyHz,proto3" json:"frequency_hz,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CTPhaseData) Reset() {
+	*x = CTPhaseData{}
+	mi := &file_busmgr_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CTPhaseData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CTPhaseData) ProtoMessage() {}
+
+func (x *CTPhaseData) ProtoReflect() protoreflect.Message {
+	mi := &file_busmgr_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CTPhaseData.ProtoReflect.Descriptor instead.
+func (*CTPhaseData) Descriptor() ([]byte, []int) {
+	return file_busmgr_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *CTPhaseData) GetVoltageV() float64 {
+	if x != nil {
+		return x.VoltageV
+	}
+	return 0
+}
+
+func (x *CTPhaseData) GetCurrentA() float64 {
+	if x != nil {
+		return x.CurrentA
+	}
+	return 0
+}
+
+func (x *CTPhaseData) GetPowerW() float64 {
+	if x != nil {
+		return x.PowerW
+	}
+	return 0
+}
+
+func (x *CTPhaseData) GetPowerFactor() float64 {
+	if x != nil {
+		return x.PowerFactor
+	}
+	return 0
+}
+
+func (x *CTPhaseData) GetFrequencyHz() float64 {
+	if x != nil {
+		return x.FrequencyHz
+	}
+	return 0
+}
+
+// CTChannelReading represents one polled CT channel (e.g. PV or Grid).
+type CTChannelReading struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Channel       uint32                 `protobuf:"varint,1,opt,name=channel,proto3" json:"channel,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Phases        []*CTPhaseData         `protobuf:"bytes,3,rep,name=phases,proto3" json:"phases,omitempty"`
+	TotalW        float64                `protobuf:"fixed64,4,opt,name=total_w,json=totalW,proto3" json:"total_w,omitempty"`
+	TsMs          int64                  `protobuf:"varint,5,opt,name=ts_ms,json=tsMs,proto3" json:"ts_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CTChannelReading) Reset() {
+	*x = CTChannelReading{}
+	mi := &file_busmgr_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CTChannelReading) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CTChannelReading) ProtoMessage() {}
+
+func (x *CTChannelReading) ProtoReflect() protoreflect.Message {
+	mi := &file_busmgr_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CTChannelReading.ProtoReflect.Descriptor instead.
+func (*CTChannelReading) Descriptor() ([]byte, []int) {
+	return file_busmgr_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *CTChannelReading) GetChannel() uint32 {
+	if x != nil {
+		return x.Channel
+	}
+	return 0
+}
+
+func (x *CTChannelReading) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CTChannelReading) GetPhases() []*CTPhaseData {
+	if x != nil {
+		return x.Phases
+	}
+	return nil
+}
+
+func (x *CTChannelReading) GetTotalW() float64 {
+	if x != nil {
+		return x.TotalW
+	}
+	return 0
+}
+
+func (x *CTChannelReading) GetTsMs() int64 {
+	if x != nil {
+		return x.TsMs
+	}
+	return 0
+}
+
+// CTSample is published periodically by ecu-ct to inv-driver over IPC.
+type CTSample struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TsMs          int64                  `protobuf:"varint,1,opt,name=ts_ms,json=tsMs,proto3" json:"ts_ms,omitempty"`
+	Channels      []*CTChannelReading    `protobuf:"bytes,2,rep,name=channels,proto3" json:"channels,omitempty"`
+	Error         string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CTSample) Reset() {
+	*x = CTSample{}
+	mi := &file_busmgr_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CTSample) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CTSample) ProtoMessage() {}
+
+func (x *CTSample) ProtoReflect() protoreflect.Message {
+	mi := &file_busmgr_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CTSample.ProtoReflect.Descriptor instead.
+func (*CTSample) Descriptor() ([]byte, []int) {
+	return file_busmgr_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *CTSample) GetTsMs() int64 {
+	if x != nil {
+		return x.TsMs
+	}
+	return 0
+}
+
+func (x *CTSample) GetChannels() []*CTChannelReading {
+	if x != nil {
+		return x.Channels
+	}
+	return nil
+}
+
+func (x *CTSample) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
 var File_busmgr_proto protoreflect.FileDescriptor
 
 const file_busmgr_proto_rawDesc = "" +
 	"\n" +
-	"\fbusmgr.proto\x12\tbusmgr.v1\"\xfd\f\n" +
+	"\fbusmgr.proto\x12\tbusmgr.v1\"\xb1\r\n" +
 	"\bEnvelope\x12(\n" +
 	"\x05hello\x18\x01 \x01(\v2\x10.busmgr.v1.HelloH\x00R\x05hello\x124\n" +
 	"\ttelemetry\x18\x02 \x01(\v2\x14.busmgr.v1.TelemetryH\x00R\ttelemetry\x12>\n" +
@@ -4875,7 +5107,8 @@ const file_busmgr_proto_rawDesc = "" +
 	"\x0epairing_result\x18\x19 \x01(\v2\x1b.busmgr.v1.PairingCmdResultH\x00R\rpairingResult\x12Y\n" +
 	"\x16set_inverter_phase_req\x18\x1a \x01(\v2\".busmgr.v1.SetInverterPhaseRequestH\x00R\x13setInverterPhaseReq\x12\\\n" +
 	"\x17set_inverter_phase_resp\x18\x1b \x01(\v2#.busmgr.v1.SetInverterPhaseResponseH\x00R\x14setInverterPhaseResp\x12G\n" +
-	"\x10inverter_removed\x18\x1c \x01(\v2\x1a.busmgr.v1.InverterRemovedH\x00R\x0finverterRemovedB\x06\n" +
+	"\x10inverter_removed\x18\x1c \x01(\v2\x1a.busmgr.v1.InverterRemovedH\x00R\x0finverterRemoved\x122\n" +
+	"\tct_sample\x18\x1d \x01(\v2\x13.busmgr.v1.CTSampleH\x00R\bctSampleB\x06\n" +
 	"\x04body\"A\n" +
 	"\x0fInverterRemoved\x12\x13\n" +
 	"\x05ts_ms\x18\x01 \x01(\x03R\x04tsMs\x12\x19\n" +
@@ -5225,7 +5458,23 @@ const file_busmgr_proto_rawDesc = "" +
 	"\x03leg\x18\x02 \x01(\rR\x03leg\"@\n" +
 	"\x18SetInverterPhaseResponse\x12\x0e\n" +
 	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error*;\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"\xa6\x01\n" +
+	"\vCTPhaseData\x12\x1b\n" +
+	"\tvoltage_v\x18\x01 \x01(\x01R\bvoltageV\x12\x1b\n" +
+	"\tcurrent_a\x18\x02 \x01(\x01R\bcurrentA\x12\x17\n" +
+	"\apower_w\x18\x03 \x01(\x01R\x06powerW\x12!\n" +
+	"\fpower_factor\x18\x04 \x01(\x01R\vpowerFactor\x12!\n" +
+	"\ffrequency_hz\x18\x05 \x01(\x01R\vfrequencyHz\"\x9e\x01\n" +
+	"\x10CTChannelReading\x12\x18\n" +
+	"\achannel\x18\x01 \x01(\rR\achannel\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12.\n" +
+	"\x06phases\x18\x03 \x03(\v2\x16.busmgr.v1.CTPhaseDataR\x06phases\x12\x17\n" +
+	"\atotal_w\x18\x04 \x01(\x01R\x06totalW\x12\x13\n" +
+	"\x05ts_ms\x18\x05 \x01(\x03R\x04tsMs\"n\n" +
+	"\bCTSample\x12\x13\n" +
+	"\x05ts_ms\x18\x01 \x01(\x03R\x04tsMs\x127\n" +
+	"\bchannels\x18\x02 \x03(\v2\x1b.busmgr.v1.CTChannelReadingR\bchannels\x12\x14\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error*;\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tPUBLISHER\x10\x01\x12\x0e\n" +
@@ -5245,7 +5494,7 @@ func file_busmgr_proto_rawDescGZIP() []byte {
 }
 
 var file_busmgr_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_busmgr_proto_msgTypes = make([]protoimpl.MessageInfo, 57)
+var file_busmgr_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
 var file_busmgr_proto_goTypes = []any{
 	(Role)(0),                        // 0: busmgr.v1.Role
 	(*Envelope)(nil),                 // 1: busmgr.v1.Envelope
@@ -5303,8 +5552,11 @@ var file_busmgr_proto_goTypes = []any{
 	(*SettingsResponse)(nil),         // 53: busmgr.v1.SettingsResponse
 	(*SetInverterPhaseRequest)(nil),  // 54: busmgr.v1.SetInverterPhaseRequest
 	(*SetInverterPhaseResponse)(nil), // 55: busmgr.v1.SetInverterPhaseResponse
-	nil,                              // 56: busmgr.v1.Protection.ValuesEntry
-	nil,                              // 57: busmgr.v1.Settings.InverterNamesEntry
+	(*CTPhaseData)(nil),              // 56: busmgr.v1.CTPhaseData
+	(*CTChannelReading)(nil),         // 57: busmgr.v1.CTChannelReading
+	(*CTSample)(nil),                 // 58: busmgr.v1.CTSample
+	nil,                              // 59: busmgr.v1.Protection.ValuesEntry
+	nil,                              // 60: busmgr.v1.Settings.InverterNamesEntry
 }
 var file_busmgr_proto_depIdxs = []int32{
 	3,  // 0: busmgr.v1.Envelope.hello:type_name -> busmgr.v1.Hello
@@ -5333,51 +5585,54 @@ var file_busmgr_proto_depIdxs = []int32{
 	54, // 23: busmgr.v1.Envelope.set_inverter_phase_req:type_name -> busmgr.v1.SetInverterPhaseRequest
 	55, // 24: busmgr.v1.Envelope.set_inverter_phase_resp:type_name -> busmgr.v1.SetInverterPhaseResponse
 	2,  // 25: busmgr.v1.Envelope.inverter_removed:type_name -> busmgr.v1.InverterRemoved
-	0,  // 26: busmgr.v1.Hello.role:type_name -> busmgr.v1.Role
-	9,  // 27: busmgr.v1.Telemetry.panels:type_name -> busmgr.v1.Panel
-	6,  // 28: busmgr.v1.Telemetry.faults:type_name -> busmgr.v1.InverterFaults
-	7,  // 29: busmgr.v1.InverterFaults.ds3:type_name -> busmgr.v1.DS3Faults
-	8,  // 30: busmgr.v1.InverterFaults.qs1a:type_name -> busmgr.v1.QS1AFaults
-	56, // 31: busmgr.v1.Protection.values:type_name -> busmgr.v1.Protection.ValuesEntry
-	19, // 32: busmgr.v1.GridProfileRequest.list_profiles:type_name -> busmgr.v1.Empty
-	19, // 33: busmgr.v1.GridProfileRequest.refresh_profiles:type_name -> busmgr.v1.Empty
-	20, // 34: busmgr.v1.GridProfileRequest.select_base:type_name -> busmgr.v1.SelectBase
-	21, // 35: busmgr.v1.GridProfileRequest.set_overlay:type_name -> busmgr.v1.OverlaySet
-	22, // 36: busmgr.v1.GridProfileRequest.clear_overlay:type_name -> busmgr.v1.ClearOverlay
-	23, // 37: busmgr.v1.GridProfileRequest.get_effective:type_name -> busmgr.v1.GetEffective
-	19, // 38: busmgr.v1.GridProfileRequest.get_status:type_name -> busmgr.v1.Empty
-	19, // 39: busmgr.v1.GridProfileRequest.list_overlays:type_name -> busmgr.v1.Empty
-	19, // 40: busmgr.v1.GridProfileRequest.get_base:type_name -> busmgr.v1.Empty
-	27, // 41: busmgr.v1.SystemStatusResponse.ecu:type_name -> busmgr.v1.EcuIdentity
-	28, // 42: busmgr.v1.SystemStatusResponse.peers:type_name -> busmgr.v1.PeerStatus
-	31, // 43: busmgr.v1.EventsResponse.events:type_name -> busmgr.v1.Event
-	57, // 44: busmgr.v1.Settings.inverter_names:type_name -> busmgr.v1.Settings.InverterNamesEntry
-	19, // 45: busmgr.v1.SettingsRequest.get:type_name -> busmgr.v1.Empty
-	32, // 46: busmgr.v1.SettingsRequest.set:type_name -> busmgr.v1.Settings
-	37, // 47: busmgr.v1.PairingRequest.scan:type_name -> busmgr.v1.ScanStart
-	38, // 48: busmgr.v1.PairingRequest.add_by_id:type_name -> busmgr.v1.AddById
-	39, // 49: busmgr.v1.PairingRequest.replace:type_name -> busmgr.v1.ReplaceInverter
-	40, // 50: busmgr.v1.PairingRequest.fleet_rekey:type_name -> busmgr.v1.FleetRekey
-	19, // 51: busmgr.v1.PairingRequest.abort:type_name -> busmgr.v1.Empty
-	19, // 52: busmgr.v1.PairingRequest.get_status:type_name -> busmgr.v1.Empty
-	36, // 53: busmgr.v1.PairingRequest.change_channel:type_name -> busmgr.v1.FleetChangeChannel
-	35, // 54: busmgr.v1.PairingRequest.remove_by_id:type_name -> busmgr.v1.RemoveById
-	43, // 55: busmgr.v1.PairingCmd.set_module_pan:type_name -> busmgr.v1.SetModulePan
-	44, // 56: busmgr.v1.PairingCmd.report_scan:type_name -> busmgr.v1.ReportIdScan
-	45, // 57: busmgr.v1.PairingCmd.get_short_addr:type_name -> busmgr.v1.GetShortAddr
-	46, // 58: busmgr.v1.PairingCmd.set_inv_pan:type_name -> busmgr.v1.SetInverterPanChannel
-	47, // 59: busmgr.v1.PairingCmd.prime_inv:type_name -> busmgr.v1.PrimeInverterPan
-	48, // 60: busmgr.v1.PairingCmd.commit_pan:type_name -> busmgr.v1.CommitPanNow
-	49, // 61: busmgr.v1.PairingCmd.bind_quiet:type_name -> busmgr.v1.BindQuiet
-	19, // 62: busmgr.v1.PairingCmd.get_module_pan:type_name -> busmgr.v1.Empty
-	51, // 63: busmgr.v1.PairingCmdResult.found:type_name -> busmgr.v1.FoundInverter
-	32, // 64: busmgr.v1.SettingsResponse.settings:type_name -> busmgr.v1.Settings
-	52, // 65: busmgr.v1.SettingsResponse.effective:type_name -> busmgr.v1.EffectiveSettings
-	66, // [66:66] is the sub-list for method output_type
-	66, // [66:66] is the sub-list for method input_type
-	66, // [66:66] is the sub-list for extension type_name
-	66, // [66:66] is the sub-list for extension extendee
-	0,  // [0:66] is the sub-list for field type_name
+	58, // 26: busmgr.v1.Envelope.ct_sample:type_name -> busmgr.v1.CTSample
+	0,  // 27: busmgr.v1.Hello.role:type_name -> busmgr.v1.Role
+	9,  // 28: busmgr.v1.Telemetry.panels:type_name -> busmgr.v1.Panel
+	6,  // 29: busmgr.v1.Telemetry.faults:type_name -> busmgr.v1.InverterFaults
+	7,  // 30: busmgr.v1.InverterFaults.ds3:type_name -> busmgr.v1.DS3Faults
+	8,  // 31: busmgr.v1.InverterFaults.qs1a:type_name -> busmgr.v1.QS1AFaults
+	59, // 32: busmgr.v1.Protection.values:type_name -> busmgr.v1.Protection.ValuesEntry
+	19, // 33: busmgr.v1.GridProfileRequest.list_profiles:type_name -> busmgr.v1.Empty
+	19, // 34: busmgr.v1.GridProfileRequest.refresh_profiles:type_name -> busmgr.v1.Empty
+	20, // 35: busmgr.v1.GridProfileRequest.select_base:type_name -> busmgr.v1.SelectBase
+	21, // 36: busmgr.v1.GridProfileRequest.set_overlay:type_name -> busmgr.v1.OverlaySet
+	22, // 37: busmgr.v1.GridProfileRequest.clear_overlay:type_name -> busmgr.v1.ClearOverlay
+	23, // 38: busmgr.v1.GridProfileRequest.get_effective:type_name -> busmgr.v1.GetEffective
+	19, // 39: busmgr.v1.GridProfileRequest.get_status:type_name -> busmgr.v1.Empty
+	19, // 40: busmgr.v1.GridProfileRequest.list_overlays:type_name -> busmgr.v1.Empty
+	19, // 41: busmgr.v1.GridProfileRequest.get_base:type_name -> busmgr.v1.Empty
+	27, // 42: busmgr.v1.SystemStatusResponse.ecu:type_name -> busmgr.v1.EcuIdentity
+	28, // 43: busmgr.v1.SystemStatusResponse.peers:type_name -> busmgr.v1.PeerStatus
+	31, // 44: busmgr.v1.EventsResponse.events:type_name -> busmgr.v1.Event
+	60, // 45: busmgr.v1.Settings.inverter_names:type_name -> busmgr.v1.Settings.InverterNamesEntry
+	19, // 46: busmgr.v1.SettingsRequest.get:type_name -> busmgr.v1.Empty
+	32, // 47: busmgr.v1.SettingsRequest.set:type_name -> busmgr.v1.Settings
+	37, // 48: busmgr.v1.PairingRequest.scan:type_name -> busmgr.v1.ScanStart
+	38, // 49: busmgr.v1.PairingRequest.add_by_id:type_name -> busmgr.v1.AddById
+	39, // 50: busmgr.v1.PairingRequest.replace:type_name -> busmgr.v1.ReplaceInverter
+	40, // 51: busmgr.v1.PairingRequest.fleet_rekey:type_name -> busmgr.v1.FleetRekey
+	19, // 52: busmgr.v1.PairingRequest.abort:type_name -> busmgr.v1.Empty
+	19, // 53: busmgr.v1.PairingRequest.get_status:type_name -> busmgr.v1.Empty
+	36, // 54: busmgr.v1.PairingRequest.change_channel:type_name -> busmgr.v1.FleetChangeChannel
+	35, // 55: busmgr.v1.PairingRequest.remove_by_id:type_name -> busmgr.v1.RemoveById
+	43, // 56: busmgr.v1.PairingCmd.set_module_pan:type_name -> busmgr.v1.SetModulePan
+	44, // 57: busmgr.v1.PairingCmd.report_scan:type_name -> busmgr.v1.ReportIdScan
+	45, // 58: busmgr.v1.PairingCmd.get_short_addr:type_name -> busmgr.v1.GetShortAddr
+	46, // 59: busmgr.v1.PairingCmd.set_inv_pan:type_name -> busmgr.v1.SetInverterPanChannel
+	47, // 60: busmgr.v1.PairingCmd.prime_inv:type_name -> busmgr.v1.PrimeInverterPan
+	48, // 61: busmgr.v1.PairingCmd.commit_pan:type_name -> busmgr.v1.CommitPanNow
+	49, // 62: busmgr.v1.PairingCmd.bind_quiet:type_name -> busmgr.v1.BindQuiet
+	19, // 63: busmgr.v1.PairingCmd.get_module_pan:type_name -> busmgr.v1.Empty
+	51, // 64: busmgr.v1.PairingCmdResult.found:type_name -> busmgr.v1.FoundInverter
+	32, // 65: busmgr.v1.SettingsResponse.settings:type_name -> busmgr.v1.Settings
+	52, // 66: busmgr.v1.SettingsResponse.effective:type_name -> busmgr.v1.EffectiveSettings
+	56, // 67: busmgr.v1.CTChannelReading.phases:type_name -> busmgr.v1.CTPhaseData
+	57, // 68: busmgr.v1.CTSample.channels:type_name -> busmgr.v1.CTChannelReading
+	69, // [69:69] is the sub-list for method output_type
+	69, // [69:69] is the sub-list for method input_type
+	69, // [69:69] is the sub-list for extension type_name
+	69, // [69:69] is the sub-list for extension extendee
+	0,  // [0:69] is the sub-list for field type_name
 }
 
 func init() { file_busmgr_proto_init() }
@@ -5412,6 +5667,7 @@ func file_busmgr_proto_init() {
 		(*Envelope_SetInverterPhaseReq)(nil),
 		(*Envelope_SetInverterPhaseResp)(nil),
 		(*Envelope_InverterRemoved)(nil),
+		(*Envelope_CtSample)(nil),
 	}
 	file_busmgr_proto_msgTypes[4].OneofWrappers = []any{}
 	file_busmgr_proto_msgTypes[5].OneofWrappers = []any{
@@ -5460,7 +5716,7 @@ func file_busmgr_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_busmgr_proto_rawDesc), len(file_busmgr_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   57,
+			NumMessages:   60,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

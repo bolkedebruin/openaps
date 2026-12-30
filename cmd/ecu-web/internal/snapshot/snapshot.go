@@ -30,6 +30,7 @@ type Snapshot struct {
 	mu        sync.RWMutex
 	inverters map[string]*invState // keyed by peer_uid
 	fleet     fleetAgg
+	ct        *CTSampleView
 
 	// onChange, when set, is invoked after every applied envelope so a
 	// consumer (the SSE hub) can push a fresh view. Never called under

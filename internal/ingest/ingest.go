@@ -69,6 +69,8 @@ type Ingestor struct {
 	// subscribers on attach so a late-joining ecu-sunspec sees current
 	// grid-protection state without waiting for the next poll cycle.
 	protMu     sync.RWMutex
+	ctMu       sync.RWMutex
+	lastCT     *wire.CTSample
 	latestProt map[string]*wire.Protection
 	// protPages buffers the latest paged protection reply frame per
 	// inverter UID, keyed by page id (0xDD/0xDE/0xD9), so the 3 pages
@@ -238,6 +240,13 @@ func (in *Ingestor) HandleWithPeer(ctx context.Context, peerUID int, backend str
 			return fmt.Errorf("protection envelope without body")
 		}
 		in.cacheProtection(b.Protection)
+		in.publish(env)
+		return nil
+	case *wire.Envelope_CtSample:
+		if b.CtSample == nil {
+			return fmt.Errorf("ct_sample envelope without body")
+		}
+		in.cacheCTSample(b.CtSample)
 		in.publish(env)
 		return nil
 	case *wire.Envelope_DecodeFailed:

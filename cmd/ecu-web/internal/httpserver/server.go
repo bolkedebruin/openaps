@@ -153,6 +153,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Protected data endpoints.
 	mux.Handle("GET /api/fleet", s.cfg.Auth.Require(http.HandlerFunc(s.handleFleet)))
+	mux.Handle("GET /api/ct", s.cfg.Auth.Require(http.HandlerFunc(s.handleCT)))
 	mux.Handle("GET /api/system", s.cfg.Auth.Require(http.HandlerFunc(s.handleSystem)))
 	mux.Handle("GET /api/events", s.cfg.Auth.Require(http.HandlerFunc(s.handleEvents)))
 	mux.Handle("GET /api/settings", s.cfg.Auth.Require(http.HandlerFunc(s.handleGetSettings)))

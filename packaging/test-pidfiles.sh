@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkfifo "$tmp/hold"
 echo "read unused" > "$tmp/serve"
 exec 3<> "$tmp/hold"
-for script in S47-openaps-tls-proxy S48-inv-driver S53-ecu-zb S54-ecu-web S97-recoveryd; do
+for script in S47-openaps-tls-proxy S48-inv-driver S53-ecu-zb S54-ecu-web S55-ecu-ct S97-recoveryd; do
     name=${script#*-}
     grep -qx "PIDFILE=/var/run/$name.pid" "$script"
     (
